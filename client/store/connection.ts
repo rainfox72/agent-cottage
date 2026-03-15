@@ -34,6 +34,10 @@ export function connectWebSocket(): void {
   ws.onmessage = (evt) => {
     try {
       const msg = JSON.parse(evt.data as string);
+      if (msg.type === 'ping') {
+        // Server-side ping received — connection is alive
+        return;
+      }
       const store = useOfficeStore.getState();
       if (msg.type === 'snapshot') {
         store.setFullState(msg.data);
