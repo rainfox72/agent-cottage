@@ -5,14 +5,14 @@ import {
   drawServerRack, drawServerRackLEDs, drawWhiteboard, drawPlant, drawWaterCooler,
   drawCableRuns, drawChair, drawPngProps, drawDeskLampGlow, drawDeskLampBody, drawMonitorScreenContent,
   drawAuxDesk, drawSharedTable, drawRoundTable, drawSofa, drawSofaCoffeeTable,
-  drawPerpendicularShelf,
+  drawPerpendicularShelf, drawSharedTableFront, drawRoundTableFront, drawSofaFront,
   DESK_POSITIONS, WORKSTATIONS, getSubAgentPosition,
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
   LAMP_CONFIG, MONITOR_FLICKER,
   AUX_DESKS, SHARED_TABLE, ROUND_TABLE, SOFA, PERPENDICULAR_SHELF,
 } from './layout';
 import type { HitBox, Drawable } from './layout';
-import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors } from './sprites';
+import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap } from './sprites';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
 
@@ -361,6 +361,40 @@ export class OfficeRenderer {
           },
         });
 
+        // Laptop prop based on seat type
+        const seat = getSeatForAgent(agent.id);
+        if (seat) {
+          const screenColor = getColors(agent.identity).screen;
+          if (seat.type === 'table' || seat.type === 'round') {
+            // Laptop on table surface
+            const laptopX = subPos.x + (renderPos.facing === 'south' ? -2 : 2);
+            const laptopY = renderPos.facing === 'south' ? subPos.y + 12 : subPos.y - 6;
+            drawables.push({
+              sortY: laptopY,
+              layer: LAYER.DEFAULT,
+              draw: (c) => {
+                c.save();
+                c.globalAlpha = transAlpha;
+                drawLaptop(c, laptopX, laptopY, screenColor);
+                c.restore();
+              },
+            });
+          } else if (seat.type === 'sofa' && isWorking(agent.status)) {
+            // Laptop on lap (sub-agent overflow on sofa, working)
+            drawables.push({
+              sortY: subPos.y + 8,
+              layer: LAYER.DEFAULT,
+              draw: (c) => {
+                c.save();
+                c.globalAlpha = transAlpha;
+                drawLaptopOnLap(c, subPos.x + 1, subPos.y + 8, screenColor);
+                c.restore();
+              },
+            });
+          }
+          // aux seats use desk monitor — no extra laptop
+        }
+
         // Sub-agent speech bubble (foreground layer)
         if (agent.displayActivity) {
           drawables.push({
@@ -444,6 +478,23 @@ export class OfficeRenderer {
         });
       }
     }
+
+    // ── Furniture foreground overlays (occlusion) ──
+    drawables.push({
+      sortY: SHARED_TABLE.y + SHARED_TABLE.h,
+      layer: LAYER.FOREGROUND,
+      draw: (c) => drawSharedTableFront(c),
+    });
+    drawables.push({
+      sortY: ROUND_TABLE.cy + ROUND_TABLE.ry,
+      layer: LAYER.FOREGROUND,
+      draw: (c) => drawRoundTableFront(c),
+    });
+    drawables.push({
+      sortY: SOFA.y + SOFA.h,
+      layer: LAYER.FOREGROUND,
+      draw: (c) => drawSofaFront(c),
+    });
 
     // ── Sort and draw ──
     drawables.sort((a, b) => a.sortY - b.sortY || a.layer - b.layer);

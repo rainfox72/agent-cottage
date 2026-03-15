@@ -488,6 +488,39 @@ export function drawSpeechBubble(
   ctx.restore();
 }
 
+// ── Laptop sprites ──
+
+/** Laptop sprite for table/round seats — drawn on table surface (8×5) */
+export function drawLaptop(ctx: CanvasRenderingContext2D, x: number, y: number, screenColor: string) {
+  ctx.save();
+  // Base
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, 8, 5);
+  // Screen
+  ctx.fillStyle = screenColor;
+  ctx.globalAlpha = 0.4;
+  ctx.fillRect(x + 1, y + 1, 6, 3);
+  ctx.globalAlpha = 1;
+  // Hinge line
+  ctx.fillStyle = PALETTE.surfaceLight;
+  ctx.fillRect(x, y, 8, 1);
+  ctx.restore();
+}
+
+/** Smaller laptop for sofa — on agent's lap (7×4) */
+export function drawLaptopOnLap(ctx: CanvasRenderingContext2D, x: number, y: number, screenColor: string) {
+  ctx.save();
+  // Base
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, 7, 4);
+  // Screen
+  ctx.fillStyle = screenColor;
+  ctx.globalAlpha = 0.4;
+  ctx.fillRect(x + 1, y + 1, 5, 2);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
 // Draw dashed line between parent and child
 export function drawParentLink(
   ctx: CanvasRenderingContext2D,
