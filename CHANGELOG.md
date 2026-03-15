@@ -1,0 +1,122 @@
+# Changelog
+
+## [0.5.1] - 2026-03-15
+
+### Features — Phase 5b: Warmth & Polish
+- **Zone-defining rugs** — Terracotta rectangular rug (sofa nook), sage elliptical rug with cream border (collab area), central runner rug connecting desk zone to collab area
+- **Floor lamps + glow pools** — Two floor lamps with warm radial glow pools (#d89040) baked into bg cache. Sofa nook lamp (18-20px radius), collab area lamp (12px radius)
+- **Planter divider** — Visual boundary between sofa nook and work zone
+- **Wall props** — Corkboard with colored post-its (relocated from whiteboard position), wall art replacement, large potted plant framing collab area, floor book
+- **Per-desk personality** — Claude: notebook/paper stack, Codex: tech accent device, Gemini: sketch/reference card
+- **Monitor visibility fix** — Raised monitor offset for better visibility behind seated agents
+- **Furniture ground shadows** — 1px shadow pass on server rack, water cooler, floor lamps, planter
+- **Agent contact shadows** — 1px opaque void-colored shadow at agent feet
+- **Desk surface specular** — 2×1px highlight under lamp shade position
+- **Wall texture noise** — Dithered aging via tileHash for patina feel
+- **Material separation (Gemini R3)** — Darkened floor, cooled walls/void/shadows for warm-cool contrast
+- **Identity monitor glows (Gemini R3)** — Per-agent ambient glow in identity screen color
+- **Zzz animation** — Pixel-art floating z characters for idle agents on sofa
+- **Clock hand animation** — Slowly rotating minute hand (fillRect pixel dots)
+- **Sofa cushion tints** — Subtle identity-color tint under seated idle agents
+- **UI panel redesign** — Canvas zoom/pan with aspect-ratio scaling, HTML agent label overlays, panel layout improvements
+
+### Design Rationale
+Phase 5b focused on emotional believability and zone identity — making each area feel intentional and lived-in rather than just occupied. The Gemini design review loop (4 rounds) drove material separation and warm-cool duality: cool void/shadows vs warm lamp light. Codex adversarial reviews (2 rounds, 3 reviewers each) caught rendering bugs (shadow draw order, clock anti-aliasing, alpha leaks) and dead code.
+
+### Notes
+- 4 Gemini design review rounds (R1: initial spec, R2: implementation polish, R3: material separation + identity glows, R4: runner rug + specular + contact shadows + wall noise)
+- 2 Codex adversarial reviews (3 reviewers: Skeptic + Architect + Minimalist)
+- Dead code cleanup: removed drawWhiteboard, drawRoleBadge, DeskLayout/DESK_POSITIONS, PropLayout, unused params
+- No server/store/WebSocket changes — all rendering-only
+
+## [0.5.0] - 2026-03-15
+
+### Features — Phase 5a: Layout & Occupancy
+- **Multi-station layout** — Auxiliary desk pairs (face-to-face), 6-seat shared table, 4-seat round table, 2-seat sofa
+- **Seat registry** — Client-only occupancy system: biased random sub-agent assignment, idle-primary sofa reconciliation
+- **North-facing sprites** — Agents facing away from camera at north-side seats
+- **Laptop sprites** — Sub-agents at table/round/aux seats use laptops instead of desk monitors
+- **Furniture foreground overlays** — Table/sofa/shelf front edges drawn after agents for proper occlusion
+- **Perpendicular bookshelf** — Room divider separating desk zone from round table area
+- **Sofa + coffee table** — Break area with actual seating behavior
+
+### Design Rationale
+Phase 5a restructured the room from single-desk-per-agent to a genuine multi-station shared studio. Sub-agents now occupy real seats at real furniture, creating visual evidence of team scale and collaboration.
+
+### Notes
+- 16 total seats (4 aux, 6 table, 4 round, 2 sofa)
+- Seat weights: aux=3, table=2, round=2, sofa=0 (overflow only)
+- Perpendicular shelf creates natural zone boundary
+
+## [0.4.1] - 2026-03-15
+
+### Features
+- **Value rebalance** — Dramatically lifted floor/wall/furniture lightness values to match a cozy warm studio feel (inspired by Pixel Agents reference). Floor L~29-33%, furniture L~26-44%, walls L~22-40% (was all compressed in L~8-28%).
+- **Claude identity: bright lavender** — Claude shifts from dark burgundy to bright lavender/purple (#b070d0). Pops clearly against warm wood floor instead of melting into shadows.
+- **Gemini identity: clean gold/amber** — Gemini shifts from muted gold (#fbbf24) to brighter cleaner amber (#f0b028). Better contrast against warm wood while staying gold-family.
+- All CSS variables and RGBA values updated to match new identity colors.
+
+### Design Rationale
+Phase 4.0 went too dark — floor, furniture, and agents were value-compressed in a narrow dark range, making the room feel dim rather than cozy. The rebalance lifts all room surfaces significantly while keeping the warm hue direction. Agent identity colors were adjusted for contrast against the now-lighter floor: Claude needed to be brighter (was melting into shadows), Gemini needed to shift away from wood-adjacent gold.
+
+### Notes
+- Codex green unchanged (already had good contrast)
+- Server rack still cool/dark (warm-cool contrast preserved)
+- Vignette RGBA updated to blend naturally with brighter floor
+
+## [0.4.0] - 2026-03-15
+
+### Features
+- **Warm palette shift** — Room surfaces, walls, floor, and furniture shift from cool blue to warm brown/clay tones. Cool monitor glow preserved as contrast (warm-cool duality).
+- **Claude identity color** — Claude sprite and UI accents shift from indigo (#7c6ff7) to wine/burgundy (#8c2848). Codex green and Gemini gold unchanged.
+- **Room expansion** — Room fills ~96% of 480x270 canvas (was ~86%). Workstations and props repositioned for wider layout.
+- **Desk lamps** — Procedural warm-glow desk lamp per workstation with varied emphasis (Claude strongest, Codex subtlest, Gemini moderate).
+- **Monitor flicker** — Subtle desynchronized alpha animation on monitor screen content. Each monitor flickers at a slightly different speed so they never sync.
+- **Label polish** — Default label opacity lowered to 0.5, font size reduced ~15%. Labels hide when speech bubble is active.
+- **Selection glow** — Uses agent identity color with slightly larger radius for visibility against warm floor.
+- **CSS warm shift** — All UI panel variables shifted to warm-neutral tones.
+
+### Design Rationale
+Phase 4 focused on emotional tone — shifting from "cyberpunk server room" to "cozy home workspace / evening studio." The warm-cool duality preserves tech identity through cool monitor glows and server rack contrast while making the room feel personal and lived-in.
+
+### Notes
+- Server rack intentionally stays cool/dark for warm-cool contrast
+- Water cooler water stays blue (it's water)
+- Whiteboard content area stays light (it's a whiteboard)
+- Spec reviewed by Gemini (art direction) and Codex (engineering feasibility) before implementation
+
+## [0.3.0] - 2026-03-14
+
+### Features
+- PNG asset pipeline with async preloading
+- Expanded back wall (16px to 40px) with panel texture
+- Wider desks (48px) with monitors, chairs, desk accessories
+- Structured WorkstationConfig with depth-staggered layout
+- Wall dressing: whiteboard, server rack with animated LEDs, plants, water cooler
+- Floor props: bookshelf, painting, clock, bin, large plant, coffee table, hanging plant
+- HTML overlay labels with hover/select states and role badges
+- Floor vignette and edge gradients for depth
+- Cable runs connecting desks to server rack
+
+## [0.2.0] - 2026-03-13
+
+### Features
+- Canvas pixel office with geometric agent sprites
+- Distinct silhouettes per agent (Claude/Codex/Gemini)
+- Animation state machine (idle, typing, reading, waiting, blocked)
+- 5x5 status micro-icons (gear, magnifier, warning, hourglass)
+- Speech bubbles and parent-child dashed links
+- Off-DOM scene buffer with HiDPI scaling
+- Click hit-testing and agent selection
+- Spawn/archive transitions with alpha fade
+
+## [0.1.0] - 2026-03-12
+
+### Features
+- Initial project scaffolding (Vite + React + Express + TypeScript)
+- Event-sourced backend with canonical event types
+- Projection engine (agent, task, workflow, timeline)
+- WebSocket real-time broadcast
+- Simulation engine with demo scenario
+- React UI panels (TopBar, AgentDetail, TaskBoard, EventLog)
+- Zustand store with WebSocket connection manager
