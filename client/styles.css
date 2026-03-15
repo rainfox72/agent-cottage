@@ -291,6 +291,89 @@ body {
   50% { opacity: 0.3; }
 }
 
+/* ── Mode badge ── */
+.mode-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: 3px 10px;
+  border-radius: 2px;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.mode-live {
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: var(--codex-primary);
+}
+
+.mode-live .mode-symbol {
+  animation: pulse-live 2s ease-in-out infinite;
+}
+
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.mode-demo {
+  background: rgba(104, 136, 204, 0.12);
+  border: 1px solid rgba(104, 136, 204, 0.3);
+  color: var(--status-typing);
+}
+
+.mode-idle {
+  background: rgba(96, 88, 72, 0.12);
+  border: 1px solid rgba(96, 88, 72, 0.3);
+  color: var(--text-muted);
+}
+
+.mode-symbol {
+  font-size: 10px;
+}
+
+.agent-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 2px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: #fff;
+}
+
+.agent-chip.claude { background: var(--claude-dim); }
+.agent-chip.codex { background: var(--codex-dim); }
+.agent-chip.gemini { background: var(--gemini-dim); }
+
+.stat-separator {
+  width: 1px;
+  height: 14px;
+  background: var(--border-dim);
+  margin: 0 var(--gap-sm);
+}
+
+.stat-text {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.stat-dim {
+  color: var(--text-muted);
+}
+
+.demo-unavailable {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-style: italic;
+  padding: 0 var(--gap-sm);
+}
+
 /* ── Agent Detail ── */
 .agent-detail-empty {
   display: flex;
