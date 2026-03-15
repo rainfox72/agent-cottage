@@ -154,11 +154,17 @@ export function OfficeCanvas() {
         }
       }
 
+      // Compute global activity scalar (0-1) from working agents
+      const activeAgents = Object.values(store.agents.active);
+      const workingCount = activeAgents.filter(a => ['typing', 'reading', 'waiting'].includes(a.status)).length;
+      const activityScalar = Math.min(1, workingCount / Math.max(1, activeAgents.length));
+
       // 1. Draw scene to off-DOM buffer at native scene resolution
       rendererRef.current.render(sceneCtx, SCENE_WIDTH, SCENE_HEIGHT, {
         agents: store.agents,
         selectedAgentId: store.selectedAgentId,
         transitionAgents: store.transitionAgents,
+        activityScalar,
       }, frame);
 
       // Snapshot positions for archive transitions that need them

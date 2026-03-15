@@ -44,6 +44,8 @@ export interface RenderState {
   agents: AgentProjection;
   selectedAgentId: string | null;
   transitionAgents: Record<string, TransitionAgent>;
+  /** Global activity level 0-1 driving ambient effects (event frequency) */
+  activityScalar?: number;
 }
 
 /** Screen-space label position info exposed for HTML overlay */
@@ -226,14 +228,41 @@ export class OfficeRenderer {
       }
     }
 
-    // Server rack LEDs (dynamic — blinking per frame)
+    // Global activity scalar (0-1) drives ambient effects
+    const activity = state.activityScalar ?? 0;
+    // Server rack LEDs — blink speed scales with activity
+    const ledFrame = Math.floor(animFrame * (1 + activity * 3));
     drawables.push({
       sortY: PROP_POSITIONS.serverRack.y + PROP_POSITIONS.serverRack.h,
       layer: LAYER.DEFAULT,
       draw: (c) => {
-        drawServerRackLEDs(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, animFrame);
+        drawServerRackLEDs(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, ledFrame);
       },
     });
+
+    // Ambient: coffee steam particles (near water cooler, scales with activity)
+    if (activity > 0.1) {
+      const wcX = PROP_POSITIONS.waterCooler.x;
+      const wcY = PROP_POSITIONS.waterCooler.y;
+      const steamCount = Math.min(3, Math.floor(activity * 4));
+      for (let i = 0; i < steamCount; i++) {
+        const phase = animFrame * 0.04 + i * 2.1;
+        const sx = wcX + 4 + Math.sin(phase) * 2;
+        const sy = wcY - 4 - ((animFrame * 0.3 + i * 8) % 12);
+        const steamAlpha = 0.15 * activity * (1 - ((animFrame * 0.3 + i * 8) % 12) / 12);
+        drawables.push({
+          sortY: wcY - 10,
+          layer: LAYER.GLOW,
+          draw: (c) => {
+            c.save();
+            c.globalAlpha = Math.max(0, steamAlpha);
+            c.fillStyle = '#d8d0c8';
+            c.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+            c.restore();
+          },
+        });
+      }
+    }
 
     // Clock hand animation removed (hand extended outside clock outline at this scale)
 
