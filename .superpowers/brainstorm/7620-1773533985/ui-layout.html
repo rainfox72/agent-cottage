@@ -1,0 +1,148 @@
+<h2>UI Layout — Agent Office</h2>
+<p class="subtitle">Main screen layout with pixel office and functional panels</p>
+
+<div class="mockup">
+  <div class="mockup-header">Agent Office — Main View</div>
+  <div class="mockup-body" style="padding: 0; background: #0d1117; min-height: 500px;">
+    <!-- Top bar -->
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; background: #161b22; border-bottom: 1px solid #30363d; font-family: monospace; font-size: 12px; color: #8b949e;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="color: #f0f6fc; font-size: 14px; font-weight: bold;">🏢 Agent Office</span>
+        <span style="color: #3fb950;">● 3 agents active</span>
+        <span style="color: #d29922;">● 1 sub-agent</span>
+      </div>
+      <div style="display: flex; gap: 12px;">
+        <span style="padding: 2px 8px; background: #21262d; border-radius: 4px; cursor: pointer;">📋 Workflow: feature-auth</span>
+        <span style="padding: 2px 8px; background: #21262d; border-radius: 4px; cursor: pointer;">⚙️ Settings</span>
+      </div>
+    </div>
+
+    <!-- Main content area -->
+    <div style="display: flex; height: 460px;">
+
+      <!-- Left: Pixel Office Canvas -->
+      <div style="flex: 1; position: relative; background: #1a1a2e; border-right: 1px solid #30363d;">
+        <!-- Office floor -->
+        <div style="position: absolute; inset: 20px; background: #252545; border-radius: 4px; image-rendering: pixelated;">
+          <!-- Grid pattern -->
+          <div style="position: absolute; inset: 0; background: repeating-conic-gradient(#2a2a4a 0% 25%, #252545 0% 50%) 0 0 / 32px 32px; opacity: 0.5; border-radius: 4px;"></div>
+
+          <!-- Agent: Claude (blue) -->
+          <div style="position: absolute; left: 60px; top: 50px; text-align: center;">
+            <div style="width: 24px; height: 32px; background: #6366f1; margin: 0 auto; border-radius: 4px 4px 0 0; image-rendering: pixelated; border: 2px solid #818cf8;"></div>
+            <div style="font-size: 9px; color: #a5b4fc; margin-top: 4px; font-family: monospace;">Claude</div>
+            <div style="font-size: 8px; color: #4ade80; background: #1a3a2a; padding: 1px 4px; border-radius: 2px; margin-top: 2px;">planner</div>
+            <!-- Desk -->
+            <div style="width: 40px; height: 20px; background: #8B6914; margin: 4px auto 0; border-radius: 2px; border: 1px solid #A0781E;"></div>
+          </div>
+
+          <!-- Agent: Codex (green) -->
+          <div style="position: absolute; left: 200px; top: 50px; text-align: center;">
+            <div style="width: 24px; height: 32px; background: #22c55e; margin: 0 auto; border-radius: 4px 4px 0 0; image-rendering: pixelated; border: 2px solid #4ade80;"></div>
+            <div style="font-size: 9px; color: #86efac; margin-top: 4px; font-family: monospace;">Codex</div>
+            <div style="font-size: 8px; color: #60a5fa; background: #1a2a3a; padding: 1px 4px; border-radius: 2px; margin-top: 2px;">implementer</div>
+            <!-- Typing animation indicator -->
+            <div style="font-size: 8px; color: #fbbf24; margin-top: 2px;">⌨️ typing...</div>
+            <div style="width: 40px; height: 20px; background: #8B6914; margin: 4px auto 0; border-radius: 2px; border: 1px solid #A0781E;"></div>
+          </div>
+
+          <!-- Agent: Gemini (yellow) -->
+          <div style="position: absolute; left: 340px; top: 50px; text-align: center;">
+            <div style="width: 24px; height: 32px; background: #eab308; margin: 0 auto; border-radius: 4px 4px 0 0; image-rendering: pixelated; border: 2px solid #facc15;"></div>
+            <div style="font-size: 9px; color: #fde047; margin-top: 4px; font-family: monospace;">Gemini</div>
+            <div style="font-size: 8px; color: #c084fc; background: #2a1a3a; padding: 1px 4px; border-radius: 2px; margin-top: 2px;">designer</div>
+            <div style="width: 40px; height: 20px; background: #8B6914; margin: 4px auto 0; border-radius: 2px; border: 1px solid #A0781E;"></div>
+          </div>
+
+          <!-- Sub-agent (smaller, connected to Claude) -->
+          <div style="position: absolute; left: 80px; top: 200px; text-align: center;">
+            <div style="width: 16px; height: 22px; background: #8b5cf6; margin: 0 auto; border-radius: 3px 3px 0 0; opacity: 0.8; border: 1px solid #a78bfa;"></div>
+            <div style="font-size: 8px; color: #c4b5fd; margin-top: 3px; font-family: monospace;">researcher</div>
+            <div style="font-size: 7px; color: #6366f1;">↑ Claude</div>
+            <div style="width: 28px; height: 14px; background: #6B5314; margin: 3px auto 0; border-radius: 2px; border: 1px solid #8B6914;"></div>
+          </div>
+
+          <!-- Speech bubble -->
+          <div style="position: absolute; left: 150px; top: 20px; background: #f8f8f8; color: #1a1a2e; font-size: 9px; padding: 4px 8px; border-radius: 8px; font-family: monospace; white-space: nowrap;">
+            Writing auth middleware...
+            <div style="position: absolute; bottom: -6px; left: 20px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid #f8f8f8;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Panels -->
+      <div style="width: 320px; display: flex; flex-direction: column; background: #0d1117;">
+
+        <!-- Agent Detail Panel -->
+        <div style="padding: 12px; border-bottom: 1px solid #30363d;">
+          <div style="font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Selected Agent</div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <div style="width: 16px; height: 20px; background: #22c55e; border-radius: 3px;"></div>
+            <div>
+              <div style="color: #f0f6fc; font-size: 13px; font-weight: bold; font-family: monospace;">Codex</div>
+              <div style="color: #4ade80; font-size: 11px;">implementer • active</div>
+            </div>
+          </div>
+          <div style="font-size: 11px; color: #8b949e; line-height: 1.6;">
+            <div>Task: <span style="color: #f0f6fc;">Implement auth middleware</span></div>
+            <div>Status: <span style="color: #fbbf24;">typing</span></div>
+            <div>Parent: <span style="color: #8b949e;">—</span></div>
+            <div>Children: <span style="color: #8b949e;">none</span></div>
+          </div>
+        </div>
+
+        <!-- Task Board -->
+        <div style="padding: 12px; border-bottom: 1px solid #30363d; flex: 1; overflow: auto;">
+          <div style="font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Task Board</div>
+
+          <div style="margin-bottom: 6px; padding: 6px 8px; background: #161b22; border-radius: 4px; border-left: 3px solid #3fb950; font-size: 11px;">
+            <div style="color: #f0f6fc;">Plan auth system</div>
+            <div style="color: #3fb950; font-size: 10px;">✓ done · Claude</div>
+          </div>
+          <div style="margin-bottom: 6px; padding: 6px 8px; background: #161b22; border-radius: 4px; border-left: 3px solid #d29922; font-size: 11px;">
+            <div style="color: #f0f6fc;">Implement auth middleware</div>
+            <div style="color: #d29922; font-size: 10px;">⟳ in progress · Codex</div>
+          </div>
+          <div style="margin-bottom: 6px; padding: 6px 8px; background: #161b22; border-radius: 4px; border-left: 3px solid #d29922; font-size: 11px;">
+            <div style="color: #f0f6fc;">Design login page</div>
+            <div style="color: #d29922; font-size: 10px;">⟳ in progress · Gemini</div>
+          </div>
+          <div style="margin-bottom: 6px; padding: 6px 8px; background: #161b22; border-radius: 4px; border-left: 3px solid #8b949e; font-size: 11px;">
+            <div style="color: #f0f6fc;">Research OAuth providers</div>
+            <div style="color: #58a6ff; font-size: 10px;">⟳ in progress · researcher ↑Claude</div>
+          </div>
+          <div style="margin-bottom: 6px; padding: 6px 8px; background: #161b22; border-radius: 4px; border-left: 3px solid #484f58; font-size: 11px;">
+            <div style="color: #8b949e;">Review implementation</div>
+            <div style="color: #484f58; font-size: 10px;">pending · unassigned</div>
+          </div>
+        </div>
+
+        <!-- Event Log -->
+        <div style="padding: 12px; max-height: 140px; overflow: auto;">
+          <div style="font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Event Log</div>
+          <div style="font-family: monospace; font-size: 10px; line-height: 1.7; color: #8b949e;">
+            <div><span style="color: #484f58;">14:23</span> <span style="color: #6366f1;">Claude</span> spawned <span style="color: #8b5cf6;">researcher</span></div>
+            <div><span style="color: #484f58;">14:22</span> <span style="color: #eab308;">Gemini</span> assigned role <span style="color: #c084fc;">designer</span></div>
+            <div><span style="color: #484f58;">14:21</span> <span style="color: #22c55e;">Codex</span> started <span style="color: #f0f6fc;">auth middleware</span></div>
+            <div><span style="color: #484f58;">14:20</span> <span style="color: #6366f1;">Claude</span> completed <span style="color: #3fb950;">plan auth</span></div>
+            <div><span style="color: #484f58;">14:18</span> Workflow <span style="color: #f0f6fc;">feature-auth</span> started</div>
+            <div><span style="color: #484f58;">14:18</span> <span style="color: #6366f1;">Claude</span> assigned role <span style="color: #c084fc;">planner</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 16px;">
+  <div class="section">
+    <h3>Layout Structure</h3>
+    <ul style="line-height: 1.8; font-size: 14px;">
+      <li><strong>Top bar</strong> — Workflow name, active agent count, settings</li>
+      <li><strong>Left: Pixel Office (Canvas)</strong> — Agents at desks, sub-agents smaller with parent link, speech bubbles for current activity, click to select</li>
+      <li><strong>Right top: Agent Detail Panel</strong> — Selected agent's identity, current role, task, status, parent/children</li>
+      <li><strong>Right mid: Task Board</strong> — All tasks with status colors, assigned agent, sub-agent indicators</li>
+      <li><strong>Right bottom: Event Log</strong> — Scrollable timeline of all events with timestamps and color-coded agents</li>
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,144 @@
+<h2>Refined Architecture — With Your Feedback</h2>
+<p class="subtitle">Raw ingress → normalizer → canonical events → projections → broadcast</p>
+
+<div class="mockup">
+  <div class="mockup-header">Refined Backend Pipeline</div>
+  <div class="mockup-body" style="font-family: monospace; font-size: 12px; line-height: 1.5; padding: 20px; background: #1a1a2e; color: #e0e0e0;">
+<pre style="margin:0; white-space: pre;">
+┌──────────────────────────────────────────────────────────────┐
+│                     CLI AGENT LAYER                          │
+│                                                              │
+│  Claude CLI ──→ Claude Hook    (raw Claude payload)          │
+│  Codex CLI  ──→ Codex Adapter  (raw Codex payload)           │
+│  Gemini CLI ──→ Gemini Adapter (raw Gemini payload)          │
+│                                                              │
+│  Each sends its OWN native format.                           │
+│  No requirement for pre-normalization.                        │
+└──────────────┬──────────────┬──────────────┬─────────────────┘
+               │              │              │
+               ▼              ▼              ▼
+┌──────────────────────────────────────────────────────────────┐
+│                BACKEND  (Node.js + Express)                  │
+│                                                              │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  1. INGESTION API                                      │  │
+│  │     POST /ingest/:source  (claude | codex | gemini)    │  │
+│  │     POST /ingest/simulate (scripted events)            │  │
+│  │     POST /ingest/manual   (dev/debug injection)        │  │
+│  └─────────────────────┬──────────────────────────────────┘  │
+│                        ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  2. NORMALIZER / VALIDATOR                             │  │
+│  │     source-specific parsers:                           │  │
+│  │       claude-normalizer.ts                             │  │
+│  │       codex-normalizer.ts                              │  │
+│  │       gemini-normalizer.ts                             │  │
+│  │     validates → transforms → canonical domain event    │  │
+│  └─────────────────────┬──────────────────────────────────┘  │
+│                        ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  3. EVENT STORE  (append-only)                         │  │
+│  │     in-memory array + optional SQLite persistence      │  │
+│  │     stores ONLY canonical events                       │  │
+│  └─────────────────────┬──────────────────────────────────┘  │
+│                        ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  4. PROJECTION ENGINE                                  │  │
+│  │     agent projection   — active, archived, parent/child│  │
+│  │     task projection    — status, assignee, handoffs    │  │
+│  │     workflow projection— session state, lifecycle      │  │
+│  │     timeline projection— ordered event feed for UI     │  │
+│  └─────────────────────┬──────────────────────────────────┘  │
+│                        ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  5. WEBSOCKET BROADCAST                                │  │
+│  │     on each event:                                     │  │
+│  │       → push canonical event (for timeline)            │  │
+│  │       → push affected projection snapshots             │  │
+│  │     no custom diff protocol                            │  │
+│  └────────────────────────────────────────────────────────┘  │
+│                                                              │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  6. SIMULATION ENGINE                                  │  │
+│  │     reads scripted .json scenario files                │  │
+│  │     injects events through same pipeline               │  │
+│  │     (POST /ingest/simulate with timing)                │  │
+│  └────────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────┘
+</pre>
+  </div>
+</div>
+
+<div style="margin-top: 20px;">
+  <div class="mockup">
+    <div class="mockup-header">Canonical Event Families (MVP)</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 12px; padding: 20px; background: #1a1a2e; color: #e0e0e0;">
+<pre style="margin:0; white-space: pre;">
+agent.spawned     — { id, name, kind: "primary"|"sub", parentId? }
+agent.updated     — { id, status: "idle"|"typing"|"reading"|"waiting" }
+agent.archived    — { id, reason }
+
+role.assigned     — { agentId, role: string, workflowId }
+role.unassigned   — { agentId, previousRole, workflowId }
+
+task.created      — { id, title, workflowId }
+task.assigned     — { taskId, agentId }
+task.updated      — { taskId, status: "pending"|"in_progress"|"done"|"blocked" }
+task.completed    — { taskId, agentId }
+
+workflow.started  — { id, name }
+workflow.updated  — { id, status }
+workflow.completed— { id }
+
+handoff.initiated — { fromAgentId, toAgentId, taskId, reason }
+handoff.accepted  — { fromAgentId, toAgentId, taskId }
+</pre>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 20px;">
+  <div class="mockup">
+    <div class="mockup-header">Agent Projection — Sub-agent Lifecycle</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 12px; padding: 20px; background: #1a1a2e; color: #e0e0e0;">
+<pre style="margin:0; white-space: pre;">
+AgentProjection {
+  active: Map&lt;id, {
+    id, name, kind, status,
+    currentRole?, currentTaskId?,
+    parentId?,           // null for primary agents
+    childIds: string[],  // sub-agents spawned by this agent
+    spawnedAt: timestamp,
+  }&gt;
+
+  archived: Map&lt;id, {
+    ...same fields,
+    archivedAt: timestamp,
+    archiveReason: string,
+  }&gt;
+}
+
+TaskProjection {
+  tasks: Map&lt;id, {
+    id, title, status,
+    assigneeId?, workflowId?,
+    handoffHistory: { from, to, at }[],
+  }&gt;
+}
+
+WorkflowProjection {
+  workflows: Map&lt;id, {
+    id, name, status,
+    agentIds: string[],
+    taskIds: string[],
+    startedAt, completedAt?,
+  }&gt;
+}
+
+TimelineProjection {
+  events: CanonicalEvent[]  // ordered, for UI event log
+}
+</pre>
+    </div>
+  </div>
+</div>
