@@ -600,6 +600,42 @@ export class OfficeRenderer {
       }
     }
 
+    // ── Collaborative huddle zones ──
+    // Draw workflow zone halos for agents sharing the same workflowId
+    const workflowGroups = new Map<string, Array<{ x: number; y: number; identity: string }>>();
+    for (const agent of Object.values(state.agents.active)) {
+      if (agent.workflowId && agentPositions[agent.id]) {
+        const pos = agentPositions[agent.id];
+        if (!workflowGroups.has(agent.workflowId)) {
+          workflowGroups.set(agent.workflowId, []);
+        }
+        workflowGroups.get(agent.workflowId)!.push({ x: pos.x, y: pos.y, identity: agent.identity });
+      }
+    }
+    for (const [, members] of workflowGroups) {
+      if (members.length < 2) continue;
+      // Compute bounding center and radius
+      const cx = members.reduce((s, m) => s + m.x, 0) / members.length;
+      const cy = members.reduce((s, m) => s + m.y, 0) / members.length;
+      const maxDist = Math.max(30, ...members.map(m => Math.hypot(m.x - cx, m.y - cy)));
+      const primaryColor = getColors(members[0].identity).bodyLight;
+      const sortY = cy;
+      const breath = 0.05 + 0.03 * Math.sin(animFrame * 0.03); // subtle breathing
+      drawables.push({
+        sortY,
+        layer: LAYER.GLOW,
+        draw: (c) => {
+          c.save();
+          c.globalAlpha = breath;
+          c.fillStyle = primaryColor;
+          c.beginPath();
+          c.ellipse(cx + 5, cy + 8, maxDist + 15, maxDist * 0.6 + 10, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        },
+      });
+    }
+
     // ── Furniture foreground overlays (occlusion) ──
     drawables.push({
       sortY: SHARED_TABLE.y + SHARED_TABLE.h,
