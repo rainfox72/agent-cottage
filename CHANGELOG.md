@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.6.1] - 2026-03-15
+
+### Fix — Agent Identity & State Model
+- **Codex/Gemini as primary agents** — Spawn at their own dedicated desks with full-size sprites instead of as tiny sub-agents at random seats. `office-emit.sh` auto-detects `--kind primary` for claude/codex/gemini.
+- **Real sub-agent rendering** — Claude normalizer handles `SubagentStart`/`SubagentStop` hooks. Real sub-agents (from Agent tool) appear as small sprites at seats with parent links. Hook registration added to `.claude/settings.json`.
+- **Primary agent persistence** — Claude/Codex/Gemini transition to idle on archive instead of disappearing. Manual sub-agents preserved during session resets via `prevAgentSources` guard.
+- **Time-gated couch behavior** — Primary agents stay at desk during short idle gaps. Only move to couch after 60s of sustained idle (using server-side `lastEventAt`).
+- **Snapshot seat hydration** — Sub-agent seats and idle primary positions reconstructed on page refresh/reconnect.
+- **Client archive guard** — No false fade-out transitions for primary agents that convert archive→idle.
+
+### Design Rationale
+- Claude/Codex/Gemini = persistent primary identities that always occupy their desks
+- Actual spawned helpers (Agent tool) = temporary sub-agents at shared seats
+- Persistent identities can have ephemeral runtime sessions underneath
+- Reviewed by Codex (2 rounds: 2 blockers, 6 warnings, 2 notes — all resolved)
+
+### Tests
+- 10 normalizer tests (3 new: SubagentStart, SubagentStop, agent_id fallback)
+- 8 agent projection tests (new file: primary persistence, sub-agent archive, identity inference)
+- 9 session projection tests (existing)
+
+## [0.6.0] - 2026-03-15
+
+### Features — Phase 6: Live Workflow Companion
+- **Two-channel architecture** — Activity channel (automatic hooks, zero tokens) + Workflow channel (intentional `office-emit.sh` milestones)
+- **SessionProjection** — Live/Demo/Idle mode derivation, session reset detection, agent source tracking
+- **Claude Code hooks** — `office-hook.sh` POSTs to `/ingest/claude` on SessionStart, PostToolUse, Notification, Stop
+- **Workflow emission** — `office-emit.sh` compound commands for task-created, agent-spawned, handoff, session lifecycle
+- **TopBar live indicator** — Mode badge (Live/Demo/Idle), primary agent chips, sub-agent count, session timer, freshness
+- **Event channel filtering** — WF/ACT toggle buttons in Event Log
+- **TaskBoard enrichment** — Assignee avatar, handoff chain pill, time-in-status timer, accent border
+- **Sub-agent seat system** — Biased random seat assignment, idle primary couch reconciliation
+- **Session reset resilience** — Manual sub-agents preserved across Claude hook session resets
+
+### Design Rationale
+- Hook-driven activity is free (zero token cost); workflow milestones are intentional and cheap (~50-100 tokens each)
+- Event-sourced projections allow full state reconstruction from event log
+- Seat registry is client-only — no server events needed for occupancy
+
 ## [0.5.1] - 2026-03-15
 
 ### Features — Phase 5b: Warmth & Polish
