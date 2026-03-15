@@ -66,6 +66,20 @@ export function OfficeCanvas() {
     }
     const agentId = rendererRef.current.hitTest(scenePos.x, scenePos.y);
     selectAgent(agentId);
+
+    // Double-click on primary agent → focus terminal
+    if (agentId && e.detail === 2) {
+      const agents = useOfficeStore.getState().agents;
+      const agent = agents.active[agentId];
+      if (agent?.kind === 'primary') {
+        fetch(`/api/focus/${agentId}`, { method: 'POST' })
+          .then(r => r.json())
+          .then(d => {
+            if (d.error) console.warn(`[focus] ${d.error}`);
+          })
+          .catch(() => {});
+      }
+    }
   }, [selectAgent, displayToScene]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {

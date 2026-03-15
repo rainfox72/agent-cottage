@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { execSync } from 'child_process';
 import { EventStore } from '../events/store.js';
 import { EventValidator } from '../events/validator.js';
 import { ProjectionEngine } from '../projections/engine.js';
@@ -90,6 +91,39 @@ export function createApiRouter(deps: ApiDeps): Router {
 
   router.get('/api/simulate/status', (_req, res) => {
     res.json(deps.simulation.getStatus());
+  });
+
+  // Terminal focus — bring an agent's terminal to foreground (macOS only)
+  router.post('/api/focus/:agentId', (req, res) => {
+    const agentId = req.params.agentId;
+    const agent = deps.projections.agents.getState().active[agentId];
+    if (!agent) {
+      res.status(404).json({ error: `Agent ${agentId} not found` });
+      return;
+    }
+
+    if (process.platform !== 'darwin') {
+      res.status(501).json({ error: 'Terminal focus only supported on macOS' });
+      return;
+    }
+
+    // Best-effort: try iTerm2 first, fall back to Terminal.app
+    const scripts = [
+      `tell application "iTerm2" to activate`,
+      `tell application "Terminal" to activate`,
+    ];
+
+    for (const script of scripts) {
+      try {
+        execSync(`osascript -e '${script}'`, { timeout: 2000, stdio: 'pipe' });
+        res.json({ ok: true, focused: agentId });
+        return;
+      } catch {
+        // Try next terminal
+      }
+    }
+
+    res.status(404).json({ error: 'No supported terminal found (tried iTerm2, Terminal.app)' });
   });
 
   return router;
