@@ -47,6 +47,10 @@ interface OfficeStore {
 
 const TRANSITION_DURATION = 500; // ms
 
+let batchTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingMessages: WsBroadcastMessage[] = [];
+const BATCH_WINDOW_MS = 100;
+
 export const useOfficeStore = create<OfficeStore>((set, get) => ({
   agents: { active: {}, archived: {} },
   tasks: { tasks: {} },
@@ -70,58 +74,87 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
 
   applyEvent: (msg) => {
     const state = get();
-    // Ignore stale messages
     if (msg.snapshotVersion <= state.snapshotVersion) return;
 
-    const now = Date.now();
-    const newTransitions = { ...state.transitionAgents };
+    pendingMessages.push(msg);
 
-    // Detect spawn events
-    if (msg.event.type === 'agent.spawned') {
-      const agentId = (msg.event.payload as { id: string }).id;
-      // Agent will appear in the new projection — snapshot it for the fade-in
-      if (msg.projections.agents) {
-        const agent = msg.projections.agents.active[agentId];
-        if (agent) {
-          newTransitions[agentId] = { type: 'spawn', startTime: now, agentSnapshot: agent };
-          // Assign seat for sub-agents (in store, not render — per spec)
-          if (agent.kind === 'sub') {
-            assignSubAgentSeat(agentId);
+    if (!batchTimer) {
+      batchTimer = setTimeout(() => {
+        const store = get();
+        const batch = pendingMessages;
+        pendingMessages = [];
+        batchTimer = null;
+
+        if (batch.length === 0) return;
+
+        // If a full snapshot arrived since enqueue, discard stale batch
+        if (batch[batch.length - 1].snapshotVersion <= store.snapshotVersion) return;
+
+        let agents = store.agents;
+        let tasks = store.tasks;
+        let workflows = store.workflows;
+        let session = store.session;
+        let timeline = [...store.timeline];
+        let snapshotVersion = store.snapshotVersion;
+        const newTransitions = { ...store.transitionAgents };
+        const now = Date.now();
+
+        for (const m of batch) {
+          if (m.snapshotVersion <= snapshotVersion) continue;
+          snapshotVersion = m.snapshotVersion;
+          timeline.push(m.event);
+
+          // Detect spawn events
+          if (m.event.type === 'agent.spawned') {
+            const agentId = (m.event.payload as { id: string }).id;
+            if (m.projections.agents) {
+              const agent = m.projections.agents.active[agentId];
+              if (agent) {
+                newTransitions[agentId] = { type: 'spawn', startTime: now, agentSnapshot: agent };
+                if (agent.kind === 'sub') {
+                  assignSubAgentSeat(agentId);
+                }
+              }
+            }
           }
+
+          // Detect archive events
+          if (m.event.type === 'agent.archived') {
+            const agentId = (m.event.payload as { id: string }).id;
+            const existingAgent = agents.active[agentId];
+            if (existingAgent) {
+              newTransitions[agentId] = { type: 'archive', startTime: now, agentSnapshot: existingAgent };
+            }
+            releaseSeat(agentId);
+          }
+
+          // Reconcile idle primaries on status change
+          if (m.event.type === 'agent.status_changed') {
+            const payload = m.event.payload as { id: string; status: AgentStatus };
+            const updatedAgents = m.projections.agents || agents;
+            const agent = updatedAgents.active[payload.id];
+            if (agent && agent.kind === 'primary') {
+              reconcileIdlePrimary(payload.id, payload.status);
+            }
+          }
+
+          if (m.projections.agents) agents = m.projections.agents;
+          if (m.projections.tasks) tasks = m.projections.tasks;
+          if (m.projections.workflows) workflows = m.projections.workflows;
+          if (m.session) session = m.session;
         }
-      }
-    }
 
-    // Detect archive events — snapshot agent BEFORE projection removes it
-    if (msg.event.type === 'agent.archived') {
-      const agentId = (msg.event.payload as { id: string }).id;
-      const existingAgent = state.agents.active[agentId];
-      if (existingAgent) {
-        newTransitions[agentId] = { type: 'archive', startTime: now, agentSnapshot: existingAgent };
-      }
-      // Release seat on archive
-      releaseSeat(agentId);
+        set({
+          snapshotVersion,
+          timeline: timeline.slice(-200),
+          transitionAgents: newTransitions,
+          agents,
+          tasks,
+          workflows,
+          session,
+        });
+      }, BATCH_WINDOW_MS);
     }
-
-    // Reconcile idle primaries on status change
-    if (msg.event.type === 'agent.status_changed') {
-      const payload = msg.event.payload as { id: string; status: AgentStatus };
-      const updatedAgents = msg.projections.agents || state.agents;
-      const agent = updatedAgents.active[payload.id];
-      if (agent && agent.kind === 'primary') {
-        reconcileIdlePrimary(payload.id, payload.status);
-      }
-    }
-
-    set({
-      snapshotVersion: msg.snapshotVersion,
-      timeline: [...state.timeline, msg.event].slice(-500),
-      transitionAgents: newTransitions,
-      ...(msg.projections.agents && { agents: msg.projections.agents }),
-      ...(msg.projections.tasks && { tasks: msg.projections.tasks }),
-      ...(msg.projections.workflows && { workflows: msg.projections.workflows }),
-      ...(msg.session && { session: msg.session }),
-    });
   },
 
   setFullState: (snapshot) => {
