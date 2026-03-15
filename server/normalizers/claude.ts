@@ -19,9 +19,13 @@ export class ClaudeNormalizer implements Normalizer {
     const sessionId = (payload.session_id as string) || undefined;
 
     // Detect hook event type from payload shape
-    const hookEvent = payload.event as string | undefined;
+    // Claude Code sends hook_event_name; our test fixtures use event/type
+    const hookEvent = (payload.hook_event_name as string)
+      || (payload.event as string)
+      || (payload.type as string)
+      || undefined;
 
-    if (hookEvent === 'SessionStart' || payload.type === 'SessionStart') {
+    if (hookEvent === 'SessionStart') {
       events.push({
         eventId: uuid(),
         type: 'agent.spawned',
@@ -40,7 +44,7 @@ export class ClaudeNormalizer implements Normalizer {
       });
     }
 
-    if (hookEvent === 'PostToolUse' || payload.type === 'PostToolUse') {
+    if (hookEvent === 'PostToolUse') {
       const toolName = (payload.tool_name as string) || (payload.tool as string) || '';
       const status = TOOL_STATUS_MAP[toolName] || 'typing';
       events.push({
@@ -60,7 +64,7 @@ export class ClaudeNormalizer implements Normalizer {
       });
     }
 
-    if (hookEvent === 'Notification' || payload.type === 'Notification') {
+    if (hookEvent === 'Notification') {
       events.push({
         eventId: uuid(),
         type: 'agent.status_changed',
@@ -78,7 +82,7 @@ export class ClaudeNormalizer implements Normalizer {
       });
     }
 
-    if (hookEvent === 'SessionEnd' || payload.type === 'SessionEnd') {
+    if (hookEvent === 'SessionEnd' || hookEvent === 'Stop') {
       events.push({
         eventId: uuid(),
         type: 'agent.archived',
