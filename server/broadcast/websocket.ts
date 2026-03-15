@@ -45,6 +45,20 @@ export class WsBroadcaster {
     return this.snapshotVersion;
   }
 
+  broadcastSnapshot(): void {
+    this.snapshotVersion++;
+    const snapshot: FullStateSnapshot = {
+      snapshotVersion: this.snapshotVersion,
+      ...this.getFullState(),
+    };
+    const data = JSON.stringify({ type: 'snapshot', data: snapshot });
+    this.wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(data);
+      }
+    });
+  }
+
   resetVersion(): void {
     this.snapshotVersion = 0;
   }

@@ -31,7 +31,7 @@ export class CodexNormalizer implements Normalizer {
       ingestedAt: now,
       source: 'codex',
       schemaVersion: 1,
-      payload: { id: agentId, ...(payload.data as Record<string, unknown> || {}) },
+      payload: { ...(payload.data as Record<string, unknown> || {}), id: agentId, agentId },
     }];
   }
 }

@@ -31,7 +31,7 @@ export class GeminiNormalizer implements Normalizer {
       ingestedAt: now,
       source: 'gemini',
       schemaVersion: 1,
-      payload: { id: agentId, ...(payload.data as Record<string, unknown> || {}) },
+      payload: { ...(payload.data as Record<string, unknown> || {}), id: agentId, agentId },
     }];
   }
 }

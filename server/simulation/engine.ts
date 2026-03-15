@@ -29,6 +29,8 @@ export class SimulationEngine {
   private paused = false;
   private running = false;
   private baseTime = 0;
+  private pausedAt = 0;
+  private pausedDuration = 0;
 
   constructor(
     private store: EventStore,
@@ -52,6 +54,8 @@ export class SimulationEngine {
     this.running = true;
     this.paused = false;
     this.baseTime = Date.now();
+    this.pausedAt = 0;
+    this.pausedDuration = 0;
     this.scheduleNext();
     return { name: scenario.name, totalEvents: scenario.events.length };
   }
@@ -64,14 +68,17 @@ export class SimulationEngine {
   }
 
   pause(): void {
-    if (!this.running) return;
+    if (!this.running || this.paused) return;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.paused = true;
+    this.pausedAt = Date.now();
   }
 
   resume(): void {
     if (!this.running || !this.paused) return;
+    this.pausedDuration += Date.now() - this.pausedAt;
+    this.pausedAt = 0;
     this.paused = false;
     this.scheduleNext();
   }
@@ -84,10 +91,14 @@ export class SimulationEngine {
   reset(): void {
     this.stop();
     this.currentIndex = 0;
+    this.pausedAt = 0;
+    this.pausedDuration = 0;
     this.projections.reset();
     this.store.clear();
     this.validator.clearDedupeSet();
     this.broadcaster.resetVersion();
+    // Push clean snapshot so clients reset their snapshotVersion
+    this.broadcaster.broadcastSnapshot();
   }
 
   getStatus() {
@@ -107,7 +118,7 @@ export class SimulationEngine {
     }
 
     const scenarioEvent = this.scenario.events[this.currentIndex];
-    const elapsed = Date.now() - this.baseTime;
+    const elapsed = Date.now() - this.baseTime - this.pausedDuration;
     const waitMs = Math.max(0, scenarioEvent.delay - elapsed);
 
     this.timer = setTimeout(() => {

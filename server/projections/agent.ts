@@ -1,5 +1,5 @@
 import type { CanonicalEvent, AgentProjection, AgentState, ArchivedAgentState } from '../../shared/types.js';
-import type { AgentSpawnedPayload, AgentStatusChangedPayload, AgentArchivedPayload, RoleAssignedPayload, RoleUnassignedPayload, TaskAssignedPayload } from '../events/types.js';
+import type { AgentSpawnedPayload, AgentStatusChangedPayload, AgentArchivedPayload, RoleAssignedPayload, RoleUnassignedPayload, TaskAssignedPayload, TaskReassignedPayload, TaskCompletedPayload, HandoffAcceptedPayload } from '../events/types.js';
 
 function inferIdentity(id: string): string {
   if (id === 'claude' || id.startsWith('claude-')) return 'claude';
@@ -94,6 +94,46 @@ export class AgentProjectionHandler {
         if (!agent) return false;
         agent.currentTaskId = p.taskId;
         agent.lastEventAt = timestamp;
+        return true;
+      }
+
+      case 'task.reassigned': {
+        const p = payload as unknown as TaskReassignedPayload;
+        const from = this.state.active[p.fromAgentId];
+        if (from && from.currentTaskId === p.taskId) {
+          from.currentTaskId = undefined;
+          from.lastEventAt = timestamp;
+        }
+        const to = this.state.active[p.toAgentId];
+        if (to) {
+          to.currentTaskId = p.taskId;
+          to.lastEventAt = timestamp;
+        }
+        return true;
+      }
+
+      case 'handoff.accepted': {
+        const p = payload as unknown as HandoffAcceptedPayload;
+        const from = this.state.active[p.fromAgentId];
+        if (from && from.currentTaskId === p.taskId) {
+          from.currentTaskId = undefined;
+          from.lastEventAt = timestamp;
+        }
+        const to = this.state.active[p.toAgentId];
+        if (to) {
+          to.currentTaskId = p.taskId;
+          to.lastEventAt = timestamp;
+        }
+        return true;
+      }
+
+      case 'task.completed': {
+        const p = payload as unknown as TaskCompletedPayload;
+        const agent = this.state.active[p.agentId];
+        if (agent && agent.currentTaskId === p.taskId) {
+          agent.currentTaskId = undefined;
+          agent.lastEventAt = timestamp;
+        }
         return true;
       }
 

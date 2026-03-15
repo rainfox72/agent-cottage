@@ -2,6 +2,7 @@ import { useOfficeStore } from './state';
 
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let shouldReconnect = true;
 
 function getWsUrl(): string {
   // In dev, connect directly to backend; in prod, use same host
@@ -13,6 +14,7 @@ function getWsUrl(): string {
 }
 
 export function connectWebSocket(): void {
+  shouldReconnect = true;
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
     return;
   }
@@ -44,10 +46,12 @@ export function connectWebSocket(): void {
   };
 
   ws.onclose = () => {
-    console.log('[ws] Disconnected, reconnecting in 2s...');
     useOfficeStore.getState().setConnected(false);
     ws = null;
-    reconnectTimer = setTimeout(connectWebSocket, 2000);
+    if (shouldReconnect) {
+      console.log('[ws] Disconnected, reconnecting in 2s...');
+      reconnectTimer = setTimeout(connectWebSocket, 2000);
+    }
   };
 
   ws.onerror = (err) => {
@@ -57,6 +61,7 @@ export function connectWebSocket(): void {
 }
 
 export function disconnectWebSocket(): void {
+  shouldReconnect = false;
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
