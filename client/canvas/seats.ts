@@ -20,14 +20,14 @@ export interface Seat {
 
 function createSeats(): Seat[] {
   return [
-    // Aux desk seats (4) — agent sits on the open side of desk, faces toward monitor
-    // Desk A (y=135, south-facing): agent below desk at y≈153, faces north toward monitor
+    // Aux desk seats (4) — paired face-to-face, agents face toward their desk's monitor
+    // Pair 1 left: agent below desk A (y=135), faces north toward monitor
     { id: 'aux-1', type: 'aux', x: 65 + 14,  y: 153, facing: 'north', occupantId: null },
-    // Desk B (y=159, north-facing): agent above desk at y≈147, faces south toward monitor
+    // Pair 1 left: agent above desk B (y=159), faces south toward monitor
     { id: 'aux-2', type: 'aux', x: 65 + 14,  y: 147, facing: 'south', occupantId: null },
-    // Desk C (y=135, south-facing)
+    // Pair 2 right: agent below desk C (y=135), faces north
     { id: 'aux-3', type: 'aux', x: 230 + 14, y: 153, facing: 'north', occupantId: null },
-    // Desk D (y=159, north-facing)
+    // Pair 2 right: agent above desk D (y=159), faces south
     { id: 'aux-4', type: 'aux', x: 230 + 14, y: 147, facing: 'south', occupantId: null },
 
     // Shared table seats (6) — 3 top, 3 bottom

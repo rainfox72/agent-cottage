@@ -6,7 +6,7 @@ import {
   drawCableRuns, drawChair, drawPngProps, drawDeskLampGlow, drawDeskLampBody, drawMonitorScreenContent,
   drawAuxDesk, drawSharedTable, drawRoundTable, drawSofa, drawSofaCoffeeTable,
   drawPerpendicularShelf, drawSharedTableFront, drawRoundTableFront, drawSofaFront,
-  DESK_POSITIONS, WORKSTATIONS, getSubAgentPosition,
+  WORKSTATIONS,
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
   LAMP_CONFIG, MONITOR_FLICKER,
   AUX_DESKS, SHARED_TABLE, ROUND_TABLE, SOFA, PERPENDICULAR_SHELF,
