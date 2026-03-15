@@ -2,7 +2,7 @@ import type { AgentProjection, AgentState } from '@shared/types';
 import type { TransitionAgent } from '../store/state';
 import {
   drawFloor, drawWalls, drawDeskRear, drawDeskMonitor, drawDeskFront,
-  drawServerRack, drawServerRackLEDs, drawWhiteboard, drawPlant, drawWaterCooler,
+  drawServerRack, drawServerRackLEDs, drawPlant, drawWaterCooler,
   drawCableRuns, drawChair, drawPngProps, drawDeskLampGlow, drawDeskLampBody, drawMonitorScreenContent,
   drawAuxDesk, drawSharedTable, drawRoundTable, drawSofa, drawSofaCoffeeTable,
   drawPerpendicularShelf, drawSharedTableFront, drawRoundTableFront, drawSofaFront,
@@ -76,6 +76,18 @@ export class OfficeRenderer {
     drawFloorLampGlow(c, SOFA_FLOOR_LAMP);
     drawFloorLampGlow(c, COLLAB_FLOOR_LAMP);
 
+    // Phase 5b: Ground shadows for standing furniture (drawn BEFORE furniture — Codex review fix)
+    // Server rack (actual sprite is 24×40, PROP_POSITIONS.w/h are hit-test bounds)
+    drawGroundShadow(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, 24, 40);
+    // Water cooler
+    drawGroundShadow(c, PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y,
+      PROP_POSITIONS.waterCooler.w, PROP_POSITIONS.waterCooler.h);
+    // Floor lamps
+    drawGroundShadow(c, SOFA_FLOOR_LAMP.x - 1, SOFA_FLOOR_LAMP.y, 4, 2);
+    drawGroundShadow(c, COLLAB_FLOOR_LAMP.x - 1, COLLAB_FLOOR_LAMP.y, 4, 2);
+    // Planter divider
+    drawGroundShadow(c, 80, 216, 16, 6);
+
     // Static props (non-animated parts)
     // Phase 5b: Replace whiteboard with wall art + relocated corkboard
     drawWallArtSmall(c, PROP_POSITIONS.whiteboard.x, PROP_POSITIONS.whiteboard.y);
@@ -108,7 +120,7 @@ export class OfficeRenderer {
       c.fillStyle = PALETTE.shadow;
       c.fillRect(ws.deskX - 2, ws.deskY + 18, ws.deskW + 4, 4);
       // Desk rear/top
-      drawDeskRear(c, ws.deskX, ws.deskY, colors.bodyLight, ws.deskW);
+      drawDeskRear(c, ws.deskX, ws.deskY, ws.deskW);
       // Monitor
       drawDeskMonitor(c, ws.deskX, ws.deskY, colors.bodyLight, ws.monitorOffsetX, ws.monitorOffsetY);
       // Desk front panel
@@ -121,18 +133,6 @@ export class OfficeRenderer {
       // Phase 5b: Per-desk personality props
       drawDeskPersonality(c, agentId, ws.deskX, ws.deskY);
     }
-
-    // Phase 5b: Ground shadows for standing furniture
-    // Server rack (actual sprite is 24×40, PROP_POSITIONS.w/h are hit-test bounds)
-    drawGroundShadow(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, 24, 40);
-    // Water cooler
-    drawGroundShadow(c, PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y,
-      PROP_POSITIONS.waterCooler.w, PROP_POSITIONS.waterCooler.h);
-    // Floor lamps
-    drawGroundShadow(c, SOFA_FLOOR_LAMP.x - 1, SOFA_FLOOR_LAMP.y, 4, 2);
-    drawGroundShadow(c, COLLAB_FLOOR_LAMP.x - 1, COLLAB_FLOOR_LAMP.y, 4, 2);
-    // Planter divider
-    drawGroundShadow(c, 80, 216, 16, 6);
 
     // Auxiliary desks
     for (const desk of AUX_DESKS) {

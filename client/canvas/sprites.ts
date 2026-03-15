@@ -402,40 +402,6 @@ export function drawAgent(
   ctx.restore();
 }
 
-// Draw role badge above agent
-export function drawRoleBadge(
-  ctx: CanvasRenderingContext2D,
-  x: number, y: number,
-  role: string,
-  colors: SpriteColors,
-) {
-  ctx.save();
-  ctx.font = '5px monospace';
-  const metrics = ctx.measureText(role);
-  const padX = 3;
-  const padY = 1;
-  const bw = metrics.width + padX * 2;
-  const bh = 7 + padY * 2;
-  const bx = Math.round(x - bw / 2);
-  const by = Math.round(y - bh - 2);
-
-  ctx.fillStyle = colors.shadow;
-  ctx.globalAlpha = 0.9;
-  ctx.fillRect(bx, by, bw, bh);
-  ctx.globalAlpha = 1;
-
-  ctx.strokeStyle = colors.body;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-
-  ctx.fillStyle = colors.accent;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(role, Math.round(x), by + bh / 2);
-
-  ctx.restore();
-}
-
 // Draw speech bubble for displayActivity
 export function drawSpeechBubble(
   ctx: CanvasRenderingContext2D,

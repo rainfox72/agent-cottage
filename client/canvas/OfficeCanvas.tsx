@@ -18,8 +18,6 @@ export function OfficeCanvas() {
   const clockRef = useRef(new AnimationClock());
   // Off-DOM scene buffer (regular canvas, NOT OffscreenCanvas API)
   const sceneRef = useRef<HTMLCanvasElement>(document.createElement('canvas'));
-  const transformRef = useRef<SceneTransform>({ scale: 1, offsetX: 0, offsetY: 0 });
-
   const [labels, setLabels] = useState<AgentLabelInfo[]>([]);
   const [transform, setTransform] = useState<SceneTransform>({ scale: 1, offsetX: 0, offsetY: 0 });
 
@@ -43,6 +41,7 @@ export function OfficeCanvas() {
     const scaleX = rect.width / SCENE_WIDTH;
     const scaleY = rect.height / SCENE_HEIGHT;
     const scale = Math.min(scaleX, scaleY);
+    if (scale <= 0) return null;  // collapsed container guard (Codex review)
     const offsetX = (rect.width - SCENE_WIDTH * scale) / 2;
     const offsetY = (rect.height - SCENE_HEIGHT * scale) / 2;
 
@@ -114,7 +113,6 @@ export function OfficeCanvas() {
       const offsetX = (width - SCENE_WIDTH * scale) / 2;
       const offsetY = (height - SCENE_HEIGHT * scale) / 2;
       const t = { scale, offsetX, offsetY };
-      transformRef.current = t;
       setTransform(t);
     };
 

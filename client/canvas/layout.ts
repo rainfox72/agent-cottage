@@ -70,22 +70,6 @@ export const WORKSTATIONS: Record<string, WorkstationConfig> = {
   codex:  makeWorkstation('codex',  285, 82),    // right zone
 };
 
-// Legacy DeskLayout for backward compat with renderer
-export interface DeskLayout {
-  deskX: number;
-  deskY: number;
-  agentX: number;
-  agentY: number;
-}
-
-// Derive DESK_POSITIONS from WORKSTATIONS for backward compat
-export const DESK_POSITIONS: Record<string, DeskLayout> = Object.fromEntries(
-  Object.entries(WORKSTATIONS).map(([id, ws]) => [
-    id,
-    { deskX: ws.deskX, deskY: ws.deskY, agentX: ws.agentX, agentY: ws.agentY },
-  ])
-);
-
 // ── Auxiliary Desk Config ──
 export interface AuxDeskConfig {
   id: string;
@@ -180,13 +164,6 @@ export const COLLAB_FLOOR_LAMP: FloorLampConfig = {
 };
 
 // ── Prop positions ──
-export interface PropLayout {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 export const PROP_POSITIONS = {
   serverRack:  { x: 440, y: 14,  w: 18, h: 32 },   // slightly narrower, tucked right
   whiteboard:  { x: 80,  y: 14,  w: 48, h: 20 },    // corkboard in 5b
@@ -405,7 +382,7 @@ export function drawCableRuns(ctx: CanvasRenderingContext2D) {
 // ── Desk layers (wider desks: 48px) ──
 
 /** Desk rear/top surface + items. */
-export function drawDeskRear(ctx: CanvasRenderingContext2D, deskX: number, deskY: number, _accentColor: string, w = 48) {
+export function drawDeskRear(ctx: CanvasRenderingContext2D, deskX: number, deskY: number, w = 48) {
   // Top surface
   ctx.fillStyle = PALETTE.surface;
   ctx.fillRect(deskX, deskY, w, 4);
@@ -556,23 +533,6 @@ export function drawServerRackLEDs(ctx: CanvasRenderingContext2D, x: number, y: 
     ctx.fillStyle = redOn ? '#f43f5e' : '#3d0d1a';
     ctx.fillRect(x + 15, slotY, 2, 2);
   }
-}
-
-/** Whiteboard on back wall */
-export function drawWhiteboard(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.fillStyle = PALETTE.surfaceLight;
-  ctx.fillRect(x, y, 48, 20);
-  ctx.fillStyle = '#c8c8d8';
-  ctx.fillRect(x + 2, y + 2, 44, 16);
-  ctx.fillStyle = '#6a5a40';
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(x + 5, y + 5, 16, 1);
-  ctx.fillRect(x + 5, y + 8, 12, 1);
-  ctx.fillRect(x + 5, y + 11, 20, 1);
-  ctx.strokeStyle = '#1a9a60';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x + 30, y + 5, 8, 6);
-  ctx.globalAlpha = 1;
 }
 
 /** Plant */
