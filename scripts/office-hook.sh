@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Agent Office — Claude Code hook script
+# Posts hook events to the Agent Office ingest endpoint.
+# Designed to be called from .claude/hooks.json for SessionStart, PostToolUse, Notification, SessionEnd.
+# Fail-fast: 1s timeout, no retries, no output. If server is down, exit 0 silently.
+
+set -euo pipefail
+
+OFFICE_URL="${OFFICE_URL:-http://localhost:3001}"
+ENDPOINT="${OFFICE_URL}/ingest/claude"
+
+# Read hook payload from stdin (Claude Code pipes it)
+PAYLOAD=$(cat)
+
+# Fire and forget — 1s timeout, suppress all output
+curl --max-time 1 \
+  -s -o /dev/null \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d "$PAYLOAD" \
+  "$ENDPOINT" 2>/dev/null || exit 0
