@@ -50,7 +50,10 @@ if (persisted.length > 0) {
     projections.apply(event);
     replayed++;
   }
-  console.log(`[persistence] Replayed ${replayed} events in ${Date.now() - replayStart}ms`);
+  // Re-derive mode using current wall-clock time (not last event's timestamp)
+  // so idle timeout is evaluated correctly after restart
+  projections.session.refreshMode(Date.now());
+  console.log(`[persistence] Replayed ${replayed} events in ${Date.now() - replayStart}ms (mode: ${projections.session.getState().mode})`);
 }
 
 const shutdown = () => { broadcaster.destroy(); server.close(); };

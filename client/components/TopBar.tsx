@@ -39,7 +39,7 @@ export function TopBar() {
   const handleStep = () => simFetch('/api/simulate/step');
 
   // Session context info
-  const lastEvent = session.lastActivityEventAt || session.lastWorkflowEventAt;
+  const lastEvent = Math.max(session.lastActivityEventAt ?? 0, session.lastWorkflowEventAt ?? 0) || null;
   const sessionDuration = session.startedAt ? formatDuration(session.startedAt) : null;
   const lastEventStr = lastEvent ? formatRelativeTime(lastEvent) : null;
 

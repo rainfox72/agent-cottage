@@ -114,6 +114,11 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
                 if (agent.kind === 'sub') {
                   assignSubAgentSeat(agentId);
                 }
+                // Re-spawn of an existing primary: release couch seat so they
+                // return to their workstation desk (fixes couch-stuck bug)
+                if (agent.kind === 'primary') {
+                  reconcileIdlePrimary(agentId, agent.status, agent.lastEventAt);
+                }
               }
             }
           }

@@ -45,14 +45,21 @@ export class SessionProjectionHandler {
       delete this.state.activeAgentSources[agentId];
     }
 
-    this.state.mode = this.deriveMode(event);
+    this.state.mode = this.deriveMode(event.timestamp, event.source);
 
     return sessionReset;
   }
 
-  private deriveMode(latestEvent: CanonicalEvent): 'live' | 'demo' | 'idle' {
-    const now = Date.now();
+  /**
+   * Re-derive mode using the given wall-clock time.
+   * Call after replay to sync mode with current time, or periodically
+   * to age live→idle without requiring a new event.
+   */
+  refreshMode(now: number = Date.now()): void {
+    this.state.mode = this.deriveMode(now);
+  }
 
+  private deriveMode(now: number, latestSource?: EventSource): 'live' | 'demo' | 'idle' {
     const lastActivity = this.state.lastActivityEventAt || 0;
     const lastWorkflow = this.state.lastWorkflowEventAt || 0;
     const mostRecent = Math.max(lastActivity, lastWorkflow);
@@ -62,14 +69,14 @@ export class SessionProjectionHandler {
 
     const hasLive = this.state.lastActivityEventAt !== null || (
       this.state.lastWorkflowEventAt !== null &&
-      latestEvent.source !== 'simulate'
+      latestSource !== 'simulate'
     );
 
     if (hasLive && this.state.sessionId !== null) {
       return 'live';
     }
 
-    const hasDemoOnly = latestEvent.source === 'simulate' || (
+    const hasDemoOnly = latestSource === 'simulate' || (
       this.state.lastActivityEventAt === null &&
       this.state.lastWorkflowEventAt === null &&
       Object.values(this.state.activeAgentSources).some(s => s === 'simulate')
@@ -83,9 +90,10 @@ export class SessionProjectionHandler {
   }
 
   hasLiveEvents(): boolean {
-    const sources = Object.values(this.state.activeAgentSources);
-    const hasNonSimulateAgent = sources.some(s => s !== 'simulate');
-    return hasNonSimulateAgent || this.state.lastActivityEventAt !== null;
+    // Use deriveMode with current time instead of sticky field logic.
+    // This fixes the permanent demo lock where hasLiveEvents() returned
+    // true forever because lastActivityEventAt was never cleared.
+    return this.deriveMode(Date.now()) === 'live';
   }
 
   getState(): SessionState {
