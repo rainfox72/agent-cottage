@@ -110,7 +110,22 @@ export class OfficeRenderer {
       if (lampCfg) {
         drawDeskLampBody(c, ws.deskX, ws.deskY, lampCfg);
       }
+      // Phase 5b: Per-desk personality props
+      drawDeskPersonality(c, agentId, ws.deskX, ws.deskY);
     }
+
+    // Phase 5b: Ground shadows for standing furniture
+    // Server rack
+    drawGroundShadow(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y,
+      PROP_POSITIONS.serverRack.w, PROP_POSITIONS.serverRack.h);
+    // Water cooler
+    drawGroundShadow(c, PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y,
+      PROP_POSITIONS.waterCooler.w, PROP_POSITIONS.waterCooler.h);
+    // Floor lamps
+    drawGroundShadow(c, SOFA_FLOOR_LAMP.x - 1, SOFA_FLOOR_LAMP.y, 4, 2);
+    drawGroundShadow(c, COLLAB_FLOOR_LAMP.x - 1, COLLAB_FLOOR_LAMP.y, 4, 2);
+    // Planter divider
+    drawGroundShadow(c, 80, 216, 16, 6);
 
     // Auxiliary desks
     for (const desk of AUX_DESKS) {
@@ -192,6 +207,29 @@ export class OfficeRenderer {
       layer: LAYER.DEFAULT,
       draw: (c) => {
         drawServerRackLEDs(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, animFrame);
+      },
+    });
+
+    // Phase 5b: Clock hand animation (1 tick per ~30 frames)
+    drawables.push({
+      sortY: PROP_POSITIONS.clock.y + PROP_POSITIONS.clock.h,
+      layer: LAYER.DEFAULT,
+      draw: (c) => {
+        const cx = PROP_POSITIONS.clock.x + 4;
+        const cy = PROP_POSITIONS.clock.y + 8;
+        const angle = (animFrame / 30) * (Math.PI / 6); // slow rotation
+        const handLen = 3;
+        const hx = cx + Math.sin(angle) * handLen;
+        const hy = cy - Math.cos(angle) * handLen;
+        c.save();
+        c.strokeStyle = PALETTE.white;
+        c.globalAlpha = 0.7;
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(cx, cy);
+        c.lineTo(Math.round(hx), Math.round(hy));
+        c.stroke();
+        c.restore();
       },
     });
 

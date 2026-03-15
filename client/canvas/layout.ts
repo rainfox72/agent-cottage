@@ -60,7 +60,7 @@ function makeWorkstation(id: string, deskX: number, deskY: number): WorkstationC
     chairX: deskX + 16,           // chair behind agent
     chairY: deskY - 6,            // chair back visible behind agent
     monitorOffsetX: 18,           // monitor X offset from deskX
-    monitorOffsetY: -10,          // monitor Y offset from deskY
+    monitorOffsetY: -14,          // monitor Y offset from deskY (raised in 5b for visibility)
   };
 }
 
