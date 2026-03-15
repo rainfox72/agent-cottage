@@ -218,10 +218,55 @@ EOF
     post_event "{\"type\":\"agent.status_changed\",\"sessionId\":\"$SID\",\"payload\":{\"id\":\"$AID\",\"status\":\"$STATUS\"$ACTIVITY_JSON}}"
     ;;
 
+  agent-cleanup)
+    # Archive all stale sub-agents (no events for 10+ minutes)
+    OFFICE_URL="${OFFICE_URL:-http://localhost:3001}"
+    STALE_MINUTES="${1:-10}"
+    STALE_MS=$((STALE_MINUTES * 60 * 1000))
+    NOW=$(date +%s%N | cut -c1-13)
+    SID="${OFFICE_SESSION_ID:-}"
+
+    # Fetch active agents, find stale sub-agents, archive them
+    AGENTS=$(curl -s --max-time 2 "$OFFICE_URL/api/agents" 2>/dev/null)
+    if [ -z "$AGENTS" ]; then
+      echo "Cannot reach server at $OFFICE_URL" >&2
+      exit 1
+    fi
+
+    ARCHIVED=$(echo "$AGENTS" | python3 -c "
+import sys, json
+d = json.load(sys.stdin)
+now = $NOW
+stale_ms = $STALE_MS
+stale = []
+for aid, a in d.get('active', {}).items():
+    if a.get('kind') != 'sub':
+        continue
+    age = now - a.get('lastEventAt', now)
+    if age > stale_ms:
+        stale.append(aid)
+for aid in stale:
+    print(aid)
+" 2>/dev/null)
+
+    if [ -z "$ARCHIVED" ]; then
+      echo "No stale sub-agents found (threshold: ${STALE_MINUTES}m)"
+      exit 0
+    fi
+
+    COUNT=0
+    for AID in $ARCHIVED; do
+      post_event "{\"type\":\"agent.archived\",\"sessionId\":\"$SID\",\"payload\":{\"id\":\"$AID\",\"reason\":\"Stale agent cleanup (${STALE_MINUTES}m)\"}}"
+      echo "Archived: $AID"
+      COUNT=$((COUNT + 1))
+    done
+    echo "Cleaned up $COUNT stale sub-agent(s)"
+    ;;
+
   *)
     echo "Usage: office-emit <command> [args]" >&2
     echo "Commands: session-start, session-end, task-created, task-completed," >&2
-    echo "          agent-spawned, agent-archived, handoff, status" >&2
+    echo "          agent-spawned, agent-archived, handoff, status, agent-cleanup" >&2
     exit 1
     ;;
 esac

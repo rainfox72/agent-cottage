@@ -22,6 +22,24 @@ import { getAsset } from './assets';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
 
+const STALE_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes — sub-agent considered stale
+
+function isStaleAgent(agent: AgentState): boolean {
+  if (agent.kind !== 'sub') return false;
+  return agent.lastEventAt > 0 && (Date.now() - agent.lastEventAt) > STALE_THRESHOLD_MS;
+}
+
+/** Draw a 5x5 "broken signal" icon for stale agents */
+function drawStaleIcon(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = PALETTE.shadow;
+  // Two diagonal slash marks
+  ctx.fillRect(x, y + 4, 1, 1);
+  ctx.fillRect(x + 1, y + 3, 1, 1);
+  ctx.fillRect(x + 2, y + 2, 1, 1);
+  ctx.fillRect(x + 3, y + 1, 1, 1);
+  ctx.fillRect(x + 4, y, 1, 1);
+}
+
 export interface RenderState {
   agents: AgentProjection;
   selectedAgentId: string | null;
@@ -445,14 +463,21 @@ export class OfficeRenderer {
           });
         }
 
-        // Sub-agent sprite
+        // Sub-agent sprite (dimmed if stale)
+        const stale = isStaleAgent(agent);
+        const staleAlpha = stale ? 0.4 : 1;
         drawables.push({
           sortY: subPos.y + 10,
           layer: LAYER.DEFAULT,
           draw: (c) => {
             c.save();
-            c.globalAlpha = transAlpha;
+            c.globalAlpha = transAlpha * staleAlpha;
             drawAgent(c, subPos.x, subPos.y, colors, false, agent.status, frame, agent.identity, renderPos.facing);
+            // Stale indicator: broken signal icon above sprite
+            if (stale) {
+              c.globalAlpha = transAlpha * 0.7;
+              drawStaleIcon(c, subPos.x + 1, subPos.y - 6);
+            }
             c.restore();
           },
         });
