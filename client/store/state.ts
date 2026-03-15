@@ -51,6 +51,27 @@ let batchTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingMessages: WsBroadcastMessage[] = [];
 const BATCH_WINDOW_MS = 100;
 
+// ── Status Debouncing ──
+// Suppress rapid working↔working transitions to prevent sprite flickering.
+// Server projections remain immediate; only render-state is debounced.
+const STATUS_DEBOUNCE_MS = 500;
+const WORKING_STATUSES: Set<AgentStatus> = new Set(['typing', 'reading', 'waiting']);
+const lastStatusChange = new Map<string, { status: AgentStatus; at: number }>();
+
+function shouldDebounceStatus(agentId: string, newStatus: AgentStatus, prevStatus: AgentStatus | undefined): boolean {
+  // Never debounce blocked — must show immediately
+  if (newStatus === 'blocked') return false;
+  // Only debounce working↔working transitions
+  if (!prevStatus || !WORKING_STATUSES.has(prevStatus) || !WORKING_STATUSES.has(newStatus)) return false;
+  const last = lastStatusChange.get(agentId);
+  if (!last) return false;
+  return (Date.now() - last.at) < STATUS_DEBOUNCE_MS;
+}
+
+function recordStatusChange(agentId: string, status: AgentStatus): void {
+  lastStatusChange.set(agentId, { status, at: Date.now() });
+}
+
 export const useOfficeStore = create<OfficeStore>((set, get) => ({
   agents: { active: {}, archived: {} },
   tasks: { tasks: {} },
@@ -138,13 +159,28 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
             }
           }
 
-          // Reconcile idle primaries on status change
+          // Reconcile idle primaries + debounce status on status change
           if (m.event.type === 'agent.status_changed') {
             const payload = m.event.payload as { id: string; status: AgentStatus };
             const updatedAgents = m.projections.agents || agents;
             const agent = updatedAgents.active[payload.id];
-            if (agent && agent.kind === 'primary') {
-              reconcileIdlePrimary(payload.id, payload.status, agent.lastEventAt);
+
+            if (agent) {
+              // Debounce rapid working↔working transitions (render-state only)
+              const prevStatus = agents.active[payload.id]?.status;
+              if (shouldDebounceStatus(payload.id, payload.status, prevStatus) && m.projections.agents) {
+                // Revert the projected agent's status to previous for this render cycle
+                const projected = m.projections.agents.active[payload.id];
+                if (projected && prevStatus) {
+                  projected.status = prevStatus;
+                  projected.displayActivity = agents.active[payload.id]?.displayActivity;
+                }
+              }
+              recordStatusChange(payload.id, payload.status);
+
+              if (agent.kind === 'primary') {
+                reconcileIdlePrimary(payload.id, payload.status, agent.lastEventAt);
+              }
             }
           }
 
