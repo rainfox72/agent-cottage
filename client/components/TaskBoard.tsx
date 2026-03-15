@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useOfficeStore } from '../store/state';
+import { formatDuration } from '../utils/time';
 
 function getAgentColor(agentId: string | undefined): string {
   if (!agentId) return 'var(--text-muted)';
@@ -8,6 +10,28 @@ function getAgentColor(agentId: string | undefined): string {
   return 'var(--text-secondary)';
 }
 
+function getIdentityClass(agentId: string | undefined): string {
+  if (!agentId) return '';
+  if (agentId.startsWith('claude') || agentId === 'claude') return 'claude';
+  if (agentId.startsWith('codex') || agentId === 'codex') return 'codex';
+  if (agentId.startsWith('gemini') || agentId === 'gemini') return 'gemini';
+  return 'claude';
+}
+
+function getInitial(agentId: string | undefined): string {
+  if (!agentId) return '?';
+  return agentId.charAt(0).toUpperCase();
+}
+
+function getHandoffChainLabel(history: Array<{ from: string; to: string }>): string {
+  if (history.length === 0) return '';
+  const agents = [history[0].from];
+  for (const h of history) {
+    agents.push(h.to);
+  }
+  return agents.map(a => a.charAt(0).toUpperCase()).join(' → ');
+}
+
 export function TaskBoard() {
   const tasks = useOfficeStore(s => s.tasks);
   const selectedAgentId = useOfficeStore(s => s.selectedAgentId);
@@ -15,15 +39,20 @@ export function TaskBoard() {
   const selectTask = useOfficeStore(s => s.selectTask);
   const selectAgent = useOfficeStore(s => s.selectAgent);
   const taskList = Object.values(tasks.tasks).sort((a, b) => a.createdAt - b.createdAt);
+  const [, setTick] = useState(0);
+
+  // Tick every second for time-in-status
+  useEffect(() => {
+    const interval = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleTaskClick = (taskId: string, assigneeId?: string) => {
     if (selectedTaskId === taskId) {
-      // Deselect task and clear agent highlight
       selectTask(null);
       selectAgent(null);
     } else {
       selectTask(taskId);
-      // Also highlight the assigned agent on canvas
       if (assigneeId) {
         selectAgent(assigneeId);
       }
@@ -31,7 +60,7 @@ export function TaskBoard() {
   };
 
   return (
-    <div className="panel" style={{ flex: '1 1 0', minHeight: 0 }}>
+    <div className="panel" style={{ flex: '1.5 1 0', minHeight: 0 }}>
       <div className="panel-header">
         <div className="dot" style={{ background: 'var(--task-in-progress)' }} />
         Tasks
@@ -46,32 +75,35 @@ export function TaskBoard() {
         ) : (
           <div className="task-list">
             {taskList.map(task => {
-              // Highlight if this task's agent is selected, or this task is selected
               const isHighlighted = selectedTaskId === task.id
-                || (selectedAgentId && task.assigneeId === selectedAgentId);
+                || (selectedAgentId != null && task.assigneeId === selectedAgentId);
+              const isDone = task.status === 'done';
+              const identityClass = getIdentityClass(task.assigneeId);
+              const accentColor = isDone ? 'var(--text-muted)' : getAgentColor(task.assigneeId);
+              const chainLabel = getHandoffChainLabel(task.handoffHistory);
+
               return (
                 <div
                   key={task.id}
-                  className={`task-item ${isHighlighted ? 'highlighted' : ''}`}
+                  className={`task-item ${isHighlighted ? 'highlighted' : ''} ${isDone ? 'task-done' : ''}`}
                   onClick={() => handleTaskClick(task.id, task.assigneeId)}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', borderLeftColor: accentColor, borderLeftWidth: '4px' }}
                 >
                   <div className={`task-status-dot ${task.status}`} title={task.status} />
                   <div className="task-info">
                     <div className="task-title">{task.title}</div>
                     <div className="task-meta">
                       <span>{task.status}</span>
-                      {task.handoffHistory.length > 0 && (
-                        <span className="handoff-badge">
-                          {task.handoffHistory.length} handoff{task.handoffHistory.length > 1 ? 's' : ''}
-                        </span>
+                      <span className="task-time-status">{formatDuration(task.updatedAt)}</span>
+                      {chainLabel && (
+                        <span className="handoff-chain-pill">{chainLabel}</span>
                       )}
                     </div>
                   </div>
                   {task.assigneeId && (
-                    <span className="task-assignee" style={{ color: getAgentColor(task.assigneeId) }}>
-                      {task.assigneeId}
-                    </span>
+                    <div className={`task-assignee-avatar ${identityClass}`}>
+                      {getInitial(task.assigneeId)}
+                    </div>
                   )}
                 </div>
               );

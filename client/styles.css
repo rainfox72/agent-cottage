@@ -713,6 +713,41 @@ body {
   letter-spacing: 0.5px;
 }
 
+.task-done {
+  opacity: 0.5;
+}
+
+.task-time-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.handoff-chain-pill {
+  font-size: 9px;
+  padding: 1px 6px;
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--gemini-primary);
+  border-radius: 8px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.task-assignee-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.task-assignee-avatar.claude { background: var(--claude-dim); }
+.task-assignee-avatar.codex { background: var(--codex-dim); }
+.task-assignee-avatar.gemini { background: var(--gemini-dim); }
+
 /* ── Event Log ── */
 .event-filters {
   display: flex;
