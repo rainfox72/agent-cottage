@@ -153,6 +153,13 @@ export const COLLAB_RUG: RugConfig = {
   shape: 'ellipse',
 };
 
+// Central runner rug — connects desk zone to collab area (Gemini R4)
+export const RUNNER_RUG: RugConfig = {
+  x: 100, y: 110, w: 280, h: 20,
+  color: '#3a322a', opacity: 0.10,
+  shape: 'rect',
+};
+
 // ── Floor lamp configs ──
 export interface FloorLampConfig {
   x: number;
@@ -349,6 +356,18 @@ export function drawWalls(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = PALETTE.wallDark;
   ctx.fillRect(backWallX, backWallY + backWallH - 2, backWallW, 2);
 
+  // Wall texture noise — dithered aging (Gemini R4)
+  ctx.fillStyle = PALETTE.wallDark;
+  ctx.globalAlpha = 0.1;
+  for (let wx = backWallX; wx < backWallX + backWallW; wx += 2) {
+    for (let wy = backWallY + 4; wy < backWallY + backWallH - 2; wy += 3) {
+      if (tileHash(wx, wy) % 5 === 0) {
+        ctx.fillRect(wx, wy, 1, 1);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
   // Left wall
   ctx.fillStyle = PALETTE.wallBase;
   ctx.fillRect(ROOM.leftWallX, ROOM.leftWallY, ROOM.leftWallW, ROOM.leftWallH);
@@ -416,6 +435,12 @@ export function drawDeskRear(ctx: CanvasRenderingContext2D, deskX: number, deskY
   ctx.fillRect(deskX + 8, deskY + 1, 2, 3);
   ctx.fillStyle = '#c08040';
   ctx.fillRect(deskX + 9, deskY, 1, 2);  // pen tip
+
+  // Specular highlight under lamp shade (Gemini R4)
+  ctx.fillStyle = PALETTE.surfaceLight;
+  ctx.globalAlpha = 0.4;
+  ctx.fillRect(deskX + 32, deskY + 1, 2, 1);
+  ctx.globalAlpha = 1;
 }
 
 /** Identity-tinted monitor ambient glow — larger halo around screen (Gemini R3) */

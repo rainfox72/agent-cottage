@@ -10,7 +10,7 @@ import {
   drawRug, drawFloorLampGlow, drawFloorLamp, drawPlanterDivider,
   drawCorkboard, drawWallArtSmall, drawLargePottedPlant, drawFloorBook,
   drawDeskPersonality, drawGroundShadow, drawMonitorAmbientGlow,
-  SOFA_RUG, COLLAB_RUG, SOFA_FLOOR_LAMP, COLLAB_FLOOR_LAMP,
+  SOFA_RUG, COLLAB_RUG, RUNNER_RUG, SOFA_FLOOR_LAMP, COLLAB_FLOOR_LAMP,
   WORKSTATIONS,
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
   LAMP_CONFIG, MONITOR_FLICKER,
@@ -70,6 +70,7 @@ export class OfficeRenderer {
     // Phase 5b: Zone rugs (after floor, before furniture)
     drawRug(c, SOFA_RUG);
     drawRug(c, COLLAB_RUG);
+    drawRug(c, RUNNER_RUG);  // central runner connecting desk zone to collab (Gemini R4)
 
     // Phase 5b: Floor lamp glow pools (before furniture, warm zone spots)
     drawFloorLampGlow(c, SOFA_FLOOR_LAMP);
@@ -303,7 +304,7 @@ export class OfficeRenderer {
           });
         }
 
-        // Agent shadow
+        // Agent shadow (soft)
         drawables.push({
           sortY: ay + 16,
           layer: LAYER.GLOW,
@@ -312,6 +313,19 @@ export class OfficeRenderer {
             c.globalAlpha = 0.35 * transAlpha;
             c.fillStyle = '#000';
             c.fillRect(ax - 6, ay + 16, 12, 3);
+            c.restore();
+          },
+        });
+
+        // Agent contact shadow — 1px opaque line at feet (Gemini R4)
+        drawables.push({
+          sortY: ay + 16,
+          layer: LAYER.GLOW,
+          draw: (c) => {
+            c.save();
+            c.globalAlpha = 0.7 * transAlpha;
+            c.fillStyle = PALETTE.void;
+            c.fillRect(ax - 3, ay + 16, 6, 1);
             c.restore();
           },
         });
