@@ -180,22 +180,6 @@ export const PROP_POSITIONS = {
   wallArt2:    { x: 350, y: 16,  w: 16, h: 12 },    // new wall art
 } as const;
 
-// ── Sub-agent positions (relative to parent desk) ──
-const SUB_AGENT_OFFSETS = [
-  { dx: -20, dy: 28 },
-  { dx: 52,  dy: 28 },   // wider offset for wider desks
-  { dx: -20, dy: 52 },
-  { dx: 52,  dy: 52 },
-];
-
-export function getSubAgentPosition(parentDeskX: number, parentDeskY: number, childIndex: number) {
-  const offset = SUB_AGENT_OFFSETS[childIndex % SUB_AGENT_OFFSETS.length];
-  return {
-    x: parentDeskX + offset.dx,
-    y: parentDeskY + offset.dy,
-  };
-}
-
 // ── Drawable interface for render queue ──
 export interface Drawable {
   draw: (ctx: CanvasRenderingContext2D) => void;

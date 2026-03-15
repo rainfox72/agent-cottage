@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.7.0] - 2026-03-15
+
+### Features — Phase 7: Session Resilience & Interactive Companion
+
+**Phase 7a — Reliability (P0):**
+- **JSONL event persistence** (7a.1a) — Append-only `data/events.jsonl` survives server restarts. Corruption-tolerant replay skips malformed lines. Compaction at 10K events. Demo events never persisted.
+- **Session mode correctness** (7a.1b) — `deriveMode(now)` parameterized for replay determinism. `hasLiveEvents()` uses live mode check instead of sticky fields (fixes permanent demo lock). `refreshMode()` for periodic idle aging. TopBar freshness uses `Math.max()`. Primary agent couch→desk transition on re-activation.
+- **Hook doctor** (7a.2) — `npm run doctor` checks 6 hook events, hook script, server reachability. `--fix` auto-repairs missing hooks.
+- **Status debouncing** (7a.3) — 500ms suppression of rapid working↔working transitions. `blocked` status never delayed.
+
+**Phase 7b — Interactivity (P1):**
+- **Ghost management** (7b.1) — Stale sub-agents (10min+ no events) render at 40% opacity with broken-signal icon. `office-emit.sh agent-cleanup` archives stale sub-agents.
+- **Terminal focus** (7b.2) — Double-click primary agent to bring terminal to foreground. macOS only (iTerm2/Terminal.app via osascript). Graceful fallback on unsupported platforms.
+- **Collaborative huddle zones** (7b.3) — Agents sharing a `workflowId` get a soft breathing floor ellipse in primary agent color. Visual only, no seat reassignment.
+
+**Phase 7c — Enrichment (P2):**
+- **Ambient vitality** (7c.1) — Global activity scalar drives server rack LED speed and coffee steam particles. Performance-capped at 3 particles.
+
+### Design Rationale
+- Center of gravity: reliability (7a). Persistence + mode correctness are the foundation.
+- Ghost management moved ahead of terminal focus because stale agents hurt trust.
+- Huddle zones kept to visual-only v1 — no seat reassignment complexity.
+- Transcript backfill (7c.2) deferred as optional/experimental — go/no-go after hook doctor validates coverage.
+
+### Non-Regression Requirements
+- Demo mode continues working; simulate events never hit disk
+- Live/demo coexist cleanly; session reset doesn't corrupt state
+- Restart recovery doesn't duplicate agents or projections
+- Primary agents return from couch when reactivated
+- Manual sub-agent preservation guard intact
+
+### Tests
+- 11 EventStore persistence tests (new)
+- 8 agent projection tests
+- 10 normalizer tests
+- 9 session projection tests
+- 38 total tests passing
+
 ## [0.6.1] - 2026-03-15
 
 ### Fix — Agent Identity & State Model
