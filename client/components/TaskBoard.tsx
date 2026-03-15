@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOfficeStore } from '../store/state';
+import { getIdentityClass } from '../utils/events';
 import { formatDuration } from '../utils/time';
 
 function getAgentColor(agentId: string | undefined): string {
@@ -8,14 +9,6 @@ function getAgentColor(agentId: string | undefined): string {
   if (agentId.startsWith('codex') || agentId === 'codex') return 'var(--codex-primary)';
   if (agentId.startsWith('gemini') || agentId === 'gemini') return 'var(--gemini-primary)';
   return 'var(--text-secondary)';
-}
-
-function getIdentityClass(agentId: string | undefined): string {
-  if (!agentId) return '';
-  if (agentId.startsWith('claude') || agentId === 'claude') return 'claude';
-  if (agentId.startsWith('codex') || agentId === 'codex') return 'codex';
-  if (agentId.startsWith('gemini') || agentId === 'gemini') return 'gemini';
-  return 'claude';
 }
 
 function getInitial(agentId: string | undefined): string {

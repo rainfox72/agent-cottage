@@ -1,4 +1,5 @@
 import { useOfficeStore } from '../store/state';
+import { formatDuration, formatRelativeTime } from '../utils/time';
 
 function getModeBadge(mode: 'live' | 'demo' | 'idle') {
   switch (mode) {
@@ -6,24 +7,6 @@ function getModeBadge(mode: 'live' | 'demo' | 'idle') {
     case 'demo': return { symbol: '▶', label: 'Demo', className: 'mode-demo' };
     case 'idle': return { symbol: '○', label: 'Idle', className: 'mode-idle' };
   }
-}
-
-function formatDuration(startMs: number | null): string {
-  if (!startMs) return '';
-  const elapsed = Math.floor((Date.now() - startMs) / 1000);
-  const m = Math.floor(elapsed / 60);
-  const s = elapsed % 60;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
-}
-
-function formatLastEvent(timestamp: number | null): string {
-  if (!timestamp) return '';
-  const ago = Math.floor((Date.now() - timestamp) / 1000);
-  if (ago < 5) return 'just now';
-  if (ago < 60) return `${ago}s ago`;
-  const m = Math.floor(ago / 60);
-  return `${m}m ago`;
 }
 
 export function TopBar() {
@@ -58,7 +41,7 @@ export function TopBar() {
   // Session context info
   const lastEvent = session.lastActivityEventAt || session.lastWorkflowEventAt;
   const sessionDuration = session.startedAt ? formatDuration(session.startedAt) : null;
-  const lastEventStr = lastEvent ? formatLastEvent(lastEvent) : null;
+  const lastEventStr = lastEvent ? formatRelativeTime(lastEvent) : null;
 
   // Agent identity chips
   const agentChips = activeAgents

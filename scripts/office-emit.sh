@@ -21,6 +21,11 @@ set -euo pipefail
 OFFICE_URL="${OFFICE_URL:-http://localhost:3001}"
 ENDPOINT="${OFFICE_URL}/ingest/manual"
 
+# Escape string for safe JSON interpolation
+json_escape() {
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\t/\\t/g' -e "s/$(printf '\n')/\\\\n/g"
+}
+
 # ID generation: type-timestamp-random
 gen_id() {
   local prefix="$1"
@@ -42,7 +47,7 @@ shift 2>/dev/null || true
 
 case "$CMD" in
   session-start)
-    NAME="${1:-Unnamed Workflow}"
+    NAME=$(json_escape "${1:-Unnamed Workflow}")
     SID=$(gen_id "session")
     WID=$(gen_id "workflow")
     post_event "$(cat <<EOF
@@ -63,7 +68,7 @@ EOF
     ;;
 
   task-created)
-    TITLE="${1:-Unnamed Task}"
+    TITLE=$(json_escape "${1:-Unnamed Task}")
     shift 2>/dev/null || true
     TID=$(gen_id "task")
     SID="${OFFICE_SESSION_ID:-}"
@@ -119,6 +124,9 @@ EOF
       esac
     done
 
+    NAME=$(json_escape "$NAME")
+    ROLE=$(json_escape "$ROLE")
+
     PARENT_JSON=""
     if [ -n "$PARENT" ]; then
       PARENT_JSON=",\"parentId\":\"$PARENT\""
@@ -145,6 +153,7 @@ EOF
       esac
     done
 
+    REASON=$(json_escape "$REASON")
     post_event "{\"type\":\"agent.archived\",\"sessionId\":\"$SID\",\"payload\":{\"id\":\"$AID\",\"reason\":\"$REASON\"}}"
     ;;
 
@@ -166,6 +175,8 @@ EOF
         *) shift ;;
       esac
     done
+
+    REASON=$(json_escape "$REASON")
 
     # Emit handoff.initiated
     post_event "{\"type\":\"handoff.initiated\",\"sessionId\":\"$SID\",\"workflowId\":\"$WID\",\"correlationId\":\"$CID\",\"taskId\":\"$TASK\",\"payload\":{\"fromAgentId\":\"$FROM\",\"toAgentId\":\"$TO\",\"taskId\":\"$TASK\",\"reason\":\"$REASON\"}}"
@@ -193,6 +204,7 @@ EOF
 
     ACTIVITY_JSON=""
     if [ -n "$ACTIVITY" ]; then
+      ACTIVITY=$(json_escape "$ACTIVITY")
       ACTIVITY_JSON=",\"displayActivity\":\"$ACTIVITY\""
     fi
 

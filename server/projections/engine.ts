@@ -83,7 +83,7 @@ export class ProjectionEngine {
         type: 'agent.archived',
         timestamp: Date.now(),
         ingestedAt: Date.now(),
-        source: 'claude',
+        source: triggeringEvent.source,
         schemaVersion: 1,
         payload: { id: agentId, reason: 'Session reset' },
       });
@@ -97,7 +97,7 @@ export class ProjectionEngine {
           type: 'workflow.completed',
           timestamp: Date.now(),
           ingestedAt: Date.now(),
-          source: 'claude',
+          source: triggeringEvent.source,
           schemaVersion: 1,
           payload: { id: wfId },
         });

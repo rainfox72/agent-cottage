@@ -28,6 +28,16 @@ export function getEventIdentity(agentId: string | null): string {
   return 'claude';
 }
 
+/** Get CSS identity class for an agent ID or identity string */
+export function getIdentityClass(id: string | undefined): string {
+  if (!id) return '';
+  if (id === 'claude' || id === 'codex' || id === 'gemini') return id;
+  if (id.startsWith('claude')) return 'claude';
+  if (id.startsWith('codex')) return 'codex';
+  if (id.startsWith('gemini')) return 'gemini';
+  return 'claude';
+}
+
 export function getEventSummary(event: CanonicalEvent): string {
   const p = event.payload as Record<string, unknown>;
   switch (event.type) {

@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useOfficeStore } from '../store/state';
-import { eventInvolvesAgent, getEventSummary } from '../utils/events';
+import { eventInvolvesAgent, getEventSummary, getIdentityClass } from '../utils/events';
 import { formatDuration, formatRelativeTime } from '../utils/time';
-
-function getIdentityClass(identity: string): string {
-  if (identity === 'claude') return 'claude';
-  if (identity === 'codex') return 'codex';
-  if (identity === 'gemini') return 'gemini';
-  return 'claude';
-}
 
 function getInitial(identity: string): string {
   return identity.charAt(0).toUpperCase();

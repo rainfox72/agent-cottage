@@ -158,6 +158,12 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
   },
 
   setFullState: (snapshot) => {
+    // Clear any pending batch to avoid stale events overwriting this snapshot
+    if (batchTimer) {
+      clearTimeout(batchTimer);
+      batchTimer = null;
+    }
+    pendingMessages = [];
     resetSeats();
     set({
       snapshotVersion: snapshot.snapshotVersion,
