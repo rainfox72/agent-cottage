@@ -49,6 +49,10 @@ export function createApiRouter(deps: ApiDeps): Router {
     const scenario = req.body?.scenario as string | undefined;
     try {
       const result = deps.simulation.start(scenario);
+      if ('error' in result) {
+        res.status(409).json({ error: result.error });
+        return;
+      }
       res.json({ ok: true, ...result });
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
@@ -76,7 +80,11 @@ export function createApiRouter(deps: ApiDeps): Router {
   });
 
   router.post('/api/simulate/reset', (_req, res) => {
-    deps.simulation.reset();
+    const result = deps.simulation.reset();
+    if (!result.success) {
+      res.status(409).json({ error: result.reason ?? 'Reset failed' });
+      return;
+    }
     res.json({ ok: true });
   });
 
