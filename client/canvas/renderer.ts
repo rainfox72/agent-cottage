@@ -18,6 +18,7 @@ import {
 } from './layout';
 import type { HitBox, Drawable } from './layout';
 import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
+import { getAsset } from './assets';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
 
@@ -115,9 +116,8 @@ export class OfficeRenderer {
     }
 
     // Phase 5b: Ground shadows for standing furniture
-    // Server rack
-    drawGroundShadow(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y,
-      PROP_POSITIONS.serverRack.w, PROP_POSITIONS.serverRack.h);
+    // Server rack (actual sprite is 24×40, PROP_POSITIONS.w/h are hit-test bounds)
+    drawGroundShadow(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, 24, 40);
     // Water cooler
     drawGroundShadow(c, PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y,
       PROP_POSITIONS.waterCooler.w, PROP_POSITIONS.waterCooler.h);
@@ -210,28 +210,28 @@ export class OfficeRenderer {
       },
     });
 
-    // Phase 5b: Clock hand animation (1 tick per ~30 frames)
-    drawables.push({
-      sortY: PROP_POSITIONS.clock.y + PROP_POSITIONS.clock.h,
-      layer: LAYER.DEFAULT,
-      draw: (c) => {
-        const cx = PROP_POSITIONS.clock.x + 4;
-        const cy = PROP_POSITIONS.clock.y + 8;
-        const angle = (animFrame / 30) * (Math.PI / 6); // slow rotation
-        const handLen = 3;
-        const hx = cx + Math.sin(angle) * handLen;
-        const hy = cy - Math.cos(angle) * handLen;
-        c.save();
-        c.strokeStyle = PALETTE.white;
-        c.globalAlpha = 0.7;
-        c.lineWidth = 1;
-        c.beginPath();
-        c.moveTo(cx, cy);
-        c.lineTo(Math.round(hx), Math.round(hy));
-        c.stroke();
-        c.restore();
-      },
-    });
+    // Phase 5b: Clock hand animation (1 tick per ~30 frames, pixel-art fillRect)
+    if (getAsset('clock')) {
+      drawables.push({
+        sortY: PROP_POSITIONS.clock.y + PROP_POSITIONS.clock.h,
+        layer: LAYER.DEFAULT,
+        draw: (c) => {
+          const cx = PROP_POSITIONS.clock.x + 4;
+          const cy = PROP_POSITIONS.clock.y + 8;
+          const angle = (animFrame / 30) * (Math.PI / 6);
+          // Pixel-art hand: 3 fillRect steps along the angle
+          c.save();
+          c.fillStyle = PALETTE.white;
+          c.globalAlpha = 0.7;
+          for (let i = 1; i <= 3; i++) {
+            const px = Math.round(cx + Math.sin(angle) * i);
+            const py = Math.round(cy - Math.cos(angle) * i);
+            c.fillRect(px, py, 1, 1);
+          }
+          c.restore();
+        },
+      });
+    }
 
     // Monitor screen content (dynamic — subtle alpha flicker per frame)
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
@@ -370,17 +370,20 @@ export class OfficeRenderer {
           });
         }
 
-        // Phase 5b: Sofa cushion tint for idle primary agents
+        // Phase 5b: Sofa cushion tint for idle primary agents (clamped to sofa body)
         if (agent.status === 'idle' && pos.seatType === 'sofa') {
           const cushionColor = colors.bodyLight;
           drawables.push({
-            sortY: ay + 14,
-            layer: LAYER.SHADOW,
+            sortY: SOFA.y + SOFA.h - 1,
+            layer: LAYER.GLOW,
             draw: (c) => {
               c.save();
               c.globalAlpha = 0.08 * transAlpha;
               c.fillStyle = cushionColor;
-              c.fillRect(ax - 6, ay + 10, 12, 6);
+              // Clamp tint within sofa body bounds (SOFA.y to SOFA.y+SOFA.h)
+              const tintY = Math.max(ay + 8, SOFA.y);
+              const tintH = Math.min(4, SOFA.y + SOFA.h - tintY);
+              c.fillRect(ax - 6, tintY, 12, tintH);
               c.restore();
             },
           });

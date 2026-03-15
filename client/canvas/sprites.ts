@@ -543,6 +543,7 @@ function drawPixelZ(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
 export function drawSleepZzz(ctx: CanvasRenderingContext2D, x: number, y: number, animFrame: number) {
   ctx.save();
   ctx.fillStyle = PALETTE.white;
+  const parentAlpha = ctx.globalAlpha; // preserve caller's compositing alpha
 
   // 4-frame cycle: each z bobs up/down independently
   const cycle = animFrame % 120;
@@ -550,19 +551,19 @@ export function drawSleepZzz(ctx: CanvasRenderingContext2D, x: number, y: number
   // z1: smallest, closest to head
   const z1Alpha = 0.4 + 0.2 * Math.sin(cycle * 0.08);
   const z1Y = y - 2 - Math.round(Math.sin(cycle * 0.06) * 1.5);
-  ctx.globalAlpha = z1Alpha;
+  ctx.globalAlpha = z1Alpha * parentAlpha;
   drawPixelZ(ctx, x + 2, z1Y, 3);
 
   // z2: medium, higher and offset right
   const z2Alpha = 0.5 + 0.1 * Math.sin(cycle * 0.07 + 1);
   const z2Y = y - 6 - Math.round(Math.sin(cycle * 0.05 + 0.5) * 2);
-  ctx.globalAlpha = z2Alpha;
+  ctx.globalAlpha = z2Alpha * parentAlpha;
   drawPixelZ(ctx, x + 5, z2Y, 4);
 
   // z3: largest, highest
   const z3Alpha = 0.3 + 0.3 * Math.sin(cycle * 0.05 + 2);
   const z3Y = y - 11 - Math.round(Math.sin(cycle * 0.04 + 1) * 2);
-  ctx.globalAlpha = z3Alpha;
+  ctx.globalAlpha = z3Alpha * parentAlpha;
   drawPixelZ(ctx, x + 8, z3Y, 5);
 
   ctx.restore();
