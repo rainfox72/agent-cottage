@@ -37,6 +37,10 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
+const shutdown = () => { broadcaster.destroy(); server.close(); };
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
 server.listen(PORT, () => {
   console.log(`Agent Office backend running on http://localhost:${PORT}`);
 });
