@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { useOfficeStore } from '../store/state';
+import { eventInvolvesAgent, getEventSummary } from '../utils/events';
+import { formatDuration, formatRelativeTime } from '../utils/time';
 
 function getIdentityClass(identity: string): string {
   if (identity === 'claude') return 'claude';
@@ -15,10 +18,20 @@ export function AgentDetail() {
   const selectedId = useOfficeStore(s => s.selectedAgentId);
   const agents = useOfficeStore(s => s.agents);
   const tasks = useOfficeStore(s => s.tasks);
+  const timeline = useOfficeStore(s => s.timeline);
+  const session = useOfficeStore(s => s.session);
+  const [, setTick] = useState(0);
+
+  // Tick every second for time-in-status
+  useEffect(() => {
+    if (!selectedId) return;
+    const interval = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [selectedId]);
 
   if (!selectedId) {
     return (
-      <div className="panel" style={{ flex: '0 0 200px' }}>
+      <div className="panel" style={{ flex: '0 0 auto' }}>
         <div className="panel-header">
           <div className="dot" style={{ background: 'var(--claude-primary)' }} />
           Agent Detail
@@ -33,7 +46,7 @@ export function AgentDetail() {
   const agent = agents.active[selectedId] || agents.archived[selectedId];
   if (!agent) {
     return (
-      <div className="panel" style={{ flex: '0 0 200px' }}>
+      <div className="panel" style={{ flex: '0 0 auto' }}>
         <div className="panel-header">
           <div className="dot" style={{ background: 'var(--claude-primary)' }} />
           Agent Detail
@@ -48,6 +61,23 @@ export function AgentDetail() {
   const isArchived = selectedId in agents.archived;
   const currentTask = agent.currentTaskId ? tasks.tasks[agent.currentTaskId] : null;
   const identityClass = getIdentityClass(agent.identity);
+
+  // Find last completed task
+  const agentTasks = Object.values(tasks.tasks).filter(t => t.assigneeId === selectedId);
+  const lastCompleted = agentTasks.find(t => t.status === 'done');
+
+  // Handoff chain for current task
+  const handoffChain = currentTask?.handoffHistory || [];
+
+  // Recent events (last 3)
+  const recentEvents = timeline
+    .filter(e => eventInvolvesAgent(e, selectedId))
+    .slice(-3);
+
+  // Freshness: last workflow event involving this agent
+  const lastWorkflowEvent = [...timeline]
+    .reverse()
+    .find(e => e.channel === 'workflow' && eventInvolvesAgent(e, selectedId));
 
   return (
     <div className="panel" style={{ flex: '0 0 auto' }}>
@@ -68,23 +98,48 @@ export function AgentDetail() {
             </div>
           </div>
 
-          <div className="agent-fields">
-            <span className="agent-field-label">Status</span>
-            <span className="agent-field-value">
-              <span className={`status-badge ${agent.status}`}>{agent.status}</span>
-            </span>
+          {/* Status with time-in-status */}
+          <div className="agent-status-row">
+            <span className={`status-badge ${agent.status}`}>{agent.status}</span>
+            <span className="time-in-status">{formatDuration(agent.lastEventAt)}</span>
+          </div>
 
+          {/* Hero: Active task */}
+          {currentTask && (
+            <div className="agent-hero-task">
+              <div className="hero-task-label">ACTIVE TASK</div>
+              <div className="hero-task-title">{currentTask.title}</div>
+              {currentTask.status && (
+                <span className="hero-task-status">{currentTask.status}</span>
+              )}
+            </div>
+          )}
+
+          {/* Handoff chain */}
+          {handoffChain.length > 0 && (
+            <div className="handoff-chain">
+              <div className="handoff-chain-label">HANDOFF CHAIN</div>
+              <div className="handoff-chain-avatars">
+                {handoffChain.map((h, i) => (
+                  <span key={i} className="handoff-step">
+                    <span className={`mini-avatar ${getIdentityClass(h.from.includes('claude') ? 'claude' : h.from.includes('codex') ? 'codex' : 'gemini')}`}>
+                      {h.from.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="handoff-arrow">→</span>
+                    <span className={`mini-avatar ${getIdentityClass(h.to.includes('claude') ? 'claude' : h.to.includes('codex') ? 'codex' : 'gemini')}`}>
+                      {h.to.charAt(0).toUpperCase()}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="agent-fields">
             {agent.currentRole && (
               <>
                 <span className="agent-field-label">Role</span>
                 <span className="agent-field-value">{agent.currentRole}</span>
-              </>
-            )}
-
-            {currentTask && (
-              <>
-                <span className="agent-field-label">Task</span>
-                <span className="agent-field-value">{currentTask.title}</span>
               </>
             )}
 
@@ -104,6 +159,34 @@ export function AgentDetail() {
               </>
             )}
           </div>
+
+          {/* Last completed task */}
+          {lastCompleted && !currentTask && (
+            <div className="agent-last-task">
+              <span className="agent-field-label">Last task</span>
+              <span className="agent-field-value" style={{ color: 'var(--task-done)' }}>{lastCompleted.title}</span>
+            </div>
+          )}
+
+          {/* Recent events */}
+          {recentEvents.length > 0 && (
+            <div className="agent-recent-events">
+              <div className="agent-recent-title">RECENT</div>
+              {recentEvents.map((e, i) => (
+                <div key={i} className="agent-recent-item">
+                  <span className="agent-recent-time">{formatRelativeTime(e.timestamp)}</span>
+                  <span className="agent-recent-text">{getEventSummary(e)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Freshness indicator */}
+          {lastWorkflowEvent && (
+            <div className="agent-freshness">
+              last workflow event {formatRelativeTime(lastWorkflowEvent.timestamp)}
+            </div>
+          )}
 
           {agent.childIds.length > 0 && (
             <div className="agent-children">

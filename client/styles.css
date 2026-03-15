@@ -500,6 +500,143 @@ body {
   color: var(--text-muted);
 }
 
+.agent-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  margin-bottom: var(--gap-md);
+}
+
+.time-in-status {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-hero-task {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-glow);
+  border-radius: 2px;
+  padding: var(--gap-sm) var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+
+.hero-task-label {
+  font-size: 8px;
+  font-family: var(--font-pixel);
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+
+.hero-task-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hero-task-status {
+  font-size: 10px;
+  color: var(--task-in-progress);
+  text-transform: uppercase;
+}
+
+.handoff-chain {
+  margin-bottom: var(--gap-md);
+}
+
+.handoff-chain-label {
+  font-size: 8px;
+  font-family: var(--font-pixel);
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-bottom: var(--gap-xs);
+}
+
+.handoff-chain-avatars {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  flex-wrap: wrap;
+}
+
+.handoff-step {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.handoff-arrow {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.mini-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 2px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: #fff;
+}
+
+.mini-avatar.claude { background: var(--claude-dim); }
+.mini-avatar.codex { background: var(--codex-dim); }
+.mini-avatar.gemini { background: var(--gemini-dim); }
+
+.agent-last-task {
+  display: flex;
+  gap: var(--gap-sm);
+  font-size: 12px;
+  margin-top: var(--gap-sm);
+}
+
+.agent-recent-events {
+  margin-top: var(--gap-sm);
+  padding-top: var(--gap-sm);
+  border-top: 1px solid var(--border-dim);
+}
+
+.agent-recent-title {
+  font-size: 8px;
+  font-family: var(--font-pixel);
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-bottom: var(--gap-xs);
+}
+
+.agent-recent-item {
+  display: flex;
+  gap: var(--gap-sm);
+  font-size: 10px;
+  padding: 1px 0;
+}
+
+.agent-recent-time {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  width: 50px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-recent-text {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-freshness {
+  font-size: 9px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: var(--gap-sm);
+  padding-top: var(--gap-xs);
+}
+
 /* ── Task Board ── */
 .task-list {
   display: flex;
