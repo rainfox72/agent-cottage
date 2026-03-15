@@ -13,6 +13,8 @@ import {
 } from './layout';
 import type { HitBox, Drawable } from './layout';
 import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors } from './sprites';
+import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
+import type { AgentRenderPosition } from './seats';
 
 export interface RenderState {
   agents: AgentProjection;
@@ -143,29 +145,18 @@ export class OfficeRenderer {
     // ── Build render queue ──
     const drawables: Drawable[] = [];
 
-    // Collect agent positions for parent-child links
-    const agentPositions: Record<string, { x: number; y: number }> = {};
+    // Pre-compute all agent positions using seat registry
+    const agentPositions: Record<string, AgentRenderPosition> = {};
 
-    // Pre-compute positions
     for (const agent of Object.values(state.agents.active)) {
       if (agent.kind === 'primary') {
-        const pos = DESK_POSITIONS[agent.id];
-        if (!pos) continue;
-        agentPositions[agent.id] = { x: pos.agentX, y: pos.agentY };
+        agentPositions[agent.id] = getAgentRenderPosition(agent.id, 'primary', agent.status);
       }
     }
+    // Sub-agents (seats assigned in store on spawn, NOT here in render)
     for (const agent of Object.values(state.agents.active)) {
-      if (agent.kind === 'sub' && agent.parentId) {
-        const parent = state.agents.active[agent.parentId];
-        const parentDeskPos = parent ? DESK_POSITIONS[parent.id] : null;
-        const parentPos = agentPositions[agent.parentId];
-        if (!parentPos) continue;
-        const childIndex = Math.max(0, parent ? parent.childIds.indexOf(agent.id) : 0);
-        if (parentDeskPos) {
-          agentPositions[agent.id] = getSubAgentPosition(parentDeskPos.deskX, parentDeskPos.deskY, childIndex);
-        } else {
-          agentPositions[agent.id] = { x: parentPos.x + 30, y: parentPos.y + 30 };
-        }
+      if (agent.kind === 'sub') {
+        agentPositions[agent.id] = getAgentRenderPosition(agent.id, 'sub', agent.status);
       }
     }
 
@@ -198,11 +189,12 @@ export class OfficeRenderer {
     // Add primary agent drawables
     for (const agent of Object.values(state.agents.active)) {
       if (agent.kind === 'primary') {
-        const ws = WORKSTATIONS[agent.id];
-        if (!ws) continue;
+        const pos = agentPositions[agent.id];
+        if (!pos) continue;
 
-        const ax = ws.agentX;
-        const ay = ws.agentY;
+        const ax = pos.x;
+        const ay = pos.y;
+        const ws = WORKSTATIONS[agent.id]; // desk position (doesn't move)
         const colors = getColors(agent.identity);
         const frame = animFrame + hashStr(agent.id);
 
@@ -227,17 +219,19 @@ export class OfficeRenderer {
           });
         }
 
-        // Chair (drawn behind agent, before desk front)
-        drawables.push({
-          sortY: ay + 16,
-          layer: LAYER.SHADOW,
-          draw: (c) => {
-            c.save();
-            c.globalAlpha = transAlpha;
-            drawChair(c, ws.chairX, ws.chairY, colors.bodyLight);
-            c.restore();
-          },
-        });
+        // Chair (always at desk, not at sofa)
+        if (ws && pos.seatType === 'desk') {
+          drawables.push({
+            sortY: ay + 16,
+            layer: LAYER.SHADOW,
+            draw: (c) => {
+              c.save();
+              c.globalAlpha = transAlpha;
+              drawChair(c, ws.chairX, ws.chairY, colors.bodyLight);
+              c.restore();
+            },
+          });
+        }
 
         // Agent shadow
         drawables.push({
@@ -259,7 +253,7 @@ export class OfficeRenderer {
           draw: (c) => {
             c.save();
             c.globalAlpha = transAlpha;
-            drawAgent(c, ax - 8, ay, colors, true, agent.status, frame, agent.identity);
+            drawAgent(c, ax - 8, ay, colors, true, agent.status, frame, agent.identity, pos.facing);
             c.restore();
           },
         });
@@ -278,7 +272,7 @@ export class OfficeRenderer {
           });
         }
 
-        // Hit box (wider for 48px desk workstation)
+        // Hit box uses actual render position
         this.hitBoxes.push({
           agentId: agent.id,
           x: ax - 12,
@@ -303,10 +297,12 @@ export class OfficeRenderer {
     // Add sub-agent drawables
     for (const agent of Object.values(state.agents.active)) {
       if (agent.kind === 'sub' && agent.parentId) {
-        const subPos = agentPositions[agent.id];
-        const parentPos = agentPositions[agent.parentId];
-        if (!subPos || !parentPos) continue;
+        const renderPos = agentPositions[agent.id];
+        const parentRenderPos = agentPositions[agent.parentId];
+        if (!renderPos || !parentRenderPos) continue;
 
+        const subPos = { x: renderPos.x, y: renderPos.y };
+        const parentPos = { x: parentRenderPos.x, y: parentRenderPos.y };
         const colors = getSubAgentColors(agent.identity);
         const frame = animFrame + hashStr(agent.id);
 
@@ -360,7 +356,7 @@ export class OfficeRenderer {
           draw: (c) => {
             c.save();
             c.globalAlpha = transAlpha;
-            drawAgent(c, subPos.x, subPos.y, colors, false, agent.status, frame, agent.identity);
+            drawAgent(c, subPos.x, subPos.y, colors, false, agent.status, frame, agent.identity, renderPos.facing);
             c.restore();
           },
         });
@@ -401,12 +397,14 @@ export class OfficeRenderer {
     }
 
     // Snapshot positions for archive transitions
-    this._lastAgentPositions = { ...agentPositions };
+    this._lastAgentPositions = {};
+    for (const [id, pos] of Object.entries(agentPositions)) {
+      this._lastAgentPositions[id] = { x: pos.x, y: pos.y };
+    }
 
     // ── Render fading-out archive transitions ──
     for (const [agentId, transition] of Object.entries(state.transitionAgents || {})) {
       if (transition.type !== 'archive') continue;
-      // Only render if agent is no longer in active list
       if (state.agents.active[agentId]) continue;
 
       const agent = transition.agentSnapshot;
@@ -416,41 +414,31 @@ export class OfficeRenderer {
       const colors = agent.kind === 'primary' ? getColors(agent.identity) : getSubAgentColors(agent.identity);
       const frame = animFrame + hashStr(agentId);
 
+      // Use snapshotted renderPos, or fall back to seat/desk position
+      const renderPos = transition.renderPos
+        || (agentPositions[agentId] ? { x: agentPositions[agentId].x, y: agentPositions[agentId].y } : null);
+
+      if (!renderPos) continue;
+
       if (agent.kind === 'primary') {
-        const pos = DESK_POSITIONS[agent.id];
-        if (!pos) continue;
         drawables.push({
-          sortY: pos.agentY + 16,
+          sortY: renderPos.y + 16,
           layer: LAYER.DEFAULT,
           draw: (c) => {
             c.save();
             c.globalAlpha = alpha;
-            drawAgent(c, pos.agentX - 8, pos.agentY, colors, true, agent.status, frame, agent.identity);
+            drawAgent(c, renderPos.x - 8, renderPos.y, colors, true, agent.status, frame, agent.identity);
             c.restore();
           },
         });
-      } else if (agent.parentId) {
-        // Use snapshotted renderPos if available, fall back to computing from parent
-        const subPos = transition.renderPos
-          || agentPositions[agentId]
-          || (() => {
-            const parentPos = agentPositions[agent.parentId!];
-            if (!parentPos) return null;
-            const parent = state.agents.active[agent.parentId!];
-            const childIndex = Math.max(0, parent ? parent.childIds.indexOf(agentId) : 0);
-            const parentDeskPos = parent ? DESK_POSITIONS[parent.id] : null;
-            return parentDeskPos
-              ? getSubAgentPosition(parentDeskPos.deskX, parentDeskPos.deskY, childIndex)
-              : { x: parentPos.x + 30, y: parentPos.y + 30 };
-          })();
-        if (!subPos) continue;
+      } else {
         drawables.push({
-          sortY: subPos.y + 10,
+          sortY: renderPos.y + 10,
           layer: LAYER.DEFAULT,
           draw: (c) => {
             c.save();
             c.globalAlpha = alpha;
-            drawAgent(c, subPos.x, subPos.y, colors, false, agent.status, frame, agent.identity);
+            drawAgent(c, renderPos.x, renderPos.y, colors, false, agent.status, frame, agent.identity);
             c.restore();
           },
         });
