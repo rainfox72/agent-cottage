@@ -1,0 +1,46 @@
+export type {
+  CanonicalEvent,
+  EventType,
+  EventSource,
+  AgentSpawnedPayload,
+  AgentStatusChangedPayload,
+  AgentArchivedPayload,
+  RoleAssignedPayload,
+  RoleUnassignedPayload,
+  TaskCreatedPayload,
+  TaskAssignedPayload,
+  TaskStatusChangedPayload,
+  TaskReassignedPayload,
+  TaskCompletedPayload,
+  WorkflowStartedPayload,
+  WorkflowStatusChangedPayload,
+  WorkflowCompletedPayload,
+  HandoffInitiatedPayload,
+  HandoffAcceptedPayload,
+} from '../../shared/types.js';
+
+export const VALID_EVENT_TYPES = new Set([
+  'agent.spawned', 'agent.status_changed', 'agent.archived',
+  'role.assigned', 'role.unassigned',
+  'task.created', 'task.assigned', 'task.status_changed', 'task.reassigned', 'task.completed',
+  'workflow.started', 'workflow.status_changed', 'workflow.completed',
+  'handoff.initiated', 'handoff.accepted',
+]);
+
+export const REQUIRED_PAYLOAD_FIELDS: Record<string, string[]> = {
+  'agent.spawned': ['id', 'name', 'kind'],
+  'agent.status_changed': ['id', 'status'],
+  'agent.archived': ['id', 'reason'],
+  'role.assigned': ['agentId', 'role', 'workflowId'],
+  'role.unassigned': ['agentId', 'previousRole', 'workflowId'],
+  'task.created': ['id', 'title', 'workflowId'],
+  'task.assigned': ['taskId', 'agentId'],
+  'task.status_changed': ['taskId', 'status'],
+  'task.reassigned': ['taskId', 'fromAgentId', 'toAgentId'],
+  'task.completed': ['taskId', 'agentId'],
+  'workflow.started': ['id', 'name'],
+  'workflow.status_changed': ['id', 'status'],
+  'workflow.completed': ['id'],
+  'handoff.initiated': ['fromAgentId', 'toAgentId', 'taskId', 'reason'],
+  'handoff.accepted': ['fromAgentId', 'toAgentId', 'taskId'],
+};
