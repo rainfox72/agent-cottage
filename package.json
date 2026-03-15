@@ -10,7 +10,8 @@
     "build": "tsc && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "doctor": "bash scripts/office-doctor.sh"
   },
   "dependencies": {
     "express": "^5.1.0",

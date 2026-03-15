@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Agent Office — Claude Code hook script
 # Posts hook events to the Agent Office ingest endpoint.
-# Designed to be called from .claude/hooks.json for SessionStart, PostToolUse, Notification, SessionEnd.
+# Designed to be called from .claude/settings.json for:
+# SessionStart, PostToolUse, Notification, Stop, SubagentStart, SubagentStop
 # Fail-fast: 1s timeout, no retries, no output. If server is down, exit 0 silently.
 
 set -euo pipefail

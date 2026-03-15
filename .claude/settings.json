@@ -12,18 +12,6 @@
         ]
       }
     ],
-    "SubagentStart": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "./scripts/office-hook.sh",
-            "timeout": 2
-          }
-        ]
-      }
-    ],
     "SubagentStop": [
       {
         "matcher": "",
@@ -61,6 +49,18 @@
       }
     ],
     "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/office-hook.sh",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
       {
         "matcher": "",
         "hooks": [
