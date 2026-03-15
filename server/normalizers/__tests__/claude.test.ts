@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest';
+import { ClaudeNormalizer } from '../claude.js';
+import sessionStart from './fixtures/session-start.json';
+import postToolUse from './fixtures/post-tool-use.json';
+import notification from './fixtures/notification.json';
+import sessionEnd from './fixtures/session-end.json';
+
+describe('ClaudeNormalizer', () => {
+  const normalizer = new ClaudeNormalizer();
+
+  it('normalizes SessionStart to agent.spawned with activity channel', () => {
+    const events = normalizer.normalize(sessionStart);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('agent.spawned');
+    expect(events[0].source).toBe('claude');
+    expect(events[0].channel).toBe('activity');
+    expect(events[0].sessionId).toBe('abc-123-session');
+    expect(events[0].payload).toEqual({ id: 'claude', name: 'Claude', kind: 'primary' });
+  });
+
+  it('normalizes PostToolUse to agent.status_changed with correct status', () => {
+    const events = normalizer.normalize(postToolUse);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('agent.status_changed');
+    expect(events[0].channel).toBe('activity');
+    expect(events[0].payload).toMatchObject({ id: 'claude', status: 'reading' });
+  });
+
+  it('normalizes Notification to agent.status_changed waiting', () => {
+    const events = normalizer.normalize(notification);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('agent.status_changed');
+    expect(events[0].channel).toBe('activity');
+    expect(events[0].payload).toMatchObject({ id: 'claude', status: 'waiting' });
+  });
+
+  it('normalizes SessionEnd to agent.archived with activity channel', () => {
+    const events = normalizer.normalize(sessionEnd);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('agent.archived');
+    expect(events[0].channel).toBe('activity');
+    expect(events[0].payload).toMatchObject({ id: 'claude', reason: 'Session ended' });
+  });
+
+  it('returns empty array for unknown payloads', () => {
+    const events = normalizer.normalize({ unknown: true });
+    expect(events).toHaveLength(0);
+  });
+
+  it('maps Write tool to typing status', () => {
+    const events = normalizer.normalize({ ...postToolUse, tool_name: 'Write' });
+    expect(events[0].payload).toMatchObject({ status: 'typing' });
+  });
+
+  it('maps Grep tool to reading status', () => {
+    const events = normalizer.normalize({ ...postToolUse, tool_name: 'Grep' });
+    expect(events[0].payload).toMatchObject({ status: 'reading' });
+  });
+});
