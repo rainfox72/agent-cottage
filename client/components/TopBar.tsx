@@ -14,21 +14,17 @@ export function TopBar() {
     || Object.values(workflows.workflows).find(w => w.status === 'completed')?.name
     || 'No workflow';
 
-  const handleStart = () => {
-    fetch('/api/simulate/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const simFetch = (path: string, opts?: RequestInit) => {
+    fetch(path, { method: 'POST', ...opts }).catch(() => {
+      // Silently ignore — connection dot already shows WS status
+    });
   };
-  const handlePause = () => {
-    fetch('/api/simulate/pause', { method: 'POST' });
-  };
-  const handleResume = () => {
-    fetch('/api/simulate/resume', { method: 'POST' });
-  };
-  const handleReset = () => {
-    fetch('/api/simulate/reset', { method: 'POST' });
-  };
-  const handleStep = () => {
-    fetch('/api/simulate/step', { method: 'POST' });
-  };
+
+  const handleStart = () => simFetch('/api/simulate/start', { headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const handlePause = () => simFetch('/api/simulate/pause');
+  const handleResume = () => simFetch('/api/simulate/resume');
+  const handleReset = () => simFetch('/api/simulate/reset');
+  const handleStep = () => simFetch('/api/simulate/step');
 
   return (
     <div className="top-bar">

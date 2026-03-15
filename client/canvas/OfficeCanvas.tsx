@@ -1,50 +1,178 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { useOfficeStore } from '../store/state';
-import { OfficeRenderer } from './renderer';
+import { OfficeRenderer, AgentLabelInfo } from './renderer';
 import { AnimationClock } from './animation';
+import { SCENE_WIDTH, SCENE_HEIGHT } from './layout';
+import { preloadAssets } from './assets';
+
+interface SceneTransform {
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+}
 
 export function OfficeCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef(new OfficeRenderer());
   const clockRef = useRef(new AnimationClock());
+  // Off-DOM scene buffer (regular canvas, NOT OffscreenCanvas API)
+  const sceneRef = useRef<HTMLCanvasElement>(document.createElement('canvas'));
+  const transformRef = useRef<SceneTransform>({ scale: 1, offsetX: 0, offsetY: 0 });
+
+  const [labels, setLabels] = useState<AgentLabelInfo[]>([]);
+  const [transform, setTransform] = useState<SceneTransform>({ scale: 1, offsetX: 0, offsetY: 0 });
 
   const selectAgent = useOfficeStore(s => s.selectAgent);
+  const setHoveredAgent = useOfficeStore(s => s.setHoveredAgent);
+  const hoveredAgentId = useOfficeStore(s => s.hoveredAgentId);
+  const selectedAgentId = useOfficeStore(s => s.selectedAgentId);
+  const agents = useOfficeStore(s => s.agents);
+
+  // Convert display-space click → scene-space coordinates
+  const displayToScene = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+
+    // Display-space position relative to canvas element
+    const displayX = clientX - rect.left;
+    const displayY = clientY - rect.top;
+
+    // Compute scale and letterbox offset
+    const scaleX = rect.width / SCENE_WIDTH;
+    const scaleY = rect.height / SCENE_HEIGHT;
+    const scale = Math.min(scaleX, scaleY);
+    const offsetX = (rect.width - SCENE_WIDTH * scale) / 2;
+    const offsetY = (rect.height - SCENE_HEIGHT * scale) / 2;
+
+    // Inverse map to scene-space
+    const sceneX = (displayX - offsetX) / scale;
+    const sceneY = (displayY - offsetY) / scale;
+
+    // Out of bounds check
+    if (sceneX < 0 || sceneX > SCENE_WIDTH || sceneY < 0 || sceneY > SCENE_HEIGHT) {
+      return null;
+    }
+
+    return { x: sceneX, y: sceneY };
+  }, []);
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const scenePos = displayToScene(e.clientX, e.clientY);
+    if (!scenePos) {
+      selectAgent(null);
+      return;
+    }
+    const agentId = rendererRef.current.hitTest(scenePos.x, scenePos.y);
+    selectAgent(agentId);
+  }, [selectAgent, displayToScene]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const agentId = rendererRef.current.hitTest(x, y);
-    selectAgent(agentId);
-  }, [selectAgent]);
+    const scenePos = displayToScene(e.clientX, e.clientY);
+    if (!scenePos) {
+      canvas.style.cursor = 'default';
+      setHoveredAgent(null);
+      return;
+    }
+    const agentId = rendererRef.current.hitTest(scenePos.x, scenePos.y);
+    canvas.style.cursor = agentId ? 'pointer' : 'default';
+    setHoveredAgent(agentId);
+  }, [displayToScene, setHoveredAgent]);
+
+  const handleMouseLeave = useCallback(() => {
+    setHoveredAgent(null);
+  }, [setHoveredAgent]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
 
-    const ctx = canvas.getContext('2d')!;
+    const displayCtx = canvas.getContext('2d')!;
+    const scene = sceneRef.current;
+    scene.width = SCENE_WIDTH;
+    scene.height = SCENE_HEIGHT;
+    const sceneCtx = scene.getContext('2d')!;
 
     const resize = () => {
       const { width, height } = container.getBoundingClientRect();
-      canvas.width = width;
-      canvas.height = height;
+      const dpr = window.devicePixelRatio || 1;
+      // Set backing store size for HiDPI
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      // CSS size matches container
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      // Update transform for overlay
+      const scaleX = width / SCENE_WIDTH;
+      const scaleY = height / SCENE_HEIGHT;
+      const scale = Math.min(scaleX, scaleY);
+      const offsetX = (width - SCENE_WIDTH * scale) / 2;
+      const offsetY = (height - SCENE_HEIGHT * scale) / 2;
+      const t = { scale, offsetX, offsetY };
+      transformRef.current = t;
+      setTransform(t);
     };
 
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(container);
 
+    // Preload PNG assets; invalidate bg cache when all loaded
+    preloadAssets(() => {
+      rendererRef.current.invalidateBgCache();
+    });
+
+    // Throttle label updates to ~10fps (every 3rd render frame at 30fps)
+    let labelCounter = 0;
+
     const clock = clockRef.current;
     clock.start((frame) => {
       const store = useOfficeStore.getState();
-      rendererRef.current.render(ctx, canvas.width, canvas.height, {
+
+      // 1. Draw scene to off-DOM buffer at native scene resolution
+      rendererRef.current.render(sceneCtx, SCENE_WIDTH, SCENE_HEIGHT, {
         agents: store.agents,
         selectedAgentId: store.selectedAgentId,
+        transitionAgents: store.transitionAgents,
       }, frame);
+
+      // Snapshot positions for archive transitions that need them
+      store.snapshotRenderPos(rendererRef.current.lastAgentPositions);
+
+      // Clean up expired transitions
+      store.cleanupTransitions();
+
+      // 2. Scale scene buffer to display canvas
+      const dpr = window.devicePixelRatio || 1;
+      const displayW = canvas.width / dpr;
+      const displayH = canvas.height / dpr;
+
+      // Compute scale preserving aspect ratio
+      const scaleX = displayW / SCENE_WIDTH;
+      const scaleY = displayH / SCENE_HEIGHT;
+      const scale = Math.min(scaleX, scaleY);
+      const drawW = SCENE_WIDTH * scale;
+      const drawH = SCENE_HEIGHT * scale;
+      const offsetX = (displayW - drawW) / 2;
+      const offsetY = (displayH - drawH) / 2;
+
+      // Clear and draw scaled scene
+      displayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      displayCtx.fillStyle = '#0a0806';
+      displayCtx.fillRect(0, 0, displayW, displayH);
+      displayCtx.imageSmoothingEnabled = false;
+      displayCtx.drawImage(scene, offsetX, offsetY, drawW, drawH);
+
+      // 3. Update HTML overlay labels (throttled)
+      labelCounter++;
+      if (labelCounter % 3 === 0) {
+        setLabels([...rendererRef.current.agentLabels]);
+      }
     });
 
     return () => {
@@ -58,8 +186,45 @@ export function OfficeCanvas() {
       <canvas
         ref={canvasRef}
         onClick={handleClick}
-        style={{ display: 'block', cursor: 'pointer' }}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        style={{
+          display: 'block',
+          imageRendering: 'pixelated',
+        }}
       />
+      {/* HTML overlay for readable labels */}
+      <div className="canvas-overlay">
+        {labels.map((label) => {
+          const displayX = label.sceneX * transform.scale + transform.offsetX;
+          const displayY = (label.sceneY + (label.kind === 'primary' ? 22 : 16)) * transform.scale + transform.offsetY;
+          const isPrimary = label.kind === 'primary';
+          const isHighlighted = label.agentId === hoveredAgentId || label.agentId === selectedAgentId;
+          const showRole = isPrimary && label.currentRole && isHighlighted;
+
+          // Hide name label when speech bubble is active (unless hovered/selected)
+          const agent = agents.active[label.agentId];
+          if (agent?.displayActivity && !isHighlighted) return null;
+
+          return (
+            <div
+              key={label.agentId}
+              className={`overlay-label ${label.identity}`}
+              style={{
+                left: `${displayX}px`,
+                top: `${displayY}px`,
+                fontSize: isPrimary ? `${Math.max(7, transform.scale * 3.8)}px` : `${Math.max(5, transform.scale * 3.0)}px`,
+                opacity: isHighlighted ? 1 : 0.5,
+              }}
+            >
+              <span className="overlay-name">{label.name}</span>
+              {showRole && (
+                <span className={`overlay-role ${label.identity}`}>{label.currentRole}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

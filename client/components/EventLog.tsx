@@ -1,6 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { useOfficeStore } from '../store/state';
 import type { CanonicalEvent } from '@shared/types';
+
+const EVENT_CATEGORIES: Record<string, string[]> = {
+  agent: ['agent.spawned', 'agent.status_changed', 'agent.archived'],
+  task: ['task.created', 'task.assigned', 'task.status_changed', 'task.reassigned', 'task.completed'],
+  workflow: ['workflow.started', 'workflow.status_changed', 'workflow.completed'],
+  handoff: ['handoff.initiated', 'handoff.accepted'],
+  role: ['role.assigned', 'role.unassigned'],
+};
+
+function getEventCategory(type: string): string {
+  for (const [cat, types] of Object.entries(EVENT_CATEGORIES)) {
+    if (types.includes(type)) return cat;
+  }
+  return 'other';
+}
 
 function getEventAgentId(event: CanonicalEvent): string | null {
   const p = event.payload as Record<string, unknown>;
@@ -12,8 +27,7 @@ function getEventIdentity(agentId: string | null): string {
   if (agentId.startsWith('claude') || agentId === 'claude') return 'claude';
   if (agentId.startsWith('codex') || agentId === 'codex') return 'codex';
   if (agentId.startsWith('gemini') || agentId === 'gemini') return 'gemini';
-  // Sub-agents — check parent patterns
-  return 'claude'; // fallback
+  return 'claude';
 }
 
 function formatTime(ts: number): string {
@@ -43,8 +57,12 @@ function getEventSummary(event: CanonicalEvent): string {
   }
 }
 
+const FILTER_BUTTONS = ['agent', 'task', 'workflow', 'handoff', 'role'] as const;
+
 export function EventLog() {
   const timeline = useOfficeStore(s => s.timeline);
+  const eventTypeFilter = useOfficeStore(s => s.eventTypeFilter);
+  const setEventTypeFilter = useOfficeStore(s => s.setEventTypeFilter);
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
 
@@ -60,22 +78,61 @@ export function EventLog() {
     shouldAutoScroll.current = scrollHeight - scrollTop - clientHeight < 40;
   };
 
+  const toggleFilter = useCallback((category: string) => {
+    const types = EVENT_CATEGORIES[category] || [];
+    if (!eventTypeFilter) {
+      // No filter → enable only this category
+      setEventTypeFilter(new Set(types));
+    } else {
+      const hasAll = types.every(t => eventTypeFilter.has(t));
+      const next = new Set(eventTypeFilter);
+      if (hasAll) {
+        // Remove this category
+        types.forEach(t => next.delete(t));
+        setEventTypeFilter(next.size > 0 ? next : null);
+      } else {
+        // Add this category
+        types.forEach(t => next.add(t));
+        setEventTypeFilter(next);
+      }
+    }
+  }, [eventTypeFilter, setEventTypeFilter]);
+
+  const filteredTimeline = eventTypeFilter
+    ? timeline.filter(e => eventTypeFilter.has(e.type))
+    : timeline;
+
   return (
     <div className="panel" style={{ flex: '1 1 0', minHeight: 0 }}>
       <div className="panel-header">
         <div className="dot" style={{ background: 'var(--text-secondary)' }} />
         Event Log
-        <span style={{ marginLeft: 'auto', color: 'var(--text-muted)' }}>{timeline.length}</span>
+        <span style={{ marginLeft: 'auto', color: 'var(--text-muted)' }}>{filteredTimeline.length}</span>
+      </div>
+      <div className="event-filters">
+        {FILTER_BUTTONS.map(cat => {
+          const types = EVENT_CATEGORIES[cat] || [];
+          const isActive = !eventTypeFilter || types.every(t => eventTypeFilter.has(t));
+          return (
+            <button
+              key={cat}
+              className={`filter-btn ${isActive ? 'active' : ''}`}
+              onClick={() => toggleFilter(cat)}
+            >
+              {cat}
+            </button>
+          );
+        })}
       </div>
       <div className="panel-body" ref={scrollRef} onScroll={handleScroll}>
-        {timeline.length === 0 ? (
+        {filteredTimeline.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state-icon">~</div>
             Waiting for events...
           </div>
         ) : (
           <div className="event-list">
-            {timeline.map((event, i) => {
+            {filteredTimeline.map((event, i) => {
               const agentId = getEventAgentId(event);
               const identity = getEventIdentity(agentId);
               return (

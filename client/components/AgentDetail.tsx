@@ -109,10 +109,10 @@ export function AgentDetail() {
             <div className="agent-children">
               <div className="agent-children-title">Sub-agents ({agent.childIds.length})</div>
               {agent.childIds.map(childId => {
-                const child = agents.active[childId];
+                const child = agents.active[childId] || agents.archived[childId];
                 return (
                   <div key={childId} className="child-agent">
-                    {child ? `${child.name} (${child.status})` : `${childId} (archived)`}
+                    {child ? `${child.name} (${child.status})` : `${childId} (unknown)`}
                   </div>
                 );
               })}
