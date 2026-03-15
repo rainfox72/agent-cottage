@@ -8,6 +8,7 @@ import type {
   CanonicalEvent,
   WsBroadcastMessage,
   FullStateSnapshot,
+  SessionState,
 } from '@shared/types';
 import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary } from '../canvas/seats';
 
@@ -31,6 +32,7 @@ interface OfficeStore {
   transitionAgents: Record<string, TransitionAgent>;
   snapshotVersion: number;
   connected: boolean;
+  session: SessionState;
 
   applyEvent: (msg: WsBroadcastMessage) => void;
   setFullState: (snapshot: FullStateSnapshot) => void;
@@ -57,6 +59,14 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
   transitionAgents: {},
   snapshotVersion: 0,
   connected: false,
+  session: {
+    sessionId: null,
+    mode: 'idle',
+    lastActivityEventAt: null,
+    lastWorkflowEventAt: null,
+    activeAgentSources: {},
+    startedAt: null,
+  },
 
   applyEvent: (msg) => {
     const state = get();
@@ -110,6 +120,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
       ...(msg.projections.agents && { agents: msg.projections.agents }),
       ...(msg.projections.tasks && { tasks: msg.projections.tasks }),
       ...(msg.projections.workflows && { workflows: msg.projections.workflows }),
+      ...(msg.session && { session: msg.session }),
     });
   },
 
@@ -121,6 +132,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
       tasks: snapshot.tasks,
       workflows: snapshot.workflows,
       timeline: snapshot.timeline,
+      session: snapshot.session,
       transitionAgents: {},
     });
   },
