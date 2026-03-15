@@ -124,6 +124,13 @@ EOF
       esac
     done
 
+    # Auto-detect kind for known primary identities
+    if [ "$KIND" = "sub" ] && [ -z "$PARENT" ]; then
+      case "$AID" in
+        claude|codex|gemini) KIND="primary" ;;
+      esac
+    fi
+
     NAME=$(json_escape "$NAME")
     ROLE=$(json_escape "$ROLE")
 

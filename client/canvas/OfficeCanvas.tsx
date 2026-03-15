@@ -3,6 +3,7 @@ import { useOfficeStore } from '../store/state';
 import { OfficeRenderer, AgentLabelInfo } from './renderer';
 import { AnimationClock } from './animation';
 import { SCENE_WIDTH, SCENE_HEIGHT } from './layout';
+import { reconcileIdlePrimary } from './seats';
 import { preloadAssets } from './assets';
 
 interface SceneTransform {
@@ -131,6 +132,13 @@ export function OfficeCanvas() {
     const clock = clockRef.current;
     clock.start((frame) => {
       const store = useOfficeStore.getState();
+
+      // Periodic idle reconciliation (check couch threshold each frame)
+      for (const agent of Object.values(store.agents.active)) {
+        if (agent.kind === 'primary' && agent.status === 'idle') {
+          reconcileIdlePrimary(agent.id, agent.status, agent.lastEventAt);
+        }
+      }
 
       // 1. Draw scene to off-DOM buffer at native scene resolution
       rendererRef.current.render(sceneCtx, SCENE_WIDTH, SCENE_HEIGHT, {

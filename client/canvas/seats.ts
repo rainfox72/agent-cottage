@@ -102,15 +102,23 @@ export function assignSubAgentSeat(agentId: string): Seat | null {
   return null; // No seat available — fall back to parent-relative offset
 }
 
+const IDLE_COUCH_THRESHOLD_MS = 60_000; // 60 seconds before moving to couch
+
 /** Reconcile primary agent idle ↔ working transitions */
-export function reconcileIdlePrimary(agentId: string, status: AgentStatus): void {
+export function reconcileIdlePrimary(agentId: string, status: AgentStatus, lastEventAt?: number): void {
   const heldSofa = seats.find(s => s.occupantId === agentId && s.type === 'sofa');
 
-  if (status === 'idle' && !heldSofa) {
-    const freeSofa = seats.find(s => s.type === 'sofa' && !s.occupantId);
-    if (freeSofa) freeSofa.occupantId = agentId;
-  } else if (status !== 'idle' && heldSofa) {
-    heldSofa.occupantId = null;
+  if (status === 'idle') {
+    // Only move to sofa after sustained idle period
+    const idleDuration = lastEventAt ? (Date.now() - lastEventAt) : 0;
+    if (!heldSofa && idleDuration >= IDLE_COUCH_THRESHOLD_MS) {
+      const freeSofa = seats.find(s => s.type === 'sofa' && !s.occupantId);
+      if (freeSofa) freeSofa.occupantId = agentId;
+    }
+  } else {
+    if (heldSofa) {
+      heldSofa.occupantId = null;
+    }
   }
 }
 

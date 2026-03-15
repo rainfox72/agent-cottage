@@ -28,10 +28,12 @@ export class ProjectionEngine {
   readonly session = new SessionProjectionHandler();
 
   apply(event: CanonicalEvent): ProjectionResult {
+    // Snapshot agent sources before session.apply clears them on reset
+    const prevAgentSources = { ...this.session.getState().activeAgentSources };
     const sessionReset = this.session.apply(event);
 
     if (sessionReset) {
-      this.archiveCurrentSession(event);
+      this.archiveCurrentSession(event, prevAgentSources);
     }
 
     const agentsAffected = this.agents.apply(event);
@@ -75,9 +77,15 @@ export class ProjectionEngine {
     return this.session.hasLiveEvents();
   }
 
-  private archiveCurrentSession(triggeringEvent: CanonicalEvent): void {
+  private archiveCurrentSession(triggeringEvent: CanonicalEvent, prevAgentSources: Record<string, string>): void {
     const activeAgents = this.agents.getState().active;
     for (const agentId of Object.keys(activeAgents)) {
+      // Preserve sub-agents spawned by manual events — they won't be
+      // re-created by hooks and should survive session resets.
+      const agent = activeAgents[agentId];
+      if (agent.kind === 'sub' && prevAgentSources[agentId] === 'manual') {
+        continue;
+      }
       this.agents.apply({
         eventId: `session-reset-archive-${agentId}`,
         type: 'agent.archived',

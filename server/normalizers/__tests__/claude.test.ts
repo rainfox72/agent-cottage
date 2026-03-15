@@ -56,4 +56,43 @@ describe('ClaudeNormalizer', () => {
     const events = normalizer.normalize({ ...postToolUse, tool_name: 'Grep' });
     expect(events[0].payload).toMatchObject({ status: 'reading' });
   });
+
+  it('normalizes SubagentStart into agent.spawned (sub)', () => {
+    const events = normalizer.normalize({
+      hook_event_name: 'SubagentStart',
+      session_id: 'sess-1',
+      subagent_id: 'sub-abc123',
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('agent.spawned');
+    expect(events[0].channel).toBe('activity');
+    expect(events[0].payload).toMatchObject({
+      id: 'sub-abc123',
+      kind: 'sub',
+      parentId: 'claude',
+    });
+    expect(events[0].sourceEventId).toBe('claude-subagent-sub-abc123-spawn');
+  });
+
+  it('normalizes SubagentStop into agent.archived', () => {
+    const events = normalizer.normalize({
+      hook_event_name: 'SubagentStop',
+      session_id: 'sess-1',
+      subagent_id: 'sub-abc123',
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('agent.archived');
+    expect(events[0].channel).toBe('activity');
+    expect(events[0].payload).toMatchObject({ id: 'sub-abc123' });
+  });
+
+  it('SubagentStop falls back to agent_id field', () => {
+    const events = normalizer.normalize({
+      hook_event_name: 'SubagentStop',
+      session_id: 'sess-1',
+      agent_id: 'sub-xyz789',
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0].payload).toMatchObject({ id: 'sub-xyz789' });
+  });
 });

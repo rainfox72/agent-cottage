@@ -121,11 +121,16 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           // Detect archive events
           if (m.event.type === 'agent.archived') {
             const agentId = (m.event.payload as { id: string }).id;
-            const existingAgent = agents.active[agentId];
-            if (existingAgent) {
-              newTransitions[agentId] = { type: 'archive', startTime: now, agentSnapshot: existingAgent };
+            const postEventAgents = m.projections.agents || agents;
+            // Only create archive transition if agent was actually removed from active
+            // (primary agents convert archive → idle, staying in active)
+            if (!postEventAgents.active[agentId]) {
+              const existingAgent = agents.active[agentId];
+              if (existingAgent) {
+                newTransitions[agentId] = { type: 'archive', startTime: now, agentSnapshot: existingAgent };
+              }
+              releaseSeat(agentId);
             }
-            releaseSeat(agentId);
           }
 
           // Reconcile idle primaries on status change
@@ -134,7 +139,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
             const updatedAgents = m.projections.agents || agents;
             const agent = updatedAgents.active[payload.id];
             if (agent && agent.kind === 'primary') {
-              reconcileIdlePrimary(payload.id, payload.status);
+              reconcileIdlePrimary(payload.id, payload.status, agent.lastEventAt);
             }
           }
 
@@ -165,6 +170,15 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
     }
     pendingMessages = [];
     resetSeats();
+    // Hydrate seat assignments from snapshot state
+    for (const agent of Object.values(snapshot.agents.active)) {
+      if (agent.kind === 'sub') {
+        assignSubAgentSeat(agent.id);
+      }
+      if (agent.kind === 'primary' && agent.status === 'idle') {
+        reconcileIdlePrimary(agent.id, agent.status, agent.lastEventAt);
+      }
+    }
     set({
       snapshotVersion: snapshot.snapshotVersion,
       agents: snapshot.agents,

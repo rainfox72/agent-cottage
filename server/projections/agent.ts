@@ -21,7 +21,7 @@ export class AgentProjectionHandler {
           id: p.id,
           name: p.name,
           kind: p.kind,
-          identity: p.parentId ? inferIdentity(p.parentId) : inferIdentity(p.id),
+          identity: inferIdentity(p.id),
           status: 'idle',
           parentId: p.parentId,
           childIds: [],
@@ -53,6 +53,18 @@ export class AgentProjectionHandler {
         const p = payload as unknown as AgentArchivedPayload;
         const agent = this.state.active[p.id];
         if (!agent) return false;
+
+        // Primary identity agents (canonical desk holders) don't get archived — they go idle
+        const PERSISTENT_AGENT_IDS = ['claude', 'codex', 'gemini'];
+        if (agent.kind === 'primary' && PERSISTENT_AGENT_IDS.includes(agent.id)) {
+          agent.status = 'idle';
+          agent.displayActivity = undefined;
+          agent.currentTaskId = undefined;
+          agent.lastEventAt = timestamp;
+          return true;
+        }
+
+        // Sub-agents and non-canonical primaries get fully archived
         const archived: ArchivedAgentState = {
           ...agent,
           archivedAt: timestamp,

@@ -82,6 +82,48 @@ export class ClaudeNormalizer implements Normalizer {
       });
     }
 
+    if (hookEvent === 'SubagentStart') {
+      const subagentId = (payload.subagent_id as string) || `sub-${uuid().slice(0, 8)}`;
+      events.push({
+        eventId: uuid(),
+        type: 'agent.spawned',
+        timestamp: now,
+        ingestedAt: now,
+        source: 'claude',
+        channel: 'activity',
+        sourceEventId: `claude-subagent-${subagentId}-spawn`,
+        sessionId,
+        schemaVersion: 1,
+        payload: {
+          id: subagentId,
+          name: `Claude sub-${subagentId.slice(-4)}`,
+          kind: 'sub',
+          parentId: 'claude',
+        },
+      });
+    }
+
+    if (hookEvent === 'SubagentStop') {
+      const subagentId = (payload.subagent_id as string) || (payload.agent_id as string) || '';
+      if (subagentId) {
+        events.push({
+          eventId: uuid(),
+          type: 'agent.archived',
+          timestamp: now,
+          ingestedAt: now,
+          source: 'claude',
+          channel: 'activity',
+          sourceEventId: `claude-subagent-${subagentId}-stop`,
+          sessionId,
+          schemaVersion: 1,
+          payload: {
+            id: subagentId,
+            reason: 'Sub-agent completed',
+          },
+        });
+      }
+    }
+
     if (hookEvent === 'SessionEnd' || hookEvent === 'Stop') {
       events.push({
         eventId: uuid(),
