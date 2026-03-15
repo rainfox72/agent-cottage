@@ -217,28 +217,7 @@ export class OfficeRenderer {
       },
     });
 
-    // Phase 5b: Clock hand animation (1 tick per ~30 frames, pixel-art fillRect)
-    if (getAsset('clock')) {
-      drawables.push({
-        sortY: PROP_POSITIONS.clock.y + PROP_POSITIONS.clock.h,
-        layer: LAYER.DEFAULT,
-        draw: (c) => {
-          const cx = PROP_POSITIONS.clock.x + 4;
-          const cy = PROP_POSITIONS.clock.y + 8;
-          const angle = (animFrame / 30) * (Math.PI / 6);
-          // Pixel-art hand: 3 fillRect steps along the angle
-          c.save();
-          c.fillStyle = PALETTE.white;
-          c.globalAlpha = 0.7;
-          for (let i = 1; i <= 3; i++) {
-            const px = Math.round(cx + Math.sin(angle) * i);
-            const py = Math.round(cy - Math.cos(angle) * i);
-            c.fillRect(px, py, 1, 1);
-          }
-          c.restore();
-        },
-      });
-    }
+    // Clock hand animation removed (hand extended outside clock outline at this scale)
 
     // Monitor screen content (dynamic — subtle alpha flicker per frame)
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
