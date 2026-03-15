@@ -14,6 +14,7 @@ export type AgentStatus = 'idle' | 'typing' | 'reading' | 'waiting' | 'blocked';
 export type AgentIdentity = 'claude' | 'codex' | 'gemini' | string;
 export type TaskStatus = 'pending' | 'in_progress' | 'done' | 'blocked';
 export type WorkflowStatus = 'active' | 'paused' | 'completed';
+export type EventChannel = 'activity' | 'workflow';
 
 export interface CanonicalEvent {
   eventId: string;
@@ -29,6 +30,7 @@ export interface CanonicalEvent {
   taskId?: string;
   schemaVersion: number;
   payload: Record<string, unknown>;
+  channel?: EventChannel;
 }
 
 // ── Typed Payloads ──
@@ -184,6 +186,15 @@ export interface TimelineProjection {
   events: CanonicalEvent[];
 }
 
+export interface SessionState {
+  sessionId: string | null;
+  mode: 'live' | 'demo' | 'idle';
+  lastActivityEventAt: number | null;
+  lastWorkflowEventAt: number | null;
+  activeAgentSources: Record<string, EventSource>;
+  startedAt: number | null;
+}
+
 // ── WebSocket Messages ──
 
 export interface WsBroadcastMessage {
@@ -194,6 +205,7 @@ export interface WsBroadcastMessage {
     tasks?: TaskProjection;
     workflows?: WorkflowProjection;
   };
+  session?: SessionState;
 }
 
 export interface FullStateSnapshot {
@@ -202,4 +214,5 @@ export interface FullStateSnapshot {
   tasks: TaskProjection;
   workflows: WorkflowProjection;
   timeline: CanonicalEvent[];
+  session: SessionState;
 }

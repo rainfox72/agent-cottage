@@ -17,6 +17,8 @@ export type {
   WorkflowCompletedPayload,
   HandoffInitiatedPayload,
   HandoffAcceptedPayload,
+  EventChannel,
+  SessionState,
 } from '../../shared/types.js';
 
 export const VALID_EVENT_TYPES = new Set([
