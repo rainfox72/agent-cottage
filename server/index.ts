@@ -1,4 +1,5 @@
 import express from 'express';
+import { resolve } from 'path';
 import { createServer } from 'http';
 import { EventStore } from './events/store.js';
 import { EventValidator } from './events/validator.js';
@@ -15,7 +16,8 @@ app.use(express.json());
 const PORT = 3001;
 
 // Core infrastructure
-const store = new EventStore();
+const dataDir = process.env.AGENT_OFFICE_DATA_DIR || resolve(process.cwd(), 'data');
+const store = new EventStore({ dataDir });
 const validator = new EventValidator();
 const projections = new ProjectionEngine();
 const normalizers = new NormalizerRegistry();
@@ -36,6 +38,20 @@ app.use(createApiRouter({ store, validator, projections, rawIngress, simulation 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+// ── Replay persisted events ──
+const persisted = store.getPersistedEvents();
+if (persisted.length > 0) {
+  const replayStart = Date.now();
+  let replayed = 0;
+  for (const event of persisted) {
+    validator.markSeen(event);
+    store.append(event); // Rebuild in-memory buffer so /api/events works
+    projections.apply(event);
+    replayed++;
+  }
+  console.log(`[persistence] Replayed ${replayed} events in ${Date.now() - replayStart}ms`);
+}
 
 const shutdown = () => { broadcaster.destroy(); server.close(); };
 process.on('SIGTERM', shutdown);

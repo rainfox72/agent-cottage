@@ -28,7 +28,7 @@ export function createIngestRouter(deps: IngestDeps): Router {
       return { success: false, errors: result.errors };
     }
     deps.validator.markSeen(event);
-    deps.store.append(event);
+    deps.store.append(event, { persist: event.source !== 'simulate' });
     const projResult = deps.projections.apply(event);
     deps.broadcaster.broadcast(event, projResult);
     return { success: true };

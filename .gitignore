@@ -3,3 +3,6 @@ dist/
 .superpowers/
 .DS_Store
 .playwright-mcp/
+
+# Event persistence
+data/

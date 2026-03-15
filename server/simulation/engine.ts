@@ -162,7 +162,7 @@ export class SimulationEngine {
     }
 
     this.validator.markSeen(event);
-    this.store.append(event);
+    this.store.append(event, { persist: false });
     const projResult = this.projections.apply(event);
     this.broadcaster.broadcast(event, projResult);
     return event;
