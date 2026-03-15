@@ -230,18 +230,18 @@ export interface HitBox {
 
 // ── Palette colors ──
 export const PALETTE = {
-  void:         '#1a1610',     // warm black frame (L~8%)
-  floorDark:    '#5c4a34',     // warm hardwood floor (L~29%)
-  floorLight:   '#6a5640',     // warm hardwood alt (L~33%)
-  wallBase:     '#504030',     // warm clay wall (L~25%)
-  wallAlt:      '#483828',     // warm clay alt (L~22%)
-  wallTop:      '#806848',     // warm trim highlight (L~40%)
-  wallDark:     '#342818',     // dark wood edge (L~16%)
+  void:         '#0c0c12',     // cool midnight void (Gemini R3: cool counter-point)
+  floorDark:    '#3a2e20',     // darkened hardwood floor (L~18%, Gemini R3)
+  floorLight:   '#443626',     // darkened hardwood alt (L~21%, Gemini R3)
+  wallBase:     '#3a322a',     // cooler clay wall (L~20%, Gemini R3: slate shift)
+  wallAlt:      '#342c24',     // cooler clay alt (L~17%, Gemini R3)
+  wallTop:      '#6a5840',     // warm trim highlight (L~35%)
+  wallDark:     '#2a2018',     // dark wood edge (L~13%)
   surfaceDark:  '#5a4228',     // dark wood furniture (L~26%)
   surface:      '#7a5c38',     // wood mid — desk surfaces (L~35%)
   surfaceLight: '#987448',     // warm wood highlight (L~44%)
-  monitorGlow:  '#639bff',     // unchanged — cool tech accent
-  shadow:       'rgba(0,0,0,0.35)',
+  monitorGlow:  '#639bff',     // cool tech accent (fallback)
+  shadow:       'rgba(15,20,40,0.4)',  // cool-tinted shadow (Gemini R3)
   redAlert:     '#f43f5e',
   skin:         '#d2a07c',
   white:        '#e0e0e8',
@@ -314,9 +314,10 @@ export function drawFloor(ctx: CanvasRenderingContext2D) {
   }
 
   // Wall-adjacent shadow (light darkening near back wall and left wall)
-  for (let i = 0; i < 6; i++) {
-    const alpha = (1 - i / 6) * 0.12;
-    ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+  // Ambient occlusion: wall-floor shadow gradient (Gemini R3: deeper, wider)
+  for (let i = 0; i < 12; i++) {
+    const alpha = (1 - i / 12) * 0.25;
+    ctx.fillStyle = `rgba(10, 12, 20, ${alpha})`;  // cool-tinted shadow
     ctx.fillRect(floorX, floorY + i, floorW, 1);      // back wall shadow
     ctx.fillRect(floorX + i, floorY, 1, floorH);       // left wall shadow
   }
@@ -415,6 +416,24 @@ export function drawDeskRear(ctx: CanvasRenderingContext2D, deskX: number, deskY
   ctx.fillRect(deskX + 8, deskY + 1, 2, 3);
   ctx.fillStyle = '#c08040';
   ctx.fillRect(deskX + 9, deskY, 1, 2);  // pen tip
+}
+
+/** Identity-tinted monitor ambient glow — larger halo around screen (Gemini R3) */
+export function drawMonitorAmbientGlow(ctx: CanvasRenderingContext2D, deskX: number, deskY: number, identityColor: string, monitorOffsetX = 18, monitorOffsetY = -10) {
+  const mx = deskX + monitorOffsetX + 6; // center of 12px monitor
+  const my = deskY + monitorOffsetY + 5;  // center of 10px monitor
+  ctx.save();
+  ctx.fillStyle = identityColor;
+  // Outer glow (large, very faint)
+  ctx.globalAlpha = 0.03;
+  ctx.fillRect(mx - 10, my - 6, 20, 16);
+  // Mid glow
+  ctx.globalAlpha = 0.05;
+  ctx.fillRect(mx - 7, my - 4, 14, 12);
+  // Inner glow (concentrated)
+  ctx.globalAlpha = 0.08;
+  ctx.fillRect(mx - 4, my - 2, 8, 8);
+  ctx.restore();
 }
 
 /** Monitor on desk (taller: 12×10) */

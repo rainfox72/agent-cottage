@@ -9,7 +9,7 @@ import {
   // Phase 5b: warmth & polish
   drawRug, drawFloorLampGlow, drawFloorLamp, drawPlanterDivider,
   drawCorkboard, drawWallArtSmall, drawLargePottedPlant, drawFloorBook,
-  drawDeskPersonality, drawGroundShadow,
+  drawDeskPersonality, drawGroundShadow, drawMonitorAmbientGlow,
   SOFA_RUG, COLLAB_RUG, SOFA_FLOOR_LAMP, COLLAB_FLOOR_LAMP,
   WORKSTATIONS,
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
@@ -85,6 +85,12 @@ export class OfficeRenderer {
 
     // PNG props (bookshelf, painting, clock, bin, plants, etc.)
     drawPngProps(c);
+
+    // Phase 5b+: Identity-tinted monitor ambient glow (Gemini R3)
+    for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
+      const colors = getColors(agentId);
+      drawMonitorAmbientGlow(c, ws.deskX, ws.deskY, colors.screen, ws.monitorOffsetX, ws.monitorOffsetY);
+    }
 
     // Desk lamp glow (drawn before desks so glow is behind furniture)
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
