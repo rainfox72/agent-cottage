@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./scripts/office-hook.sh"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "./scripts/office-hook.sh"
+      }
+    ],
+    "Notification": [
+      {
+        "type": "command",
+        "command": "./scripts/office-hook.sh"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "type": "command",
+        "command": "./scripts/office-hook.sh"
+      }
+    ]
+  }
+}
