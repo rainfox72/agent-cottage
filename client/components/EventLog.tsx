@@ -1,70 +1,28 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { useOfficeStore } from '../store/state';
 import type { CanonicalEvent } from '@shared/types';
+import {
+  EVENT_CATEGORIES,
+  getEventAgentId,
+  getEventIdentity,
+  getEventSummary,
+  eventInvolvesAgent,
+  eventInvolvesTask,
+} from '../utils/events';
+import { formatTime } from '../utils/time';
 
-const EVENT_CATEGORIES: Record<string, string[]> = {
-  agent: ['agent.spawned', 'agent.status_changed', 'agent.archived'],
-  task: ['task.created', 'task.assigned', 'task.status_changed', 'task.reassigned', 'task.completed'],
-  workflow: ['workflow.started', 'workflow.status_changed', 'workflow.completed'],
-  handoff: ['handoff.initiated', 'handoff.accepted'],
-  role: ['role.assigned', 'role.unassigned'],
-};
-
-function getEventCategory(type: string): string {
-  for (const [cat, types] of Object.entries(EVENT_CATEGORIES)) {
-    if (types.includes(type)) return cat;
-  }
-  return 'other';
-}
-
-function getEventAgentId(event: CanonicalEvent): string | null {
-  const p = event.payload as Record<string, unknown>;
-  return (p.id as string) || (p.agentId as string) || (p.fromAgentId as string) || null;
-}
-
-function getEventIdentity(agentId: string | null): string {
-  if (!agentId) return 'system';
-  if (agentId.startsWith('claude') || agentId === 'claude') return 'claude';
-  if (agentId.startsWith('codex') || agentId === 'codex') return 'codex';
-  if (agentId.startsWith('gemini') || agentId === 'gemini') return 'gemini';
-  return 'claude';
-}
-
-function formatTime(ts: number): string {
-  const d = new Date(ts);
-  return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-
-function getEventSummary(event: CanonicalEvent): string {
-  const p = event.payload as Record<string, unknown>;
-  switch (event.type) {
-    case 'agent.spawned': return `${p.name} spawned${p.parentId ? ` (sub of ${p.parentId})` : ''}`;
-    case 'agent.status_changed': return `${p.id} → ${p.status}${p.displayActivity ? `: ${p.displayActivity}` : ''}`;
-    case 'agent.archived': return `${p.id} archived: ${p.reason}`;
-    case 'role.assigned': return `${p.agentId} assigned role: ${p.role}`;
-    case 'role.unassigned': return `${p.agentId} unassigned from ${p.previousRole}`;
-    case 'task.created': return `Task "${p.title}" created`;
-    case 'task.assigned': return `Task ${p.taskId} → ${p.agentId}`;
-    case 'task.status_changed': return `Task ${p.taskId} → ${p.status}`;
-    case 'task.reassigned': return `Task ${p.taskId}: ${p.fromAgentId} → ${p.toAgentId}`;
-    case 'task.completed': return `Task ${p.taskId} completed by ${p.agentId}`;
-    case 'workflow.started': return `Workflow "${p.name}" started`;
-    case 'workflow.completed': return `Workflow ${p.id} completed`;
-    case 'workflow.status_changed': return `Workflow ${p.id} → ${p.status}`;
-    case 'handoff.initiated': return `Handoff: ${p.fromAgentId} → ${p.toAgentId} (${p.reason})`;
-    case 'handoff.accepted': return `Handoff accepted: ${p.fromAgentId} → ${p.toAgentId}`;
-    default: return event.type;
-  }
-}
-
+type ChannelFilter = 'all' | 'activity' | 'workflow';
 const FILTER_BUTTONS = ['agent', 'task', 'workflow', 'handoff', 'role'] as const;
 
 export function EventLog() {
   const timeline = useOfficeStore(s => s.timeline);
   const eventTypeFilter = useOfficeStore(s => s.eventTypeFilter);
   const setEventTypeFilter = useOfficeStore(s => s.setEventTypeFilter);
+  const selectedAgentId = useOfficeStore(s => s.selectedAgentId);
+  const selectedTaskId = useOfficeStore(s => s.selectedTaskId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
+  const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
 
   useEffect(() => {
     if (shouldAutoScroll.current && scrollRef.current) {
@@ -81,26 +39,44 @@ export function EventLog() {
   const toggleFilter = useCallback((category: string) => {
     const types = EVENT_CATEGORIES[category] || [];
     if (!eventTypeFilter) {
-      // No filter → enable only this category
       setEventTypeFilter(new Set(types));
     } else {
       const hasAll = types.every(t => eventTypeFilter.has(t));
       const next = new Set(eventTypeFilter);
       if (hasAll) {
-        // Remove this category
         types.forEach(t => next.delete(t));
         setEventTypeFilter(next.size > 0 ? next : null);
       } else {
-        // Add this category
         types.forEach(t => next.add(t));
         setEventTypeFilter(next);
       }
     }
   }, [eventTypeFilter, setEventTypeFilter]);
 
-  const filteredTimeline = eventTypeFilter
-    ? timeline.filter(e => eventTypeFilter.has(e.type))
-    : timeline;
+  // Apply filters: channel → category → selection (gray-out, don't hide)
+  const filteredTimeline = timeline.filter(e => {
+    // Channel filter
+    if (channelFilter !== 'all' && e.channel !== channelFilter) return false;
+    // Category filter
+    if (eventTypeFilter && !eventTypeFilter.has(e.type)) return false;
+    return true;
+  });
+
+  // Selection-aware relevance check (for gray-out)
+  const isRelevant = (event: CanonicalEvent): boolean => {
+    if (!selectedAgentId && !selectedTaskId) return true;
+    if (selectedAgentId && eventInvolvesAgent(event, selectedAgentId)) return true;
+    if (selectedTaskId && eventInvolvesTask(event, selectedTaskId)) return true;
+    return false;
+  };
+
+  // Selection context label
+  const selectionLabel = selectedAgentId
+    ? selectedAgentId
+    : selectedTaskId
+      ? `task ${selectedTaskId}`
+      : null;
+  const selectionIdentity = selectedAgentId ? getEventIdentity(selectedAgentId) : null;
 
   return (
     <div className="panel" style={{ flex: '1 1 0', minHeight: 0 }}>
@@ -123,7 +99,26 @@ export function EventLog() {
             </button>
           );
         })}
+        <span className="filter-separator" />
+        {(['all', 'workflow', 'activity'] as const).map(ch => (
+          <button
+            key={ch}
+            className={`filter-btn channel-btn ${channelFilter === ch ? 'active' : ''}`}
+            onClick={() => setChannelFilter(ch)}
+          >
+            {ch === 'all' ? 'all' : ch === 'workflow' ? 'wf' : 'act'}
+          </button>
+        ))}
       </div>
+      {selectionLabel && (
+        <div className={`filter-indicator ${selectionIdentity || ''}`}>
+          Showing: {selectionLabel} events
+          <button className="filter-clear" onClick={() => {
+            useOfficeStore.getState().selectAgent(null);
+            useOfficeStore.getState().selectTask(null);
+          }}>✕</button>
+        </div>
+      )}
       <div className="panel-body" ref={scrollRef} onScroll={handleScroll}>
         {filteredTimeline.length === 0 ? (
           <div className="empty-state">
@@ -135,8 +130,12 @@ export function EventLog() {
             {filteredTimeline.map((event, i) => {
               const agentId = getEventAgentId(event);
               const identity = getEventIdentity(agentId);
+              const relevant = isRelevant(event);
               return (
-                <div key={event.eventId || i} className="event-item">
+                <div
+                  key={event.eventId || i}
+                  className={`event-item ${relevant ? '' : 'dimmed'}`}
+                >
                   <span className="event-time">{formatTime(event.timestamp)}</span>
                   <div className={`event-dot ${identity}`} />
                   <div className="event-body">
