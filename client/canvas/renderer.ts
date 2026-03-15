@@ -75,7 +75,9 @@ export class OfficeRenderer {
     drawFloorLampGlow(c, COLLAB_FLOOR_LAMP);
 
     // Static props (non-animated parts)
-    drawWhiteboard(c, PROP_POSITIONS.whiteboard.x, PROP_POSITIONS.whiteboard.y);
+    // Phase 5b: Replace whiteboard with wall art + relocated corkboard
+    drawWallArtSmall(c, PROP_POSITIONS.whiteboard.x, PROP_POSITIONS.whiteboard.y);
+    drawCorkboard(c, 370, 14);
     drawServerRack(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y);
     drawPlant(c, PROP_POSITIONS.plant.x, PROP_POSITIONS.plant.y);
     drawWaterCooler(c, PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
@@ -136,6 +138,10 @@ export class OfficeRenderer {
 
     // Perpendicular bookshelf divider
     drawPerpendicularShelf(c);
+
+    // Phase 5b: Collaboration area props
+    drawLargePottedPlant(c, 360, 90);
+    drawFloorBook(c, 430, 180);
 
     this.bgCache = bg;
     return bg;
