@@ -47,7 +47,10 @@ export class SimulationEngine {
     return this.scenario;
   }
 
-  start(scenarioName?: string): { name: string; totalEvents: number } {
+  start(scenarioName?: string): { name: string; totalEvents: number } | { error: string } {
+    if (this.projections.hasLiveEvents()) {
+      return { error: 'Demo unavailable during live session' };
+    }
     if (this.running) this.stop();
     this.reset();
     const scenario = this.loadScenario(scenarioName);
@@ -88,7 +91,10 @@ export class SimulationEngine {
     return this.injectCurrent();
   }
 
-  reset(): void {
+  reset(): { success: boolean; reason?: string } {
+    if (this.projections.hasLiveEvents()) {
+      return { success: false, reason: 'Demo unavailable during live session' };
+    }
     this.stop();
     this.currentIndex = 0;
     this.pausedAt = 0;
@@ -97,8 +103,8 @@ export class SimulationEngine {
     this.store.clear();
     this.validator.clearDedupeSet();
     this.broadcaster.resetVersion();
-    // Push clean snapshot so clients reset their snapshotVersion
     this.broadcaster.broadcastSnapshot();
+    return { success: true };
   }
 
   getStatus() {
@@ -141,6 +147,7 @@ export class SimulationEngine {
       timestamp: Date.now(),
       ingestedAt: Date.now(),
       source: 'simulate',
+      channel: 'workflow' as const,
       workflowId: scenarioEvent.workflowId,
       taskId: scenarioEvent.taskId,
       schemaVersion: 1,

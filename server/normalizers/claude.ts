@@ -28,6 +28,7 @@ export class ClaudeNormalizer implements Normalizer {
         timestamp: now,
         ingestedAt: now,
         source: 'claude',
+        channel: 'activity',
         sourceEventId: `claude-${sessionId}-spawn`,
         sessionId,
         schemaVersion: 1,
@@ -48,6 +49,7 @@ export class ClaudeNormalizer implements Normalizer {
         timestamp: now,
         ingestedAt: now,
         source: 'claude',
+        channel: 'activity',
         sessionId,
         schemaVersion: 1,
         payload: {
@@ -65,6 +67,7 @@ export class ClaudeNormalizer implements Normalizer {
         timestamp: now,
         ingestedAt: now,
         source: 'claude',
+        channel: 'activity',
         sessionId,
         schemaVersion: 1,
         payload: {
@@ -82,6 +85,7 @@ export class ClaudeNormalizer implements Normalizer {
         timestamp: now,
         ingestedAt: now,
         source: 'claude',
+        channel: 'activity',
         sessionId,
         schemaVersion: 1,
         payload: {
