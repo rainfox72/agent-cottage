@@ -128,6 +128,50 @@ export const PERPENDICULAR_SHELF = {
   x: 350, y: 46, w: 12, h: 44,
 } as const;
 
+// ── Rug configs ──
+export interface RugConfig {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+  opacity: number;
+  borderColor?: string;
+  shape: 'rect' | 'ellipse';
+}
+
+export const SOFA_RUG: RugConfig = {
+  x: 22, y: 205, w: 60, h: 42,
+  color: '#8e4432', opacity: 0.15,
+  shape: 'rect',
+};
+
+export const COLLAB_RUG: RugConfig = {
+  x: 365, y: 145, w: 64, h: 48,
+  color: '#5c6b50', opacity: 0.13,
+  borderColor: '#d8c8a8',
+  shape: 'ellipse',
+};
+
+// ── Floor lamp configs ──
+export interface FloorLampConfig {
+  x: number;
+  y: number;
+  poleHeight: number;
+  glowRadius: number;
+  glowAlpha: number;
+}
+
+export const SOFA_FLOOR_LAMP: FloorLampConfig = {
+  x: 20, y: 200, poleHeight: 16,
+  glowRadius: 18, glowAlpha: 0.045,
+};
+
+export const COLLAB_FLOOR_LAMP: FloorLampConfig = {
+  x: 360, y: 140, poleHeight: 14,
+  glowRadius: 12, glowAlpha: 0.035,
+};
+
 // ── Prop positions ──
 export interface PropLayout {
   x: number;
@@ -784,5 +828,245 @@ export function drawMonitorScreenContent(
   ctx.fillRect(mx + 2, my + 4, 8, 1);
   ctx.fillRect(mx + 2, my + 6, 4, 1);
   ctx.fillRect(mx + 2, my + 8, 7, 1);
+  ctx.restore();
+}
+
+// ── Rug drawing ──
+
+/** Fill a pixel-art ellipse using horizontal scanlines */
+function fillPixelEllipse(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number,
+  rx: number, ry: number,
+) {
+  for (let dy = -ry; dy <= ry; dy++) {
+    const halfW = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry)));
+    if (halfW > 0) {
+      ctx.fillRect(Math.round(cx - halfW), Math.round(cy + dy), halfW * 2, 1);
+    }
+  }
+}
+
+/** Draw a rug with irregular edges and optional fringe/border */
+export function drawRug(ctx: CanvasRenderingContext2D, rug: RugConfig) {
+  const { x, y, w, h, color, opacity, borderColor, shape } = rug;
+
+  ctx.save();
+
+  if (shape === 'ellipse') {
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const rx = w / 2;
+    const ry = h / 2;
+
+    if (borderColor) {
+      ctx.fillStyle = borderColor;
+      ctx.globalAlpha = opacity * 1.5;
+      fillPixelEllipse(ctx, cx, cy, rx + 1, ry + 1);
+    }
+
+    ctx.fillStyle = color;
+    ctx.globalAlpha = opacity;
+    fillPixelEllipse(ctx, cx, cy, rx, ry);
+
+    // Edge dither
+    ctx.fillStyle = color;
+    ctx.globalAlpha = opacity * 0.5;
+    for (let angle = 0; angle < Math.PI * 2; angle += 0.15) {
+      const ex = Math.round(cx + Math.cos(angle) * (rx - 1));
+      const ey = Math.round(cy + Math.sin(angle) * (ry - 1));
+      if (tileHash(ex, ey) % 3 === 0) {
+        ctx.fillRect(ex, ey, 1, 1);
+      }
+    }
+  } else {
+    // Rectangular rug with rounded corners and fringe
+    ctx.fillStyle = color;
+    ctx.globalAlpha = opacity;
+
+    // Main body (inset 2px for rounded corners)
+    ctx.fillRect(x + 2, y, w - 4, h);
+    ctx.fillRect(x, y + 2, w, h - 4);
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+
+    // Corner dither
+    ctx.globalAlpha = opacity * 0.4;
+    ctx.fillRect(x + 1, y, 1, 1);
+    ctx.fillRect(x + w - 2, y, 1, 1);
+    ctx.fillRect(x + 1, y + h - 1, 1, 1);
+    ctx.fillRect(x + w - 2, y + h - 1, 1, 1);
+
+    // Fringe on short edges
+    ctx.fillStyle = color;
+    ctx.globalAlpha = opacity * 0.3;
+    for (let fx = x + 4; fx < x + w - 4; fx += 2) {
+      ctx.fillRect(fx, y - 1, 1, 1);
+      ctx.fillRect(fx + 1, y + h, 1, 1);
+    }
+  }
+
+  ctx.restore();
+}
+
+// ── Floor lamp drawing ──
+
+/** Floor lamp warm glow — drawn before furniture in bg cache */
+export function drawFloorLampGlow(ctx: CanvasRenderingContext2D, lamp: FloorLampConfig) {
+  const { x, y, glowRadius: r, glowAlpha } = lamp;
+  ctx.save();
+  ctx.fillStyle = PALETTE.lampGlow;
+  ctx.globalAlpha = glowAlpha;
+  ctx.fillRect(x - r, y - r / 2, r * 2 + 2, r * 2);
+  ctx.globalAlpha = glowAlpha * 0.6;
+  const mr = Math.round(r * 0.6);
+  ctx.fillRect(x - mr, y - mr / 2, mr * 2 + 2, mr * 2);
+  ctx.globalAlpha = glowAlpha * 0.3;
+  const ir = Math.round(r * 0.3);
+  ctx.fillRect(x - ir, y - ir / 2, ir * 2 + 2, ir * 2);
+  ctx.restore();
+}
+
+/** Floor lamp body — thin pole + shade */
+export function drawFloorLamp(ctx: CanvasRenderingContext2D, lamp: FloorLampConfig) {
+  const { x, y, poleHeight } = lamp;
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y - poleHeight, 2, poleHeight);
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x - 1, y, 4, 2);
+  ctx.fillStyle = PALETTE.lampSoft;
+  ctx.fillRect(x - 2, y - poleHeight - 3, 6, 3);
+  ctx.fillStyle = PALETTE.lampGlow;
+  ctx.fillRect(x, y - poleHeight, 2, 1);
+}
+
+// ── Planter divider ──
+
+/** Planter box divider — separates sofa nook from work zone */
+export function drawPlanterDivider(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y + 6, 16, 6);
+  ctx.fillStyle = '#8e5a3a';
+  ctx.fillRect(x + 1, y + 6, 14, 1);
+  ctx.fillStyle = '#4a6e4a';
+  ctx.fillRect(x + 1, y, 14, 7);
+  ctx.fillStyle = '#5a8a5a';
+  ctx.fillRect(x + 3, y - 2, 10, 4);
+  ctx.fillRect(x + 5, y - 3, 6, 2);
+  ctx.fillStyle = '#6aaa6a';
+  ctx.fillRect(x + 4, y, 2, 1);
+  ctx.fillRect(x + 10, y + 1, 2, 1);
+}
+
+// ── Corkboard (relocated to collab area) ──
+
+/** Corkboard with colored post-it notes */
+export function drawCorkboard(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = '#b08050';
+  ctx.fillRect(x, y, 32, 16);
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, 32, 1);
+  ctx.fillRect(x, y + 15, 32, 1);
+  ctx.fillRect(x, y, 1, 16);
+  ctx.fillRect(x + 31, y, 1, 16);
+  // Post-its
+  ctx.fillStyle = '#c0a0d0';
+  ctx.fillRect(x + 4, y + 3, 3, 3);
+  ctx.fillStyle = '#806090';
+  ctx.fillRect(x + 5, y + 3, 1, 1);
+  ctx.fillStyle = '#80c0a0';
+  ctx.fillRect(x + 14, y + 5, 3, 3);
+  ctx.fillStyle = '#407050';
+  ctx.fillRect(x + 15, y + 5, 1, 1);
+  ctx.fillStyle = '#e0c060';
+  ctx.fillRect(x + 24, y + 4, 3, 3);
+  ctx.fillStyle = '#907030';
+  ctx.fillRect(x + 25, y + 4, 1, 1);
+  ctx.fillStyle = '#d8d0c0';
+  ctx.fillRect(x + 9, y + 10, 4, 3);
+}
+
+/** Small wall art replacement for old whiteboard position */
+export function drawWallArtSmall(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, 24, 14);
+  ctx.fillStyle = '#d0c8b8';
+  ctx.fillRect(x + 2, y + 2, 20, 10);
+  ctx.fillStyle = '#8e4432';
+  ctx.fillRect(x + 4, y + 4, 6, 3);
+  ctx.fillStyle = '#5c6b50';
+  ctx.fillRect(x + 12, y + 6, 8, 4);
+  ctx.fillStyle = '#b08050';
+  ctx.fillRect(x + 6, y + 8, 4, 2);
+}
+
+// ── Large potted plant/tree (collab area framing) ──
+
+/** Tall potted plant/tree */
+export function drawLargePottedPlant(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = '#6b3a2a';
+  ctx.fillRect(x + 2, y + 20, 10, 8);
+  ctx.fillStyle = '#7d4830';
+  ctx.fillRect(x + 1, y + 19, 12, 2);
+  ctx.fillStyle = '#5a3a20';
+  ctx.fillRect(x + 5, y + 10, 4, 10);
+  ctx.fillStyle = '#1a6a40';
+  ctx.fillRect(x + 1, y + 2, 12, 10);
+  ctx.fillStyle = '#34d399';
+  ctx.fillRect(x + 3, y, 8, 6);
+  ctx.fillRect(x, y + 4, 14, 6);
+  ctx.fillStyle = '#6ee7b7';
+  ctx.fillRect(x + 4, y + 1, 2, 1);
+  ctx.fillRect(x + 1, y + 6, 2, 1);
+  ctx.fillRect(x + 11, y + 5, 2, 1);
+}
+
+// ── Floor book prop ──
+
+/** Small book on floor — lived-in detail */
+export function drawFloorBook(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = PALETTE.surfaceLight;
+  ctx.fillRect(x, y, 4, 3);
+  ctx.fillStyle = '#d8c8a8';
+  ctx.fillRect(x, y, 4, 1);
+}
+
+// ── Per-desk personality props ──
+
+/** Subtle per-agent desk props — role hints */
+export function drawDeskPersonality(ctx: CanvasRenderingContext2D, identity: string, deskX: number, deskY: number) {
+  ctx.save();
+  if (identity === 'claude') {
+    ctx.fillStyle = '#d8c8a8';
+    ctx.fillRect(deskX + 10, deskY + 1, 4, 3);
+    ctx.fillStyle = '#c0b090';
+    ctx.fillRect(deskX + 10, deskY + 3, 4, 1);
+  } else if (identity === 'codex') {
+    ctx.fillStyle = '#405050';
+    ctx.fillRect(deskX + 32, deskY + 1, 3, 3);
+    ctx.fillStyle = '#34d399';
+    ctx.globalAlpha = 0.4;
+    ctx.fillRect(deskX + 33, deskY + 2, 1, 1);
+  } else if (identity === 'gemini') {
+    ctx.fillStyle = '#e8dcc8';
+    ctx.fillRect(deskX + 8, deskY - 18, 4, 6);
+    ctx.fillStyle = '#f0b028';
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(deskX + 8, deskY - 18, 4, 1);
+    ctx.fillStyle = '#f43f5e';
+    ctx.globalAlpha = 1;
+    ctx.fillRect(deskX + 9, deskY - 19, 2, 1);
+  }
+  ctx.restore();
+}
+
+// ── Ground shadow helper ──
+
+/** 1px ground shadow for furniture grounding */
+export function drawGroundShadow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.save();
+  ctx.fillStyle = PALETTE.void;
+  ctx.globalAlpha = 0.2;
+  ctx.fillRect(x + 1, y + h, w, 1);
+  ctx.fillRect(x + w, y + 1, 1, h);
   ctx.restore();
 }

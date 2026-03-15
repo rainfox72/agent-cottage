@@ -6,13 +6,18 @@ import {
   drawCableRuns, drawChair, drawPngProps, drawDeskLampGlow, drawDeskLampBody, drawMonitorScreenContent,
   drawAuxDesk, drawSharedTable, drawRoundTable, drawSofa, drawSofaCoffeeTable,
   drawPerpendicularShelf, drawSharedTableFront, drawRoundTableFront, drawSofaFront,
+  // Phase 5b: warmth & polish
+  drawRug, drawFloorLampGlow, drawFloorLamp, drawPlanterDivider,
+  drawCorkboard, drawWallArtSmall, drawLargePottedPlant, drawFloorBook,
+  drawDeskPersonality, drawGroundShadow,
+  SOFA_RUG, COLLAB_RUG, SOFA_FLOOR_LAMP, COLLAB_FLOOR_LAMP,
   WORKSTATIONS,
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
   LAMP_CONFIG, MONITOR_FLICKER,
   AUX_DESKS, SHARED_TABLE, ROUND_TABLE, SOFA, PERPENDICULAR_SHELF,
 } from './layout';
 import type { HitBox, Drawable } from './layout';
-import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap } from './sprites';
+import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
 
@@ -60,6 +65,14 @@ export class OfficeRenderer {
 
     // Cable runs (subtle floor detail, drawn before desks)
     drawCableRuns(c);
+
+    // Phase 5b: Zone rugs (after floor, before furniture)
+    drawRug(c, SOFA_RUG);
+    drawRug(c, COLLAB_RUG);
+
+    // Phase 5b: Floor lamp glow pools (before furniture, warm zone spots)
+    drawFloorLampGlow(c, SOFA_FLOOR_LAMP);
+    drawFloorLampGlow(c, COLLAB_FLOOR_LAMP);
 
     // Static props (non-animated parts)
     drawWhiteboard(c, PROP_POSITIONS.whiteboard.x, PROP_POSITIONS.whiteboard.y);
@@ -113,6 +126,13 @@ export class OfficeRenderer {
     // Sofa + coffee table
     drawSofa(c);
     drawSofaCoffeeTable(c);
+
+    // Phase 5b: Floor lamp bodies (furniture layer)
+    drawFloorLamp(c, SOFA_FLOOR_LAMP);
+    drawFloorLamp(c, COLLAB_FLOOR_LAMP);
+
+    // Phase 5b: Planter divider (sofa nook boundary)
+    drawPlanterDivider(c, 80, 210);
 
     // Perpendicular bookshelf divider
     drawPerpendicularShelf(c);
@@ -291,6 +311,36 @@ export class OfficeRenderer {
           sceneX: ax,
           sceneY: ay,
         });
+
+        // Phase 5b: "zzz" animation for idle agents on sofa
+        if (agent.status === 'idle' && pos.seatType === 'sofa') {
+          drawables.push({
+            sortY: ay - 10,
+            layer: LAYER.FOREGROUND,
+            draw: (c) => {
+              c.save();
+              c.globalAlpha = 0.6 * transAlpha;
+              drawSleepZzz(c, ax, ay, animFrame + hashStr(agent.id));
+              c.restore();
+            },
+          });
+        }
+
+        // Phase 5b: Sofa cushion tint for idle primary agents
+        if (agent.status === 'idle' && pos.seatType === 'sofa') {
+          const cushionColor = colors.bodyLight;
+          drawables.push({
+            sortY: ay + 14,
+            layer: LAYER.SHADOW,
+            draw: (c) => {
+              c.save();
+              c.globalAlpha = 0.08 * transAlpha;
+              c.fillStyle = cushionColor;
+              c.fillRect(ax - 6, ay + 10, 12, 6);
+              c.restore();
+            },
+          });
+        }
       }
     }
 
