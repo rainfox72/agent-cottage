@@ -16,6 +16,9 @@ Phase 10 made Agent Office a place you *want* to watch. Phase 11 makes it a plac
 - Glanceable by default, deep on demand — compact view for ambient monitoring, drawer for investigation
 - Server-side data, client-side presentation — transcripts stay local, search runs on Node
 - Confidence over precision — event→transcript links are labeled `exact | likely | nearby`, never fake 1:1
+- Local-first privacy — all transcript data stays on the local machine; no external search/indexing dependencies
+
+**Non-regression invariant:** Transcript inspector must not reduce live-session responsiveness. Indexing/search runs lazily on explicit request, never blocking the event pipeline or render loop. Compact mode shares the same store/WebSocket — it must never create a second inconsistent state model.
 
 ---
 
@@ -50,6 +53,8 @@ Phase 11c — Activity Heatmap (stretch)                   [S]
 
 Do NOT extend `tokenScanner.ts` (per Codex: wrong abstraction — no stable IDs, no search, no pagination). Build a proper transcript module.
 
+**Dependency direction:** The transcript module (`server/transcripts/`) is the source-of-truth abstraction for all transcript parsing. `tokenScanner.ts` becomes a *consumer* of the transcript parser — it should import and reuse the parsing logic, not duplicate it. The transcript module owns: file reading, JSONL parsing, entry type detection, timestamp extraction. `tokenScanner` only adds: token accumulation, time-windowed aggregation.
+
 **Files:**
 - Create: `server/transcripts/types.ts`
 - Create: `server/transcripts/indexer.ts`
@@ -59,12 +64,13 @@ Do NOT extend `tokenScanner.ts` (per Codex: wrong abstraction — no stable IDs,
 ```typescript
 // server/transcripts/types.ts
 export interface TranscriptEntry {
-  id: string;              // line index as stable ID
+  id: string;              // Durable ID: `${sessionId}:${lineNumber}` — stable across rescans
+                           // Do NOT use plain line index alone (fragile if file changes)
   type: 'user' | 'assistant' | 'tool_use' | 'tool_result' | 'progress';
   timestamp: number;
   sessionId?: string;
+  lineNumber: number;      // 0-based line offset in the JSONL file
   content: string;         // truncated text preview (first 200 chars)
-  fullContent: string;     // full text for search
   toolName?: string;       // for tool_use entries
   tokenUsage?: { input: number; output: number };
   model?: string;
@@ -85,11 +91,21 @@ export interface TranscriptEventLink {
 }
 ```
 
+**ID stability:** Entry IDs use `${sessionId}:${lineNumber}` format. This survives rescans of the same file (line numbers are append-only in JSONL). If `sessionId` is unavailable, fall back to `${transcriptPathHash}:${lineNumber}`.
+
+**Memory/retention limits:**
+- `fullContent` is NOT stored in-memory. Only `content` (200-char preview) is kept in the indexed array.
+- Full text is read on-demand from the JSONL file by seeking to `lineNumber` when a search match or detail view is requested.
+- **Hard cap:** Index at most 50,000 entries in memory. Beyond that, only the most recent 50K are indexed; older entries require file seek.
+- **Retention:** No data is deleted — the JSONL file is the source of truth. The in-memory index is ephemeral and rebuilt on server restart.
+- These limits must be acknowledged in the implementation, not silently ignored.
+
 **Indexer approach:**
 - Parse Claude JSONL transcript (same file `tokenScanner` reads via `transcript_path`)
-- Build in-memory array of `TranscriptEntry` objects
+- Build in-memory array of `TranscriptEntry` objects (previews only, not full text)
 - Incremental: only parse new lines since last scan (like tokenScanner)
 - Support: filter by type, search by substring, pagination via cursor
+- Full text loaded on-demand from file for search hits and detail views
 
 ### 11a.2 — Event→Transcript Linker
 
@@ -115,7 +131,13 @@ GET /api/inspector/event/:eventId/context
   (5 entries surrounding the linked transcript position)
 ```
 
-Search is server-side (Codex: "transcript files grow, app already has Node backend, privacy preserved"). Start with cached substring search + filters. Add real index later if slow.
+Search is server-side (Codex: "transcript files grow, app already has Node backend, privacy preserved"). Start with cached substring search + filters + pagination. Add a real index later if slow.
+
+**Search scope v1 (narrow by design):**
+- Substring match only — no regex, no fuzzy, no semantic/vector
+- Filter by: agent, entry type (user/assistant/tool), time range
+- Pagination: cursor-based, 20 results per page
+- This is NOT a search product. Do not expand scope in Phase 11. If advanced search is needed, it's a separate future feature.
 
 ### 11a.4 — TranscriptDrawer UI
 
@@ -166,6 +188,8 @@ Search is server-side (Codex: "transcript files grow, app already has Node backe
 ## Phase 11b: Compact Companion Mode
 
 **Codex recommendation:** Compact route (`?view=compact`), NOT native browser PiP (Document PiP API is experimental and limited). Progressive-enhance to PiP where available.
+
+**Scope boundary:** Compact mode is explicitly for **ambient monitoring and quick awareness** only. It is NOT a surface for deep inspection, transcript browsing, workflow manipulation, or task management. Users who need depth should switch to the full view. This boundary must stay clean — compact mode shows status, not content.
 
 ### 11b.7 — Compact Route
 
@@ -243,7 +267,28 @@ GET /api/activity/heatmap?days=35
 | **Native PiP-only UX** | Document PiP API experimental; use compact route |
 | **Codex/Gemini transcript support** | They don't expose equivalent transcript sources yet |
 | **Semantic/vector search** | Overkill for v1; substring search sufficient |
+| **Regex or fuzzy search** | Scope creep; substring is enough for Phase 11 |
 | **Layout editor** | Infrastructure feature, Phase 12+ |
+| **External search/indexing services** | Violates local-first privacy principle |
+| **Compact mode deep inspection** | Compact is glanceable-only; use full view for depth |
+
+## Non-Regression & Trust Requirements
+
+1. **Live-session responsiveness** — Transcript indexing/search must not block the event pipeline, WebSocket delivery, or render loop. Indexing runs lazily on API request, never proactively on every hook event.
+
+2. **State consistency** — Compact mode shares the same Zustand store and WebSocket connection as the full view. There must be NO second state model, no shadow store, no divergent projection. If the compact view shows "3 agents active," the full view must agree.
+
+3. **Honest confidence** — When transcript linking confidence is `nearby` (±30s window), the UI must visually distinguish it from `exact` matches. Never present a time-window guess as a precise link. If no link can be found, show "No transcript context available" — not a misleading match.
+
+4. **Search honesty** — If search returns 0 results, show "No matches." If the transcript is unavailable (no `transcript_path`), show "Transcript not available for this session." Never show empty state without explanation.
+
+## Privacy & Locality
+
+- All transcript data stays on the local machine. The JSONL file is read directly by the Node server.
+- No transcript content is sent to external APIs, search services, or analytics platforms.
+- No new network dependencies are introduced for indexing or search.
+- The compact view connects to the same `localhost` WebSocket — no remote telemetry.
+- This principle is non-negotiable and must be preserved in all implementation decisions.
 
 ---
 
