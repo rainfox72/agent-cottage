@@ -65,7 +65,8 @@ Carry forward from Phase 7, plus new Phase 8 invariants:
 2. **Persistent primary identity stability.** Huddle relocation, blocked-sofa, and tool-aware animations must NOT break the identity/state model. Claude/Codex/Gemini must always return to their canonical desks when workflows end or they go idle.
 3. **State transitions are explicit.** Every agent state transition (active→idle→resting→delegated→stale→blocked) must have a clear trigger and a clear visual. No ambiguous middle states.
 4. **Render safety.** No drawable crash can kill the render loop. `globalAlpha` must use `save()/restore()` everywhere. Error boundaries for all drawable execution.
-5. **Auto-cleanup must not archive active agents.** The periodic sweep must only target sub-agents with `lastEventAt` older than threshold. Primary agents are never auto-archived.
+5. **Auto-cleanup must not archive active agents.** The periodic sweep must only target sub-agents with `lastEventAt` older than threshold. Primary agents are never auto-archived. Cleaned ghosts must not reappear after replay/recovery — the archive event is persisted to JSONL like any other event.
+6. **Spatial life must not reduce workflow truth.** Huddle relocation, blocked-sofa, and handoff animations must not degrade task/workflow accuracy or inspection clarity. If a spatial feature conflicts with data correctness, the data wins.
 
 ---
 
@@ -145,6 +146,8 @@ Phase 8a is the foundation. Nothing in 8b/8c ships until 8a is solid.
 - Spawn sub-agent, wait 10+ minutes → auto-archived (no manual cleanup needed)
 - Primary agents with no events for 30+ minutes → still active (never auto-archived)
 - Active sub-agent with recent events → not affected
+- Auto-cleanup archive event persisted to JSONL → ghost does NOT reappear after server restart/replay
+- Replay after cleanup → cleaned sub-agent stays in archived, not re-created as active
 
 ### 8a.6 — Codex/Gemini Stale-Status Strategy
 
@@ -152,11 +155,13 @@ Phase 8a is the foundation. Nothing in 8b/8c ships until 8a is solid.
 
 **Problem:** Codex and Gemini CLIs don't have hooks wired to our server. Their status only updates via manual `office-emit.sh` calls. When work completes but no status update is emitted, they stay visually stale.
 
-**Approach — Status inference from Claude orchestration events:**
+**Phase 8 approach — Status inference from Claude orchestration events:**
+This is the Phase 8 solution. Direct Codex/Gemini hooks remain a later enhancement if their CLIs add hook support.
+
 - When Claude emits events that reference Codex/Gemini (e.g., task.completed with `agentId: 'codex'`, handoff.accepted), auto-derive status for the target agent
 - When Claude's session ends or resets, auto-idle all manually-spawned primary agents that haven't had independent activity
 - Add a `lastManualStatusAt` field to track when status was last explicitly set vs inferred
-- Future: wire real Codex/Gemini hooks if their CLIs support it (document the integration path but don't block on it)
+- Direct Codex/Gemini CLI hook integration is deferred — document the integration path in the spec but do not block Phase 8 on it
 
 **Effort:** M
 **Files:** `server/projections/agent.ts`, `server/projections/engine.ts`
