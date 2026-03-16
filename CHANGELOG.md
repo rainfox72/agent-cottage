@@ -24,6 +24,11 @@
 - **Task Handoff Animation** — 2x2 pixel paper arc from source to target (500ms)
 - **Huddle Zone Refinement** — Dashed marching-ants outline replacing filled ellipse
 
+**Post-8c Fixes:**
+- **Couch-to-desk bug** — Huddle relocation was running every batch for shared workflowId, pulling agents off desks. Fixed: huddle only triggers on explicit `handoff.accepted` events.
+- **TDZ runtime bug** — `now` variable used before initialization in handoff filter. Fixed variable ordering.
+- **office-dispatch wrapper** — `scripts/office-dispatch.sh` auto-tracks Codex/Gemini status during CLI dispatches. Sets reading+activity before command, idle after completion. Zero LLM token cost.
+
 **Phase 8d — Deferred:**
 Daily Digest, Interactive Props, Circadian Lighting, Always-On Companion Mode, Layout Editor — all deferred.
 
@@ -33,6 +38,12 @@ Daily Digest, Interactive Props, Circadian Lighting, Always-On Companion Mode, L
 - Ghost cleanup is automatic (server-side), not manual-only
 - Codex/Gemini status uses explicit event signals, not inference (per Codex review)
 - Huddle zone toned down from filled ellipse to subtle dashed outline
+- Dispatch wrapper solves hookless-primary stale status with zero token overhead
+
+### Tests
+- 54 total tests passing (14 new projection tests, 11 persistence tests)
+- 0 unsafe payload casts in projection handlers
+- Codex-validated: 2 rounds, all blockers resolved
 
 ## [0.7.0] - 2026-03-15
 

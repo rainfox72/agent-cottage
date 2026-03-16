@@ -1,6 +1,6 @@
 # Phase 8: Workflow Truth & Companion Usefulness
 
-**Status:** Planning
+**Status:** Complete (v0.8.0)
 **Predecessor:** Phase 7 (Session Resilience & Interactive Companion, v0.7.0)
 **Contributors:** Codex (engineering roadmap), Gemini (UX design), Claude (pixel-agents research, codebase audit)
 **References:** [pixel-agent-desk](https://github.com/Mgpixelart/pixel-agent-desk), [pixel-agents](https://github.com/pablodelucca/pixel-agents)
@@ -319,6 +319,22 @@ This is the Phase 8 solution. Direct Codex/Gemini hooks remain a later enhanceme
 
 **Effort:** S
 **Files:** `client/canvas/renderer.ts`
+
+### Post-8c — Bug Fixes & Dispatch Wrapper
+
+**Couch-to-desk bug fix:**
+- Root cause: huddle relocation ran on every batch for all agents sharing a workflowId, pulling agents off their canonical desks to the shared table even when doing independent work.
+- Fix: huddle only triggers on fresh `handoff.accepted` events, not carried-over transitions.
+- Also fixed TDZ bug: `now` variable used before initialization in handoff filter.
+
+**office-dispatch wrapper** (`scripts/office-dispatch.sh`):
+- Wraps `codex exec` and `gemini -p` commands with automatic status tracking
+- Usage: `office-dispatch <agent> <activity> -- <command...>`
+- Sets agent to `reading` + activity description before command runs
+- Sets agent back to `idle` after command completes (success or failure)
+- Forwards stdin for heredoc prompts
+- Zero LLM token cost — just 2 localhost HTTP calls via `office-emit.sh`
+- Solves the hookless-primary stale-status problem at the orchestration layer
 
 ---
 
