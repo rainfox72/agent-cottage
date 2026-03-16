@@ -146,6 +146,14 @@ export class AgentProjectionHandler {
         if (agent && agent.currentTaskId === p.taskId) {
           agent.currentTaskId = undefined;
           agent.lastEventAt = timestamp;
+          // Auto-idle primary agents without direct hooks (codex/gemini)
+          // when their task completes — prevents stale working status.
+          // Claude has hooks so its status updates naturally.
+          const HOOKLESS_PRIMARIES = ['codex', 'gemini'];
+          if (agent.kind === 'primary' && HOOKLESS_PRIMARIES.includes(agent.id)) {
+            agent.status = 'idle';
+            agent.displayActivity = undefined;
+          }
         }
         return true;
       }

@@ -86,6 +86,27 @@ describe('AgentProjectionHandler', () => {
     expect(state.archived['custom-agent']).toBeDefined();
   });
 
+  it('auto-idles codex on task completion (hookless primary)', () => {
+    const handler = new AgentProjectionHandler();
+    handler.apply(makeEvent('agent.spawned', { id: 'codex', name: 'Codex', kind: 'primary' }));
+    handler.apply(makeEvent('agent.status_changed', { id: 'codex', status: 'typing' }));
+    handler.apply(makeEvent('task.assigned', { taskId: 't1', agentId: 'codex' }));
+    handler.apply(makeEvent('task.completed', { taskId: 't1', agentId: 'codex' }));
+    const state = handler.getState();
+    expect(state.active['codex'].status).toBe('idle');
+    expect(state.active['codex'].currentTaskId).toBeUndefined();
+  });
+
+  it('does NOT auto-idle claude on task completion (has hooks)', () => {
+    const handler = new AgentProjectionHandler();
+    handler.apply(makeEvent('agent.spawned', { id: 'claude', name: 'Claude', kind: 'primary' }));
+    handler.apply(makeEvent('agent.status_changed', { id: 'claude', status: 'typing' }));
+    handler.apply(makeEvent('task.assigned', { taskId: 't1', agentId: 'claude' }));
+    handler.apply(makeEvent('task.completed', { taskId: 't1', agentId: 'claude' }));
+    const state = handler.getState();
+    expect(state.active['claude'].status).toBe('typing'); // unchanged — hooks will update
+  });
+
   it('infers identity from agent id', () => {
     const handler = new AgentProjectionHandler();
     handler.apply(makeEvent('agent.spawned', { id: 'claude-sub-1234', name: 'Sub', kind: 'sub', parentId: 'claude' }));
