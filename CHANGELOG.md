@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.11.0] - 2026-03-16
+
+### Features — Phase 11: Inspector & Identity
+
+**Phase 11a — Transcript Inspector + Search:**
+- **Transcript module** (`server/transcripts/`) — source-of-truth for JSONL parsing. Parser, indexer, linker as separate files.
+- **Incremental indexer** — scans Claude transcript JSONL, 50K entry cap, 200-char previews in memory, full text on-demand
+- **Durable entry IDs** — `${sessionId}:${lineNumber}` format, stable across rescans
+- **Server-side substring search** — no client-side indexing, privacy preserved
+- **Confidence-based event→transcript linking** — `exact` (tool match ±2s), `likely` (assistant ±5s), `nearby` (any ±30s)
+- **Inspector API** — `/api/inspector/transcript`, `/search`, `/entry/:lineNumber`, `/event/:eventId/context`
+- **TranscriptDrawer** — 400px slide-out panel, warm terminal aesthetic (#1a1816), amber highlights
+- **TranscriptTurn** — identity-colored borders, collapsible tool blocks, token badges, confidence labels
+- **TranscriptSearch** — sticky search bar, result counter, mono font input
+- **EventLog inspect button** — magnifying glass icon on hover, opens drawer with auto-scroll to linked entry
+
+**Phase 11b — Compact Companion Mode:**
+- **Compact route** — `?view=compact` renders 300×160 mini-view instead of full layout
+- **Agent dots** — identity-colored 6px dots with glow shadow on dark grid
+- **Attention count** — blinking warning when items need attention
+- **Workflow ticker** — scrolling latest workflow event text
+- **TopBar "Mini" button** — opens compact view in popup window (320×180)
+- **Same store/WebSocket** — no second state model, shared connection
+
+### Design Rationale
+- Transcript module is source-of-truth; tokenScanner becomes consumer
+- fullContent NOT stored in memory (on-demand file seek preserves memory)
+- Server-side search (transcripts grow, privacy preserved, no external deps)
+- Confidence labels prevent fake precision in event linking
+- Compact mode explicitly glanceable-only (not for deep inspection)
+
+### Tests
+- 88 total tests passing (15 transcript parser/indexer + 73 existing)
+- 0 type errors
+
 ## [0.10.0] - 2026-03-16
 
 ### Features — Phase 10: Hearth & Hardware
@@ -37,6 +72,15 @@
 - Coffee machine steam rendering added (was prop-active but not drawn)
 - Arc lamp glow bumped 0.04→0.06 (Gemini: too subtle at night)
 - Fridge + counter base shadows added (Gemini: prevent "floaty" feeling)
+
+**Phase 10b — Polish & Zoning (5 user-reported issues):**
+- **Zone separation** — Desks shifted right ~60px creating clear Kitchen/Work/Rest/Reading zones. Water cooler moved to kitchen. Bin relocated from mid-office to kitchen zone.
+- **Visual idle for Claude** — New "visual idle" detection: if agent stays in same status >90s, treat as visually idle for sofa/wander even during active sessions. Prevents Claude from being permanently "working" during long hook streams.
+- **POI occupancy** — One agent per POI at a time. If all POIs occupied, agent stays on sofa. Prevents agent overlap at water cooler/bookshelf.
+- **Larger sofa** — Expanded 36→52px wide, 3 seats (was 2). Bigger rest zone.
+- **Game console** — Media shelf under TV with Switch-like console (green power LED, controller). Agents can "play games" at this POI.
+- **Extra plants** — Two new plants as zone dividers (bushy plant, snake plant).
+- **Planter divider shifted right** — Accommodates larger sofa.
 
 ### Design Rationale
 - Circadian lighting is the single highest-impact, lowest-cost atmosphere upgrade
