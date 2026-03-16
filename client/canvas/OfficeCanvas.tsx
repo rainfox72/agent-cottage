@@ -13,13 +13,16 @@ const lastMeaningfulChange = new Map<string, { status: string; at: number }>();
 const VISUAL_IDLE_THRESHOLD = 90_000; // 90s without a different status = visually idle
 
 function isVisuallyIdle(agentId: string, currentStatus: string, now: number): boolean {
-  if (currentStatus === 'idle') return true;
+  if (currentStatus === 'idle') {
+    // Reset the tracker so returning to work gets a fresh 90s window
+    lastMeaningfulChange.delete(agentId);
+    return true;
+  }
   const last = lastMeaningfulChange.get(agentId);
   if (!last) {
     lastMeaningfulChange.set(agentId, { status: currentStatus, at: now });
     return false;
   }
-  // "Different" means a real category change (typing↔reading counts, reading→reading doesn't)
   if (last.status !== currentStatus) {
     lastMeaningfulChange.set(agentId, { status: currentStatus, at: now });
     return false;

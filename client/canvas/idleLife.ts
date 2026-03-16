@@ -142,16 +142,39 @@ export function tickIdleLife(
       startWalk(agentId, startPos.x, startPos.y, sofaDest, PRIORITY.WANDER);
       state.stage = 'walking_to_sofa';
     } else {
-      let poiIndex: number;
-      do {
-        poiIndex = Math.floor(Math.random() * pois.length);
-      } while (poiIndex === state.lastPOIIndex && pois.length > 1);
+      // POI-to-POI hop — must check occupancy (Codex blocker fix)
+      let poiIndex = -1;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        let candidate: number;
+        do {
+          candidate = Math.floor(Math.random() * pois.length);
+        } while (candidate === state.lastPOIIndex && pois.length > 1);
+
+        if (occupyPOI(pois[candidate].id, agentId)) {
+          poiIndex = candidate;
+          break;
+        }
+      }
+
+      if (poiIndex === -1) {
+        // All POIs occupied — return to sofa
+        const sofaDest = getSofaDestination(seat.x, seat.y);
+        const currentPOI = state.lastPOIIndex >= 0 ? pois[state.lastPOIIndex] : null;
+        const startPos = currentPOI?.renderAnchor ?? { x: seat.x, y: seat.y };
+        startWalk(agentId, startPos.x, startPos.y, sofaDest, PRIORITY.WANDER);
+        state.stage = 'walking_to_sofa';
+        return;
+      }
 
       const currentPOI = state.lastPOIIndex >= 0 ? pois[state.lastPOIIndex] : null;
       const startPos = currentPOI?.renderAnchor ?? { x: seat.x, y: seat.y };
-      startWalk(agentId, startPos.x, startPos.y, pois[poiIndex], PRIORITY.WANDER);
-      state.stage = 'walking_to_poi';
-      state.lastPOIIndex = poiIndex;
+      const started = startWalk(agentId, startPos.x, startPos.y, pois[poiIndex], PRIORITY.WANDER);
+      if (started) {
+        state.stage = 'walking_to_poi';
+        state.lastPOIIndex = poiIndex;
+      } else {
+        releasePOI(agentId);
+      }
     }
     return;
   }
