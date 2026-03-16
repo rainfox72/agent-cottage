@@ -5,6 +5,8 @@ import { EventValidator } from '../events/validator.js';
 import { ProjectionEngine } from '../projections/engine.js';
 import type { SimulationEngine } from '../simulation/engine.js';
 import { scanTranscriptTokens } from '../projections/tokenScanner.js';
+import type { TranscriptIndexer } from '../transcripts/indexer.js';
+import { linkEventToTranscript } from '../transcripts/linker.js';
 
 export interface ApiDeps {
   store: EventStore;
@@ -12,6 +14,7 @@ export interface ApiDeps {
   projections: ProjectionEngine;
   rawIngress: Array<{ receivedAt: number; source: string; payload: unknown }>;
   simulation: SimulationEngine;
+  indexer: TranscriptIndexer;
 }
 
 export function createApiRouter(deps: ApiDeps): Router {
@@ -49,6 +52,40 @@ export function createApiRouter(deps: ApiDeps): Router {
     } else {
       res.json(projectionTokens);
     }
+  });
+
+  // ── Phase 11: Transcript Inspector API ──
+
+  router.get('/api/inspector/transcript', (req, res) => {
+    const cursor = req.query.cursor as string | undefined;
+    const limit = parseInt(req.query.limit as string) || 20;
+    const result = deps.indexer.browse({ limit, cursor });
+    res.json(result);
+  });
+
+  router.get('/api/inspector/search', (req, res) => {
+    const q = req.query.q as string | undefined;
+    const type = req.query.type as string | undefined;
+    const cursor = req.query.cursor as string | undefined;
+    const limit = parseInt(req.query.limit as string) || 20;
+    if (!q) { res.json({ entries: [], total: 0 }); return; }
+    const result = deps.indexer.search({ q, type: type as 'user' | 'assistant' | 'tool_use', limit, cursor });
+    res.json(result);
+  });
+
+  router.get('/api/inspector/entry/:lineNumber', (req, res) => {
+    const lineNumber = parseInt(req.params.lineNumber);
+    const full = deps.indexer.getFullContent(lineNumber);
+    if (full === null) { res.status(404).json({ error: 'Entry not found' }); return; }
+    res.json({ lineNumber, fullContent: full });
+  });
+
+  router.get('/api/inspector/event/:eventId/context', (req, res) => {
+    const eventId = req.params.eventId;
+    const event = deps.store.getRecent(500).find(e => e.eventId === eventId);
+    if (!event) { res.status(404).json({ error: 'Event not found' }); return; }
+    const result = linkEventToTranscript(event, deps.indexer);
+    res.json(result);
   });
 
   router.get('/api/errors', (_req, res) => {

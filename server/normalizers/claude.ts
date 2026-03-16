@@ -3,6 +3,12 @@ import type { CanonicalEvent } from '../../shared/types.js';
 import type { Normalizer } from './types.js';
 import { setTranscriptPath } from '../projections/tokenScanner.js';
 
+// Transcript path listeners — set by server/index.ts to notify indexer
+const transcriptPathListeners: Array<(path: string) => void> = [];
+export function onTranscriptPath(listener: (path: string) => void): void {
+  transcriptPathListeners.push(listener);
+}
+
 const TOOL_STATUS_MAP: Record<string, string> = {
   Read: 'reading',
   Write: 'typing',
@@ -23,6 +29,9 @@ export class ClaudeNormalizer implements Normalizer {
     const transcriptPath = payload.transcript_path as string | undefined;
     if (transcriptPath) {
       setTranscriptPath(transcriptPath);
+      for (const listener of transcriptPathListeners) {
+        listener(transcriptPath);
+      }
     }
 
     // Detect hook event type from payload shape

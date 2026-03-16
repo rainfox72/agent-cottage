@@ -47,6 +47,9 @@ interface OfficeStore {
   snapshotVersion: number;
   connected: boolean;
   session: SessionState;
+  // Phase 11: Inspector state
+  inspectorOpen: boolean;
+  inspectorEventId: string | null;
 
   applyEvent: (msg: WsBroadcastMessage) => void;
   setFullState: (snapshot: FullStateSnapshot) => void;
@@ -57,6 +60,8 @@ interface OfficeStore {
   setConnected: (connected: boolean) => void;
   cleanupTransitions: () => void;
   snapshotRenderPos: (positions: Record<string, { x: number; y: number }>) => void;
+  openInspector: (eventId?: string) => void;
+  closeInspector: () => void;
 }
 
 const TRANSITION_DURATION = 500; // ms
@@ -99,6 +104,8 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
   handoffTransitions: [],
   snapshotVersion: 0,
   connected: false,
+  inspectorOpen: false,
+  inspectorEventId: null,
   session: {
     sessionId: null,
     mode: 'idle',
@@ -331,6 +338,8 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
 
   selectAgent: (id) => set({ selectedAgentId: id }),
   selectTask: (id) => set({ selectedTaskId: id }),
+  openInspector: (eventId) => set({ inspectorOpen: true, inspectorEventId: eventId ?? null }),
+  closeInspector: () => set({ inspectorOpen: false, inspectorEventId: null }),
   setHoveredAgent: (id) => set({ hoveredAgentId: id }),
   setEventTypeFilter: (filter) => set({ eventTypeFilter: filter }),
   setConnected: (connected) => set({ connected }),

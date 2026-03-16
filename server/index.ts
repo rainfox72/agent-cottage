@@ -10,6 +10,8 @@ import { NormalizerRegistry } from './normalizers/index.js';
 import { SimulationEngine } from './simulation/engine.js';
 import { createIngestRouter } from './routes/ingest.js';
 import { createApiRouter } from './routes/api.js';
+import { TranscriptIndexer } from './transcripts/indexer.js';
+import { onTranscriptPath } from './normalizers/claude.js';
 
 const app = express();
 app.use(express.json());
@@ -23,6 +25,9 @@ const validator = new EventValidator();
 const projections = new ProjectionEngine();
 const normalizers = new NormalizerRegistry();
 const rawIngress: Array<{ receivedAt: number; source: string; payload: unknown }> = [];
+const transcriptIndexer = new TranscriptIndexer();
+// Wire transcript path from Claude normalizer to indexer
+onTranscriptPath((path) => transcriptIndexer.setPath(path));
 
 const server = createServer(app);
 
@@ -34,7 +39,7 @@ const simulation = new SimulationEngine(store, validator, projections, broadcast
 
 // Routes
 app.use(createIngestRouter({ store, validator, projections, broadcaster, normalizers, rawIngress }));
-app.use(createApiRouter({ store, validator, projections, rawIngress, simulation }));
+app.use(createApiRouter({ store, validator, projections, rawIngress, simulation, indexer: transcriptIndexer }));
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });

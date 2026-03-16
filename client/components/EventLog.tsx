@@ -142,6 +142,16 @@ export function EventLog() {
                     <span className="event-type">{event.type}</span>
                     <div className="event-detail">{getEventSummary(event)}</div>
                   </div>
+                  <button
+                    className="event-inspect-btn"
+                    title="View in transcript"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      useOfficeStore.getState().openInspector(event.eventId);
+                    }}
+                  >
+                    🔍
+                  </button>
                 </div>
               );
             })}
