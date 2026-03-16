@@ -180,6 +180,11 @@ export function reconcileIdlePrimary(agentId: string, status: AgentStatus, lastE
     if (heldSofa) {
       heldSofa.occupantId = null;
     }
+    // Also release any huddle seat — working agent returns to canonical desk
+    const heldHuddle = seats.find(s => s.occupantId === agentId && (s.type === 'table' || s.type === 'round'));
+    if (heldHuddle) {
+      heldHuddle.occupantId = null;
+    }
   }
 }
 

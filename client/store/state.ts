@@ -126,8 +126,10 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
         let timeline = [...store.timeline];
         let snapshotVersion = store.snapshotVersion;
         const newTransitions = { ...store.transitionAgents };
-        const newHandoffs: HandoffTransition[] = [...store.handoffTransitions.filter(h => now - h.startTime < 600)];
         const now = Date.now();
+        // Keep recent handoffs for arc animation, but only NEW handoffs trigger huddle relocation
+        const existingHandoffs: HandoffTransition[] = store.handoffTransitions.filter(h => now - h.startTime < 600);
+        const freshHandoffs: HandoffTransition[] = [];
 
         for (const m of batch) {
           if (m.snapshotVersion <= snapshotVersion) continue;
@@ -171,7 +173,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           // Detect handoff events for animation
           if (m.event.type === 'handoff.accepted') {
             const payload = m.event.payload as { fromAgentId: string; toAgentId: string };
-            newHandoffs.push({
+            freshHandoffs.push({
               fromAgentId: payload.fromAgentId,
               toAgentId: payload.toAgentId,
               startTime: now,
@@ -209,19 +211,12 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           if (m.session) session = m.session;
         }
 
-        // Huddle relocation: group agents by workflowId
-        const workflowAgents = new Map<string, string[]>();
-        for (const agent of Object.values(agents.active)) {
-          if (agent.workflowId && agent.status !== 'idle' && agent.status !== 'blocked') {
-            if (!workflowAgents.has(agent.workflowId)) workflowAgents.set(agent.workflowId, []);
-            workflowAgents.get(agent.workflowId)!.push(agent.id);
-          }
-        }
-        for (const [, ids] of workflowAgents) {
-          if (ids.length >= 2) {
-            reconcileHuddle(ids);
-          } else {
-            releaseHuddle(ids);
+        // Huddle relocation: only on FRESH handoff events (not carried-over from previous batches)
+        for (const handoff of freshHandoffs) {
+          const fromAgent = agents.active[handoff.fromAgentId];
+          const toAgent = agents.active[handoff.toAgentId];
+          if (fromAgent && toAgent && fromAgent.workflowId && fromAgent.workflowId === toAgent.workflowId) {
+            reconcileHuddle([handoff.fromAgentId, handoff.toAgentId]);
           }
         }
 
@@ -229,7 +224,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           snapshotVersion,
           timeline: timeline.slice(-200),
           transitionAgents: newTransitions,
-          handoffTransitions: newHandoffs,
+          handoffTransitions: [...existingHandoffs, ...freshHandoffs],
           agents,
           tasks,
           workflows,
