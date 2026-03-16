@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid';
 import type { CanonicalEvent } from '../../shared/types.js';
 import type { Normalizer } from './types.js';
+import { setTranscriptPath } from '../projections/tokenScanner.js';
 
 const TOOL_STATUS_MAP: Record<string, string> = {
   Read: 'reading',
@@ -17,6 +18,12 @@ export class ClaudeNormalizer implements Normalizer {
     const events: CanonicalEvent[] = [];
     const now = Date.now();
     const sessionId = (payload.session_id as string) || undefined;
+
+    // Track transcript path for token scanning
+    const transcriptPath = payload.transcript_path as string | undefined;
+    if (transcriptPath) {
+      setTranscriptPath(transcriptPath);
+    }
 
     // Detect hook event type from payload shape
     // Claude Code sends hook_event_name; our test fixtures use event/type

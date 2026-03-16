@@ -4,6 +4,7 @@ import { EventStore } from '../events/store.js';
 import { EventValidator } from '../events/validator.js';
 import { ProjectionEngine } from '../projections/engine.js';
 import type { SimulationEngine } from '../simulation/engine.js';
+import { scanTranscriptTokens } from '../projections/tokenScanner.js';
 
 export interface ApiDeps {
   store: EventStore;
@@ -38,7 +39,16 @@ export function createApiRouter(deps: ApiDeps): Router {
   });
 
   router.get('/api/tokens', (_req, res) => {
-    res.json(deps.projections.getTokenState());
+    // Merge projection-based tokens with transcript-scanned tokens
+    const projectionTokens = deps.projections.getTokenState();
+    const transcriptTokens = scanTranscriptTokens();
+
+    // Use transcript tokens if they have data (more reliable), fall back to projection
+    if (transcriptTokens.sessionTotal.total > 0) {
+      res.json(transcriptTokens);
+    } else {
+      res.json(projectionTokens);
+    }
   });
 
   router.get('/api/errors', (_req, res) => {

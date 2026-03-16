@@ -18,7 +18,7 @@ function useTokenState(): TokenState | null {
   const mode = useOfficeStore(s => s.session.mode);
 
   useEffect(() => {
-    if (mode !== 'live') { setTokens(null); return; }
+    // Poll tokens in any mode — cost is useful even when idle
     const poll = () => {
       fetch('/api/tokens')
         .then(r => r.json())
@@ -112,7 +112,7 @@ export function TopBar() {
               <span className="stat-text stat-dim">{sessionDuration}</span>
             </>
           )}
-          {sessionCost && sessionCost !== '—' && mode === 'live' && (
+          {sessionCost && sessionCost !== '—' && (
             <>
               <span className="stat-separator" />
               <span className="stat-text stat-dim" title="Estimated session cost">{sessionCost}</span>
