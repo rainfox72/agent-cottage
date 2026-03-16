@@ -98,9 +98,9 @@ export function makeWorkstation(id: string, deskX: number, deskY: number): Works
 }
 
 export const WORKSTATIONS: Record<string, WorkstationConfig> = {
-  claude: makeWorkstation('claude', 60, 82),     // left zone
-  gemini: makeWorkstation('gemini', 170, 86),    // center, 4px stagger
-  codex:  makeWorkstation('codex',  285, 82),    // right zone
+  claude: makeWorkstation('claude', 120, 82),    // Phase 10b: shifted right for kitchen zone clearance (was x:60)
+  gemini: makeWorkstation('gemini', 230, 86),    // center, 4px stagger (was x:170)
+  codex:  makeWorkstation('codex',  340, 82),    // right zone (was x:285)
 };
 
 // ── Auxiliary Desk Config ──
@@ -116,17 +116,17 @@ export interface AuxDeskConfig {
 }
 
 export const AUX_DESKS: AuxDeskConfig[] = [
-  // Pair 1 (left cluster)
-  { id: 'aux-1', x: 65,  y: 135, w: 38, h: 16, facing: 'north', monitorOffsetX: 14, monitorOffsetY: -8 },
-  { id: 'aux-2', x: 65,  y: 159, w: 38, h: 16, facing: 'south', monitorOffsetX: 14, monitorOffsetY: -8 },
-  // Pair 2 (right cluster)
-  { id: 'aux-3', x: 230, y: 135, w: 38, h: 16, facing: 'north', monitorOffsetX: 14, monitorOffsetY: -8 },
-  { id: 'aux-4', x: 230, y: 159, w: 38, h: 16, facing: 'south', monitorOffsetX: 14, monitorOffsetY: -8 },
+  // Pair 1 (left cluster — shifted right for kitchen zone, was x:65)
+  { id: 'aux-1', x: 125, y: 135, w: 38, h: 16, facing: 'north', monitorOffsetX: 14, monitorOffsetY: -8 },
+  { id: 'aux-2', x: 125, y: 159, w: 38, h: 16, facing: 'south', monitorOffsetX: 14, monitorOffsetY: -8 },
+  // Pair 2 (right cluster — shifted right proportionally, was x:230)
+  { id: 'aux-3', x: 290, y: 135, w: 38, h: 16, facing: 'north', monitorOffsetX: 14, monitorOffsetY: -8 },
+  { id: 'aux-4', x: 290, y: 159, w: 38, h: 16, facing: 'south', monitorOffsetX: 14, monitorOffsetY: -8 },
 ];
 
 // ── Shared Table ──
 export const SHARED_TABLE = {
-  x: 140, y: 200, w: 70, h: 24,
+  x: 200, y: 200, w: 70, h: 24,     // Phase 10b: shifted right with desks (was x:140)
 } as const;
 
 // ── Round Table ──
@@ -136,8 +136,8 @@ export const ROUND_TABLE = {
 
 // ── Sofa ──
 export const SOFA = {
-  x: 32, y: 210, w: 36, h: 14,
-  coffeeTableX: 38, coffeeTableY: 232, coffeeTableW: 24, coffeeTableH: 10,
+  x: 28, y: 208, w: 52, h: 16,       // Phase 10b: enlarged sofa (was 36×14)
+  coffeeTableX: 36, coffeeTableY: 232, coffeeTableW: 28, coffeeTableH: 10,
 } as const;
 
 // ── Perpendicular Bookshelf ──
@@ -158,7 +158,7 @@ export interface RugConfig {
 }
 
 export const SOFA_RUG: RugConfig = {
-  x: 22, y: 205, w: 60, h: 42,
+  x: 18, y: 200, w: 72, h: 50,     // Phase 10b: enlarged for bigger sofa + TV zone
   color: '#8e4432', opacity: 0.15,
   shape: 'rect',
 };
@@ -172,7 +172,7 @@ export const COLLAB_RUG: RugConfig = {
 
 // Central runner rug — connects desk zone to collab area (Gemini R4)
 export const RUNNER_RUG: RugConfig = {
-  x: 100, y: 110, w: 280, h: 20,
+  x: 110, y: 110, w: 280, h: 20,   // Phase 10b: shifted right with desks
   color: '#3a322a', opacity: 0.10,
   shape: 'rect',
 };
@@ -201,12 +201,12 @@ export const PROP_POSITIONS = {
   serverRack:  { x: 440, y: 14,  w: 18, h: 32 },   // slightly narrower, tucked right
   whiteboard:  { x: 80,  y: 14,  w: 48, h: 20 },    // corkboard in 5b
   plant:       { x: 30,  y: 220, w: 12, h: 16 },    // break area
-  waterCooler: { x: 30,  y: 190, w: 12, h: 20 },    // break area
+  waterCooler: { x: 74,  y: 48, w: 12, h: 20 },     // Phase 10b: moved to kitchen zone (was x:30, y:190)
   // PNG props
   bookshelf:   { x: 200, y: 14,  w: 32, h: 16 },    // back wall
   painting:    { x: 290, y: 16,  w: 20, h: 14 },    // back wall
   clock:       { x: 120, y: 12,  w: 8,  h: 16 },    // back wall (relocated Phase 10: was x:170, now between kitchen + window)
-  bin:         { x: 140, y: 118, w: 16, h: 16 },     // near desks
+  bin:         { x: 80, y: 58, w: 12, h: 14 },      // Phase 10b: moved to kitchen zone (was x:140, y:118)
   largePlant:  { x: 14,  y: 195, w: 14, h: 24 },    // near sofa
   coffeeTable: { x: 38,  y: 232, w: 24, h: 10 },    // in front of sofa
   hangingPlant:{ x: 14,  y: 70,  w: 10, h: 20 },    // left wall

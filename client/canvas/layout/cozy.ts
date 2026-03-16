@@ -19,8 +19,13 @@ export const COZY_POSITIONS = {
   sideTable:     { x: 406, y: 205, w: 12, h: 10 },
   arcLamp:       { x: 375, y: 185 },
 
-  // TV (near sofa)
-  tv:            { x: 22, y: 175, w: 24, h: 14 },
+  // TV + game console (near sofa — rest zone)
+  tv:            { x: 20, y: 168, w: 28, h: 16 },   // Phase 10b: slightly larger
+  gameConsole:   { x: 22, y: 188, w: 24, h: 6 },    // Phase 10b: media shelf under TV
+
+  // Extra plants (Phase 10b)
+  plantB:        { x: 92, y: 192, w: 12, h: 20 },   // between rest + work zones
+  plantC:        { x: 430, y: 200, w: 10, h: 18 },   // right side reading nook area
 
   // Environmental clutter
   photoFrames:   [
@@ -29,7 +34,7 @@ export const COZY_POSITIONS = {
     { x: 320, y: 16, w: 7, h: 6 },
   ],
   shoes:         { x: 48, y: 244, w: 8, h: 3 },
-  openBook:      { x: 158, y: 203, w: 6, h: 4 },
+  openBook:      { x: 218, y: 203, w: 6, h: 4 },   // shifted right with shared table
   scatteredPapers: [
     { x: 142, y: 120, w: 4, h: 3 },
     { x: 148, y: 122, w: 3, h: 4 },
@@ -308,6 +313,66 @@ export function drawTV(ctx: CanvasRenderingContext2D, frame: number) {
   // Stand
   ctx.fillStyle = PALETTE.surfaceDark;
   ctx.fillRect(x + w / 2 - 3, y + h, 6, 2);
+}
+
+// ── Game Console (media shelf under TV) ──
+export function drawGameConsole(ctx: CanvasRenderingContext2D) {
+  const { x, y, w, h } = COZY_POSITIONS.gameConsole;
+  // Shelf
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = PALETTE.surface;
+  ctx.fillRect(x, y, w, 1);
+  // Console body (Switch-like)
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(x + 3, y + 1, 12, 4);
+  // Power LED
+  ctx.fillStyle = '#4ade80';
+  ctx.fillRect(x + 14, y + 2, 1, 1);
+  // Controller (right side)
+  ctx.fillStyle = '#2a2a3e';
+  ctx.fillRect(x + 17, y + 2, 4, 3);
+  ctx.fillStyle = '#4060a0';
+  ctx.fillRect(x + 18, y + 3, 2, 1);
+}
+
+// ── Extra Plants ──
+export function drawPlantB(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantB;
+  // Pot
+  ctx.fillStyle = '#6a5040';
+  ctx.fillRect(x + 2, y + 14, 8, 6);
+  ctx.fillStyle = '#5a4030';
+  ctx.fillRect(x + 3, y + 15, 6, 4);
+  // Leaves (bushy)
+  ctx.fillStyle = '#3a6838';
+  ctx.fillRect(x + 1, y + 6, 10, 8);
+  ctx.fillStyle = '#4a7848';
+  ctx.fillRect(x + 3, y + 2, 6, 6);
+  ctx.fillStyle = '#2a5828';
+  ctx.fillRect(x, y + 8, 3, 4);
+  ctx.fillRect(x + 9, y + 8, 3, 4);
+  // Stem
+  ctx.fillStyle = '#5a8a48';
+  ctx.fillRect(x + 5, y + 10, 2, 4);
+}
+
+export function drawPlantC(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantC;
+  // Tall snake plant style
+  // Pot
+  ctx.fillStyle = '#5c6b50';
+  ctx.fillRect(x + 1, y + 12, 8, 6);
+  // Leaves (tall, thin)
+  ctx.fillStyle = '#3a6838';
+  ctx.fillRect(x + 3, y, 2, 12);
+  ctx.fillRect(x + 6, y + 2, 2, 10);
+  ctx.fillStyle = '#4a8048';
+  ctx.fillRect(x + 1, y + 4, 2, 8);
+  // Yellow edges (snake plant pattern)
+  ctx.fillStyle = '#8a9a48';
+  ctx.fillRect(x + 3, y + 1, 1, 3);
+  ctx.fillRect(x + 7, y + 3, 1, 3);
 }
 
 // ── Environmental Clutter ──

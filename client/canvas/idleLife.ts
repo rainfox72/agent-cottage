@@ -2,7 +2,7 @@
 // Two-stage: Stage 1 (desk→sofa, 60s) is handled by seats.ts
 // Stage 2 (sofa→wander) is managed here
 
-import { isWalking, startWalk, getPOIs, getSofaDestination, PRIORITY } from './movement';
+import { isWalking, startWalk, getPOIs, getSofaDestination, PRIORITY, occupyPOI, releasePOI } from './movement';
 import type { EnrichedPOI } from './movement';
 import { getSeatForAgent } from './seats';
 import type { AgentStatus } from '@shared/types';
@@ -49,6 +49,7 @@ export function tickIdleLife(
   if (status !== 'idle') {
     wanderStates.delete(agentId);
     poiPositionOverrides.delete(agentId);
+    releasePOI(agentId);
     return;
   }
 
@@ -77,15 +78,32 @@ export function tickIdleLife(
     const pois = getPOIs();
     if (pois.length === 0) return;
 
-    let poiIndex: number;
-    do {
-      poiIndex = Math.floor(Math.random() * pois.length);
-    } while (poiIndex === state.lastPOIIndex && pois.length > 1);
+    // Try to find an unoccupied POI (max 5 attempts)
+    let poiIndex = -1;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      let candidate: number;
+      do {
+        candidate = Math.floor(Math.random() * pois.length);
+      } while (candidate === state.lastPOIIndex && pois.length > 1);
+
+      if (occupyPOI(pois[candidate].id, agentId)) {
+        poiIndex = candidate;
+        break;
+      }
+    }
+
+    if (poiIndex === -1) {
+      // All POIs occupied — stay on sofa, try again later
+      state.dwellUntil = now + randomRange(SOFA_DWELL_MIN / 2, SOFA_DWELL_MAX / 2);
+      return;
+    }
 
     const started = startWalk(agentId, seat.x, seat.y, pois[poiIndex], PRIORITY.WANDER);
     if (started) {
       state.stage = 'walking_to_poi';
       state.lastPOIIndex = poiIndex;
+    } else {
+      releasePOI(agentId);
     }
     return;
   }
@@ -111,8 +129,9 @@ export function tickIdleLife(
   }
 
   if (state.stage === 'at_poi' && now >= state.dwellUntil) {
-    // Clear POI position override — agent is leaving the POI
+    // Clear POI position override and release occupancy
     poiPositionOverrides.delete(agentId);
+    releasePOI(agentId);
     const returnToSofa = Math.random() < 0.3;
     const pois = getPOIs();
 

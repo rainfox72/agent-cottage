@@ -22,23 +22,19 @@ export interface Seat {
 
 function createSeats(): Seat[] {
   return [
-    // Aux desk seats (4) — paired face-to-face, agents face toward their desk's monitor
-    // Pair 1 left: agent below desk A (y=135), faces north toward monitor
-    { id: 'aux-1', type: 'aux', x: 65 + 14,  y: 153, facing: 'north', occupantId: null },
-    // Pair 1 left: agent above desk B (y=159), faces south toward monitor
-    { id: 'aux-2', type: 'aux', x: 65 + 14,  y: 147, facing: 'south', occupantId: null },
-    // Pair 2 right: agent below desk C (y=135), faces north
-    { id: 'aux-3', type: 'aux', x: 230 + 14, y: 153, facing: 'north', occupantId: null },
-    // Pair 2 right: agent above desk D (y=159), faces south
-    { id: 'aux-4', type: 'aux', x: 230 + 14, y: 147, facing: 'south', occupantId: null },
+    // Aux desk seats (4) — paired face-to-face (Phase 10b: shifted right for zoning)
+    { id: 'aux-1', type: 'aux', x: 125 + 14,  y: 153, facing: 'north', occupantId: null },
+    { id: 'aux-2', type: 'aux', x: 125 + 14,  y: 147, facing: 'south', occupantId: null },
+    { id: 'aux-3', type: 'aux', x: 290 + 14, y: 153, facing: 'north', occupantId: null },
+    { id: 'aux-4', type: 'aux', x: 290 + 14, y: 147, facing: 'south', occupantId: null },
 
-    // Shared table seats (6) — 3 top, 3 bottom
-    { id: 'table-1', type: 'table', x: 150, y: 190, facing: 'south', occupantId: null },
-    { id: 'table-2', type: 'table', x: 172, y: 190, facing: 'south', occupantId: null },
-    { id: 'table-3', type: 'table', x: 194, y: 190, facing: 'south', occupantId: null },
-    { id: 'table-4', type: 'table', x: 150, y: 228, facing: 'north', occupantId: null },
-    { id: 'table-5', type: 'table', x: 172, y: 228, facing: 'north', occupantId: null },
-    { id: 'table-6', type: 'table', x: 194, y: 228, facing: 'north', occupantId: null },
+    // Shared table seats (6) — shifted right (Phase 10b, was x:150/172/194)
+    { id: 'table-1', type: 'table', x: 210, y: 190, facing: 'south', occupantId: null },
+    { id: 'table-2', type: 'table', x: 232, y: 190, facing: 'south', occupantId: null },
+    { id: 'table-3', type: 'table', x: 254, y: 190, facing: 'south', occupantId: null },
+    { id: 'table-4', type: 'table', x: 210, y: 228, facing: 'north', occupantId: null },
+    { id: 'table-5', type: 'table', x: 232, y: 228, facing: 'north', occupantId: null },
+    { id: 'table-6', type: 'table', x: 254, y: 228, facing: 'north', occupantId: null },
 
     // Round table seats (4) — diagonal positions (per Gemini R2)
     { id: 'round-nw', type: 'round', x: 380, y: 148, facing: 'south', occupantId: null },
@@ -46,9 +42,10 @@ function createSeats(): Seat[] {
     { id: 'round-sw', type: 'round', x: 380, y: 176, facing: 'north', occupantId: null },
     { id: 'round-se', type: 'round', x: 420, y: 176, facing: 'north', occupantId: null },
 
-    // Sofa seats (2) — agent sits within sofa cushion area (sofa y=210, h=14)
-    { id: 'sofa-1', type: 'sofa', x: 42, y: 213, facing: 'south', occupantId: null },
-    { id: 'sofa-2', type: 'sofa', x: 56, y: 213, facing: 'south', occupantId: null },
+    // Sofa seats (3) — enlarged sofa (Phase 10b)
+    { id: 'sofa-1', type: 'sofa', x: 38, y: 213, facing: 'south', occupantId: null },
+    { id: 'sofa-2', type: 'sofa', x: 52, y: 213, facing: 'south', occupantId: null },
+    { id: 'sofa-3', type: 'sofa', x: 66, y: 213, facing: 'south', occupantId: null },
   ];
 }
 

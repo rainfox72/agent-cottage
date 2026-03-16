@@ -44,8 +44,10 @@ const COLLISION_RECTS: CollisionRect[] = [
   // Bin
   { x: PROP_POSITIONS.bin.x, y: PROP_POSITIONS.bin.y,
     w: PROP_POSITIONS.bin.w, h: PROP_POSITIONS.bin.h },
-  // Planter divider (drawn at hardcoded position in renderer)
-  { x: 80, y: 216, w: 16, h: 6 },
+  // Planter divider (Phase 10b: shifted right)
+  { x: 96, y: 216, w: 16, h: 6 },
+  // Phase 10b: game console
+  { x: 22, y: 188, w: 24, h: 6 },
   // Phase 10: Reading nook
   { x: 380, y: 195, w: 22, h: 24 },   // wingback chair
   { x: 406, y: 205, w: 12, h: 10 },   // side table

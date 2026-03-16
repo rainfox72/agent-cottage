@@ -25,6 +25,7 @@ import {
   drawCoffeeMachine, drawFridge, drawCounter, drawSnackShelf,
   drawWindowFrame, drawWindowSky, drawWindowCurtains, drawWindowHerbs,
   drawWingbackChair, drawSideTable, drawArcLamp, drawArcLampGlow, drawTV,
+  drawGameConsole, drawPlantB, drawPlantC,
   drawPhotoFrames, drawShoes, drawOpenBook, drawScatteredPapers,
   COZY_POSITIONS,
 } from './layout/cozy';
@@ -183,7 +184,7 @@ export class OfficeRenderer {
     drawFloorLamp(c, COLLAB_FLOOR_LAMP);
 
     // Phase 5b: Planter divider (sofa nook boundary)
-    drawPlanterDivider(c, 80, 210);
+    drawPlanterDivider(c, 96, 210);  // Phase 10b: shifted right for enlarged sofa
 
     // Perpendicular bookshelf divider
     drawPerpendicularShelf(c);
@@ -220,6 +221,11 @@ export class OfficeRenderer {
     drawWingbackChair(c);
     drawSideTable(c);
     drawArcLamp(c);
+
+    // Phase 10b: Game console + extra plants
+    drawGameConsole(c);
+    drawPlantB(c);
+    drawPlantC(c);
 
     // Environmental clutter
     drawPhotoFrames(c);

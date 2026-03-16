@@ -168,6 +168,29 @@ export interface EnrichedPOI extends MovementDestination {
 
 let pois: EnrichedPOI[] = [];
 
+// ── POI occupancy tracking ──
+const poiOccupants = new Map<string, string>();  // poiId → agentId
+
+export function occupyPOI(poiId: string, agentId: string): boolean {
+  const current = poiOccupants.get(poiId);
+  if (current && current !== agentId) return false;  // already occupied
+  poiOccupants.set(poiId, agentId);
+  return true;
+}
+
+export function releasePOI(agentId: string): void {
+  for (const [poiId, occupant] of poiOccupants) {
+    if (occupant === agentId) {
+      poiOccupants.delete(poiId);
+      return;
+    }
+  }
+}
+
+export function resetPOIOccupancy(): void {
+  poiOccupants.clear();
+}
+
 export function getPOIs(): EnrichedPOI[] {
   if (pois.length > 0) return pois;
   const grid = getGrid();
@@ -176,7 +199,7 @@ export function getPOIs(): EnrichedPOI[] {
     id: string; x: number; y: number; facing: Facing;
     dwellMin: number; dwellMax: number; onDwellStart?: string;
   }> = [
-    { id: 'water-cooler', x: PROP_POSITIONS.waterCooler.x + 6, y: PROP_POSITIONS.waterCooler.y + 20,
+    { id: 'water-cooler', x: PROP_POSITIONS.waterCooler.x + 6, y: PROP_POSITIONS.waterCooler.y + 24,
       facing: 'north', dwellMin: 10_000, dwellMax: 25_000 },
     { id: 'bookshelf', x: PROP_POSITIONS.bookshelf.x + 16, y: PROP_POSITIONS.bookshelf.y + 20,
       facing: 'north', dwellMin: 15_000, dwellMax: 30_000 },

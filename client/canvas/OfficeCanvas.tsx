@@ -8,6 +8,25 @@ import { preloadAssets } from './assets';
 import { initMovement, tickMovement } from './movement';
 import { tickIdleLife } from './idleLife';
 
+// Visual idle tracking — detect when an agent's status hasn't meaningfully changed
+const lastMeaningfulChange = new Map<string, { status: string; at: number }>();
+const VISUAL_IDLE_THRESHOLD = 90_000; // 90s without a different status = visually idle
+
+function isVisuallyIdle(agentId: string, currentStatus: string, now: number): boolean {
+  if (currentStatus === 'idle') return true;
+  const last = lastMeaningfulChange.get(agentId);
+  if (!last) {
+    lastMeaningfulChange.set(agentId, { status: currentStatus, at: now });
+    return false;
+  }
+  // "Different" means a real category change (typing↔reading counts, reading→reading doesn't)
+  if (last.status !== currentStatus) {
+    lastMeaningfulChange.set(agentId, { status: currentStatus, at: now });
+    return false;
+  }
+  return (now - last.at) >= VISUAL_IDLE_THRESHOLD;
+}
+
 interface SceneTransform {
   scale: number;
   offsetX: number;
@@ -159,13 +178,19 @@ export function OfficeCanvas() {
       const now = Date.now();
       for (const agent of Object.values(store.agents.active)) {
         if (agent.kind === 'primary') {
-          if (agent.status === 'idle') {
-            reconcileIdlePrimary(agent.id, agent.status, agent.lastEventAt);
-            // Stage 2: autonomous idle wandering (only for primaries on sofa)
-            tickIdleLife(agent.id, agent.status, now);
+          const vIdle = isVisuallyIdle(agent.id, agent.status, now);
+
+          if (vIdle) {
+            // Treat as idle for sofa/wander even if status is 'reading'/'typing'
+            reconcileIdlePrimary(agent.id, 'idle', agent.lastEventAt);
+            tickIdleLife(agent.id, 'idle', now);
           } else {
-            // Ensure wander state is cleared when no longer idle
-            tickIdleLife(agent.id, agent.status, now);
+            if (agent.status === 'idle') {
+              reconcileIdlePrimary(agent.id, agent.status, agent.lastEventAt);
+              tickIdleLife(agent.id, agent.status, now);
+            } else {
+              tickIdleLife(agent.id, agent.status, now);
+            }
           }
         }
       }

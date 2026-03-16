@@ -18,9 +18,9 @@ describe('buildCollisionGrid', () => {
   });
 
   it('marks desk tiles as blocked', () => {
-    // Claude desk at x=60, y=82, w=48, h=20
-    const tx = Math.floor(60 / 16);  // 3
-    const ty = Math.floor(82 / 16);  // 5
+    // Claude desk at x=120, y=82, w=48, h=20 (Phase 10b: shifted right)
+    const tx = Math.floor(120 / 16);  // 7
+    const ty = Math.floor(82 / 16);   // 5
     expect(isBlocked(grid, tx, ty)).toBe(true);
   });
 
@@ -31,11 +31,11 @@ describe('buildCollisionGrid', () => {
   });
 
   it('marks floor tiles as walkable', () => {
-    expect(isBlocked(grid, 10, 8)).toBe(false);
+    expect(isBlocked(grid, 17, 8)).toBe(false);  // Phase 10b: tile (17,8) = open floor between desks
   });
 
   it('marks shared table tiles as blocked', () => {
-    const tx = Math.floor(150 / 16);  // 9
+    const tx = Math.floor(210 / 16);  // 13 (Phase 10b: shared table shifted right)
     const ty = Math.floor(200 / 16);  // 12
     expect(isBlocked(grid, tx, ty)).toBe(true);
   });
@@ -45,11 +45,11 @@ describe('bfs', () => {
   const grid = buildCollisionGrid();
 
   it('finds a path between two walkable tiles', () => {
-    const path = bfs(grid, 10, 8, 12, 8);
+    const path = bfs(grid, 17, 8, 14, 8);  // Phase 10b: adjusted for new layout
     expect(path).not.toBeNull();
     expect(path!.length).toBeGreaterThan(0);
     const last = path![path!.length - 1];
-    expect(last.tx).toBe(12);
+    expect(last.tx).toBe(14);  // Phase 10b: adjusted goal
     expect(last.ty).toBe(8);
   });
 
