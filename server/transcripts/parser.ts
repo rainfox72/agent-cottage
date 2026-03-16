@@ -13,7 +13,8 @@ export function parseTranscriptLine(
     if (!raw.type) return null;
 
     const sessionId = raw.sessionId ?? raw.session_id ?? fallbackSessionId;
-    const timestamp = raw.timestamp ? new Date(raw.timestamp).getTime() : Date.now();
+    const parsedTs = raw.timestamp ? new Date(raw.timestamp).getTime() : NaN;
+    const timestamp = Number.isNaN(parsedTs) ? Date.now() : parsedTs;
     const id = `${sessionId}:${lineNumber}`;
 
     const msg = raw.message;
@@ -33,10 +34,17 @@ export function parseTranscriptLine(
       const toolUse = contentArr.find((c: Record<string, unknown>) => c.type === 'tool_use');
       const textBlock = contentArr.find((c: Record<string, unknown>) => c.type === 'text');
 
+      const toolResult = contentArr.find((c: Record<string, unknown>) => c.type === 'tool_result');
+
       if (toolUse) {
         type = 'tool_use';
         toolName = toolUse.name as string;
         content = `${toolUse.name}: ${JSON.stringify(toolUse.input ?? {}).slice(0, 150)}`;
+      } else if (toolResult) {
+        type = 'tool_result';
+        content = typeof toolResult.content === 'string'
+          ? toolResult.content
+          : JSON.stringify(toolResult.content ?? '').slice(0, 200);
       } else {
         type = 'assistant';
         content = (textBlock?.text as string) ?? extractContent(msg.content);

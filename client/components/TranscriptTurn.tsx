@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { LinkConfidence } from '../../server/transcripts/types';
+
+// Inline type to avoid client→server import boundary violation
+type LinkConfidence = 'exact' | 'likely' | 'nearby';
 
 interface TranscriptEntry {
   id: string;

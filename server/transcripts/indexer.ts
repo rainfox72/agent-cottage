@@ -11,14 +11,14 @@ export class TranscriptIndexer {
   private path: string | null = null;
   private entries: TranscriptEntry[] = [];
   private lastLineCount = 0;
-  private lines: string[] = [];
+  private lineCount = 0;  // total lines in file (don't store raw content in memory)
 
   setPath(path: string): void {
     if (path !== this.path) {
       this.path = path;
       this.entries = [];
       this.lastLineCount = 0;
-      this.lines = [];
+      this.lineCount = 0;
     }
   }
 
@@ -31,17 +31,19 @@ export class TranscriptIndexer {
 
     try {
       const content = readFileSync(this.path, 'utf-8');
-      this.lines = content.split('\n').filter(l => l.trim());
+      const lines = content.split('\n').filter(l => l.trim());
+      this.lineCount = lines.length;
 
-      if (this.lines.length <= this.lastLineCount) return;
+      if (lines.length <= this.lastLineCount) return;
 
-      const sessionId = this.extractSessionId();
-      for (let i = this.lastLineCount; i < this.lines.length; i++) {
-        const entry = parseTranscriptLine(this.lines[i], i, sessionId);
+      const sessionId = this.extractSessionId(lines);
+      for (let i = this.lastLineCount; i < lines.length; i++) {
+        const entry = parseTranscriptLine(lines[i], i, sessionId);
         if (entry) this.entries.push(entry);
       }
 
-      this.lastLineCount = this.lines.length;
+      this.lastLineCount = lines.length;
+      // lines are NOT stored — only entries (previews) kept in memory
 
       if (this.entries.length > MAX_INDEXED_ENTRIES) {
         this.entries = this.entries.slice(-MAX_INDEXED_ENTRIES);
@@ -104,9 +106,13 @@ export class TranscriptIndexer {
   }
 
   getFullContent(lineNumber: number): string | null {
-    if (lineNumber < 0 || lineNumber >= this.lines.length) return null;
+    if (!this.path || lineNumber < 0 || lineNumber >= this.lineCount) return null;
     try {
-      const raw = JSON.parse(this.lines[lineNumber]);
+      // Read file on-demand — don't keep raw lines in memory
+      const content = readFileSync(this.path, 'utf-8');
+      const lines = content.split('\n').filter(l => l.trim());
+      if (lineNumber >= lines.length) return null;
+      const raw = JSON.parse(lines[lineNumber]);
       const msg = raw.message;
       if (!msg) return JSON.stringify(raw).slice(0, 2000);
 
@@ -138,8 +144,9 @@ export class TranscriptIndexer {
     return this.entries;
   }
 
-  private extractSessionId(): string {
-    for (const line of this.lines.slice(0, 5)) {
+  private extractSessionId(lines?: string[]): string {
+    const source = lines ?? [];
+    for (const line of source.slice(0, 5)) {
       try {
         const raw = JSON.parse(line);
         if (raw.sessionId) return raw.sessionId;

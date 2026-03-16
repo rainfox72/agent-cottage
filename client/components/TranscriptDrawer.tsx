@@ -34,6 +34,7 @@ export function TranscriptDrawer() {
   const [total, setTotal] = useState(0);
   const [cursor, setCursor] = useState<string | undefined>();
   const [searchMode, setSearchMode] = useState(false);
+  const [lastSearchQuery, setLastSearchQuery] = useState('');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [linkConfidence, setLinkConfidence] = useState<'exact' | 'likely' | 'nearby' | null>(null);
   const [fullContents, setFullContents] = useState<Record<number, string>>({});
@@ -65,6 +66,7 @@ export function TranscriptDrawer() {
       return;
     }
     setSearchMode(true);
+    setLastSearchQuery(query);
     try {
       const res = await fetch(`/api/inspector/search?q=${encodeURIComponent(query)}&limit=30`);
       const data: SearchResult = await res.json();
@@ -100,15 +102,26 @@ export function TranscriptDrawer() {
         const res = await fetch(`/api/inspector/event/${inspectorEventId}/context`);
         const data: EventContext = await res.json();
         if (data.link) {
+          // Replace entries with context entries so the linked turn is visible
+          if (data.entries.length > 0) {
+            setEntries(data.entries);
+            setTotal(data.entries.length);
+            setCursor(undefined);
+            setSearchMode(false);
+          }
           setHighlightedId(data.link.entryId);
           setLinkConfidence(data.link.confidence);
           // Scroll to highlighted entry after render
           setTimeout(() => {
             const el = document.getElementById(`turn-${data.link!.entryId}`);
             el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 200);
+          }, 300);
           // Clear highlight after 3s
           setTimeout(() => setHighlightedId(null), 3000);
+        } else {
+          // No link found — show message
+          setEntries([]);
+          setTotal(0);
         }
       } catch { /* ignore */ }
     })();
@@ -149,7 +162,21 @@ export function TranscriptDrawer() {
           ))
         )}
         {cursor && (
-          <button className="inspector-load-more" onClick={() => fetchEntries(cursor)}>
+          <button className="inspector-load-more" onClick={() => {
+            if (searchMode && lastSearchQuery) {
+              // Continue search pagination
+              fetch(`/api/inspector/search?q=${encodeURIComponent(lastSearchQuery)}&limit=30&cursor=${cursor}`)
+                .then(r => r.json())
+                .then((data: SearchResult) => {
+                  setEntries(prev => [...prev, ...data.entries]);
+                  setTotal(data.total);
+                  setCursor(data.cursor);
+                })
+                .catch(() => {});
+            } else {
+              fetchEntries(cursor);
+            }
+          }}>
             Load more...
           </button>
         )}
