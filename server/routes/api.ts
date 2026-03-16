@@ -37,6 +37,10 @@ export function createApiRouter(deps: ApiDeps): Router {
     res.json(deps.store.getRecent(limit));
   });
 
+  router.get('/api/tokens', (_req, res) => {
+    res.json(deps.projections.getTokenState());
+  });
+
   router.get('/api/errors', (_req, res) => {
     res.json(deps.validator.getDeadLetters());
   });

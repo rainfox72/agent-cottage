@@ -1,6 +1,37 @@
+import { useState, useEffect } from 'react';
 import { useOfficeStore } from '../store/state';
 import { formatDuration, formatRelativeTime } from '../utils/time';
 import { useAttentionCount } from './AttentionQueue';
+
+interface TokenTotals { input: number; output: number; total: number }
+interface TokenState { byAgent: Record<string, TokenTotals>; sessionTotal: TokenTotals }
+
+function formatCost(tokens: TokenTotals | undefined): string {
+  if (!tokens || tokens.total === 0) return '—';
+  // Rough cost estimate: assume Claude Opus pricing ($15/$75 per 1M)
+  const cost = (tokens.input * 15 + tokens.output * 75) / 1_000_000;
+  return cost < 0.01 ? '<$0.01' : `$${cost.toFixed(2)}`;
+}
+
+function useTokenState(): TokenState | null {
+  const [tokens, setTokens] = useState<TokenState | null>(null);
+  const mode = useOfficeStore(s => s.session.mode);
+
+  useEffect(() => {
+    if (mode !== 'live') { setTokens(null); return; }
+    const poll = () => {
+      fetch('/api/tokens')
+        .then(r => r.json())
+        .then(setTokens)
+        .catch(() => {});
+    };
+    poll();
+    const id = setInterval(poll, 5000);
+    return () => clearInterval(id);
+  }, [mode]);
+
+  return tokens;
+}
 
 function getModeBadge(mode: 'live' | 'demo' | 'idle') {
   switch (mode) {
@@ -25,6 +56,8 @@ export function TopBar() {
     || 'No workflow';
 
   const attentionCount = useAttentionCount();
+  const tokenState = useTokenState();
+  const sessionCost = tokenState ? formatCost(tokenState.sessionTotal) : null;
 
   const mode = session.mode;
   const badge = getModeBadge(mode);
@@ -77,6 +110,12 @@ export function TopBar() {
             <>
               <span className="stat-separator" />
               <span className="stat-text stat-dim">{sessionDuration}</span>
+            </>
+          )}
+          {sessionCost && sessionCost !== '—' && mode === 'live' && (
+            <>
+              <span className="stat-separator" />
+              <span className="stat-text stat-dim" title="Estimated session cost">{sessionCost}</span>
             </>
           )}
           {lastEventStr && mode !== 'idle' && (

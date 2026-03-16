@@ -18,6 +18,7 @@ import {
 } from './layout';
 import type { HitBox, Drawable } from './layout';
 import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
+import { drawParticles } from './particles';
 import { getAsset } from './assets';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
@@ -727,6 +728,7 @@ export class OfficeRenderer {
     });
 
     // ── Sort and draw (with error boundary per drawable) ──
+    // Stable sort: agents at same Y sort by layer, then insertion order
     drawables.sort((a, b) => a.sortY - b.sortY || a.layer - b.layer);
     for (const d of drawables) {
       try {
@@ -736,6 +738,9 @@ export class OfficeRenderer {
         console.warn('[render] Drawable error:', err);
       }
     }
+
+    // ── Particle effects (after agents, before UI overlays) ──
+    drawParticles(ctx);
   }
 
   hitTest(x: number, y: number): string | null {

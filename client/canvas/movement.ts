@@ -1,0 +1,225 @@
+// Movement engine — client-only ephemeral walk state for agents
+// Manages per-agent walk paths, priorities, interpolation, and POI destinations
+
+import { buildCollisionGrid, bfs, worldToTile, tileToWorld, findNearestWalkable } from './pathfinding';
+import type { MovementDestination } from './pathfinding';
+import type { Facing } from './seats';
+import {
+  WORKSTATIONS, PROP_POSITIONS, SOFA, ROUND_TABLE, ROOM, TILE_SIZE,
+} from './layout';
+
+// ── Movement priority ──
+export const PRIORITY = {
+  WORKING: 0,    // P0 — return to desk / spawn
+  BLOCKED: 1,    // P1 — move to sofa
+  HUDDLE: 2,     // P2 — handoff relocation
+  IDLE: 3,       // P3 — idle threshold → sofa
+  WANDER: 4,     // P4 — autonomous idle wander
+} as const;
+export type MovementPriority = typeof PRIORITY[keyof typeof PRIORITY];
+
+// ── Per-agent movement state ──
+export interface AgentMovement {
+  path: Array<{ tx: number; ty: number }>;
+  pathIndex: number;
+  segmentProgress: number;
+  fromWorld: { x: number; y: number };
+  priority: MovementPriority;
+  renderAnchor?: { x: number; y: number };
+  facing: Facing;
+  walkFrame: 0 | 1;
+  tilesSinceFlip: number;
+}
+
+const SPEED = 1000 / 300;  // ~3.33 tiles/sec at 300ms/tile
+
+// ── Singleton state ──
+let collisionGrid: boolean[][] | null = null;
+const movements = new Map<string, AgentMovement>();
+
+export function initMovement(): void {
+  collisionGrid = buildCollisionGrid();
+}
+
+export function getGrid(): boolean[][] {
+  if (!collisionGrid) initMovement();
+  return collisionGrid!;
+}
+
+/**
+ * Start an agent walking to a destination.
+ * Higher-priority movements cancel lower-priority ones.
+ */
+export function startWalk(
+  agentId: string,
+  fromX: number, fromY: number,
+  dest: MovementDestination,
+  priority: MovementPriority,
+): boolean {
+  const grid = getGrid();
+  const existing = movements.get(agentId);
+
+  if (existing && existing.priority < priority) return false;
+
+  const startTile = worldToTile(fromX, fromY);
+  const actualStart = findNearestWalkable(grid, fromX, fromY) ?? startTile;
+  const path = bfs(grid, actualStart.tx, actualStart.ty, dest.walkTargetTile.tx, dest.walkTargetTile.ty);
+
+  if (!path || path.length === 0) {
+    movements.delete(agentId);
+    return true;
+  }
+
+  movements.set(agentId, {
+    path,
+    pathIndex: 0,
+    segmentProgress: 0,
+    fromWorld: tileToWorld(actualStart.tx, actualStart.ty),
+    priority,
+    renderAnchor: dest.renderAnchor,
+    facing: dest.facing,
+    walkFrame: 0,
+    tilesSinceFlip: 0,
+  });
+  return true;
+}
+
+export function cancelWalk(agentId: string): void {
+  movements.delete(agentId);
+}
+
+export function cancelAllWalks(): void {
+  movements.clear();
+}
+
+export function isWalking(agentId: string): boolean {
+  return movements.has(agentId);
+}
+
+export function getWalkPosition(agentId: string): { x: number; y: number; facing: Facing; walkFrame: 0 | 1 } | null {
+  const mv = movements.get(agentId);
+  if (!mv) return null;
+
+  if (mv.pathIndex >= mv.path.length) {
+    const last = mv.path[mv.path.length - 1];
+    const final = mv.renderAnchor ?? tileToWorld(last.tx, last.ty);
+    return { ...final, facing: mv.facing, walkFrame: 0 };
+  }
+
+  const target = tileToWorld(mv.path[mv.pathIndex].tx, mv.path[mv.pathIndex].ty);
+  const t = mv.segmentProgress;
+  return {
+    x: mv.fromWorld.x + (target.x - mv.fromWorld.x) * t,
+    y: mv.fromWorld.y + (target.y - mv.fromWorld.y) * t,
+    facing: mv.facing,
+    walkFrame: mv.walkFrame,
+  };
+}
+
+/**
+ * Advance all active walks by deltaMs.
+ * Returns list of agentIds that finished walking this tick.
+ */
+export function tickMovement(deltaMs: number): string[] {
+  const finished: string[] = [];
+  const tileProgress = (deltaMs / 1000) * SPEED;
+
+  for (const [agentId, mv] of movements) {
+    if (mv.pathIndex >= mv.path.length) {
+      finished.push(agentId);
+      continue;
+    }
+
+    mv.segmentProgress += tileProgress;
+
+    while (mv.segmentProgress >= 1 && mv.pathIndex < mv.path.length) {
+      mv.segmentProgress -= 1;
+      mv.fromWorld = tileToWorld(mv.path[mv.pathIndex].tx, mv.path[mv.pathIndex].ty);
+      mv.pathIndex++;
+      mv.tilesSinceFlip++;
+      if (mv.tilesSinceFlip >= 2) {
+        mv.walkFrame = mv.walkFrame === 0 ? 1 : 0;
+        mv.tilesSinceFlip = 0;
+      }
+    }
+
+    if (mv.pathIndex >= mv.path.length) {
+      mv.segmentProgress = 0;
+      finished.push(agentId);
+    }
+  }
+
+  for (const id of finished) {
+    movements.delete(id);
+  }
+
+  return finished;
+}
+
+// ── POI definitions for idle wandering ──
+
+let pois: MovementDestination[] = [];
+
+export function getPOIs(): MovementDestination[] {
+  if (pois.length > 0) return pois;
+  const grid = getGrid();
+
+  const rawPOIs: Array<{ x: number; y: number; facing: Facing }> = [
+    { x: PROP_POSITIONS.waterCooler.x + 6, y: PROP_POSITIONS.waterCooler.y + 20, facing: 'north' },
+    { x: PROP_POSITIONS.bookshelf.x + 16, y: PROP_POSITIONS.bookshelf.y + 20, facing: 'north' },
+    { x: PROP_POSITIONS.serverRack.x + 9, y: PROP_POSITIONS.serverRack.y + 36, facing: 'north' },
+    { x: SOFA.coffeeTableX + 12, y: SOFA.coffeeTableY + 14, facing: 'north' },
+    { x: ROUND_TABLE.cx, y: ROUND_TABLE.cy + ROUND_TABLE.ry + 8, facing: 'north' },
+    { x: ROOM.backWallX + ROOM.backWallW / 2, y: ROOM.floorY + 8, facing: 'north' },
+  ];
+
+  pois = rawPOIs.map(poi => {
+    const walkTarget = findNearestWalkable(grid, poi.x, poi.y);
+    return {
+      walkTargetTile: walkTarget ?? worldToTile(poi.x, poi.y),
+      renderAnchor: { x: poi.x, y: poi.y },
+      facing: poi.facing,
+    };
+  });
+
+  return pois;
+}
+
+export function getDeskDestination(agentId: string): MovementDestination | null {
+  const ws = WORKSTATIONS[agentId];
+  if (!ws) return null;
+  const grid = getGrid();
+  const walkTarget = findNearestWalkable(grid, ws.agentX, ws.agentY);
+  if (!walkTarget) return null;
+  return {
+    walkTargetTile: walkTarget,
+    renderAnchor: { x: ws.agentX, y: ws.agentY },
+    facing: 'south',
+  };
+}
+
+export function getSofaDestination(seatX: number, seatY: number): MovementDestination {
+  const grid = getGrid();
+  const walkTarget = findNearestWalkable(grid, seatX, seatY)
+    ?? worldToTile(seatX, seatY);
+  return {
+    walkTargetTile: walkTarget,
+    renderAnchor: { x: seatX, y: seatY },
+    facing: 'south',
+  };
+}
+
+export function getTableSeatDestination(seatX: number, seatY: number, facing: Facing): MovementDestination {
+  const grid = getGrid();
+  const walkTarget = findNearestWalkable(grid, seatX, seatY)
+    ?? worldToTile(seatX, seatY);
+  return {
+    walkTargetTile: walkTarget,
+    renderAnchor: { x: seatX, y: seatY },
+    facing,
+  };
+}
+
+export function getEntryPoint(): { x: number; y: number } {
+  return { x: ROOM.floorX + ROOM.floorW / 2, y: ROOM.floorY + ROOM.floorH - 8 };
+}

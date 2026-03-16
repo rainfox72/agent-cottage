@@ -3,6 +3,35 @@ import { useOfficeStore } from '../store/state';
 import { eventInvolvesAgent, getEventSummary, getIdentityClass } from '../utils/events';
 import { formatDuration, formatRelativeTime } from '../utils/time';
 
+interface TokenTotals { input: number; output: number; total: number }
+interface TokenState { byAgent: Record<string, TokenTotals>; sessionTotal: TokenTotals }
+
+function useAgentTokens(agentId: string | null): TokenTotals | null {
+  const [tokens, setTokens] = useState<TokenTotals | null>(null);
+  const mode = useOfficeStore(s => s.session.mode);
+
+  useEffect(() => {
+    if (!agentId || mode !== 'live') { setTokens(null); return; }
+    const poll = () => {
+      fetch('/api/tokens')
+        .then(r => r.json())
+        .then((data: TokenState) => setTokens(data.byAgent[agentId] ?? null))
+        .catch(() => {});
+    };
+    poll();
+    const id = setInterval(poll, 5000);
+    return () => clearInterval(id);
+  }, [agentId, mode]);
+
+  return tokens;
+}
+
+function formatTokenCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toString();
+}
+
 function getInitial(identity: string): string {
   return identity.charAt(0).toUpperCase();
 }
@@ -51,6 +80,7 @@ export function AgentDetail() {
     );
   }
 
+  const agentTokens = useAgentTokens(selectedId);
   const isArchived = selectedId in agents.archived;
   const currentTask = agent.currentTaskId ? tasks.tasks[agent.currentTaskId] : null;
   const identityClass = getIdentityClass(agent.identity);
@@ -177,6 +207,26 @@ export function AgentDetail() {
           )}
 
           {/* Recent events */}
+          {agentTokens && agentTokens.total > 0 && (
+            <div className="agent-tokens">
+              <div className="agent-recent-title">TOKENS</div>
+              <div className="agent-token-row">
+                <span className="agent-token-label">Input</span>
+                <span className="agent-token-value">{formatTokenCount(agentTokens.input)}</span>
+              </div>
+              <div className="agent-token-row">
+                <span className="agent-token-label">Output</span>
+                <span className="agent-token-value">{formatTokenCount(agentTokens.output)}</span>
+              </div>
+              <div className="agent-token-row">
+                <span className="agent-token-label">Est. cost</span>
+                <span className="agent-token-value">
+                  ${((agentTokens.input * 15 + agentTokens.output * 75) / 1_000_000).toFixed(2)}
+                </span>
+              </div>
+            </div>
+          )}
+
           {recentEvents.length > 0 && (
             <div className="agent-recent-events">
               <div className="agent-recent-title">RECENT</div>

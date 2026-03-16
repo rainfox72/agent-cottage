@@ -5,6 +5,8 @@ import { AnimationClock } from './animation';
 import { SCENE_WIDTH, SCENE_HEIGHT } from './layout';
 import { reconcileIdlePrimary } from './seats';
 import { preloadAssets } from './assets';
+import { initMovement, tickMovement } from './movement';
+import { tickIdleLife } from './idleLife';
 
 interface SceneTransform {
   scale: number;
@@ -135,6 +137,9 @@ export function OfficeCanvas() {
     const observer = new ResizeObserver(resize);
     observer.observe(container);
 
+    // Initialize movement system (builds collision grid)
+    initMovement();
+
     // Preload PNG assets; invalidate bg cache when all loaded
     preloadAssets(() => {
       rendererRef.current.invalidateBgCache();
@@ -147,10 +152,21 @@ export function OfficeCanvas() {
     clock.start((frame) => {
       const store = useOfficeStore.getState();
 
+      // Advance walking animations (~33ms per frame at 30fps)
+      tickMovement(33);
+
       // Periodic idle reconciliation (check couch threshold each frame)
+      const now = Date.now();
       for (const agent of Object.values(store.agents.active)) {
-        if (agent.kind === 'primary' && agent.status === 'idle') {
-          reconcileIdlePrimary(agent.id, agent.status, agent.lastEventAt);
+        if (agent.kind === 'primary') {
+          if (agent.status === 'idle') {
+            reconcileIdlePrimary(agent.id, agent.status, agent.lastEventAt);
+            // Stage 2: autonomous idle wandering (only for primaries on sofa)
+            tickIdleLife(agent.id, agent.status, now);
+          } else {
+            // Ensure wander state is cleared when no longer idle
+            tickIdleLife(agent.id, agent.status, now);
+          }
         }
       }
 

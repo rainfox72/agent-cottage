@@ -31,6 +31,18 @@ export interface CanonicalEvent {
   schemaVersion: number;
   payload: Record<string, unknown>;
   channel?: EventChannel;
+  tokenUsage?: TokenUsage;
+}
+
+// ── Token Analytics ──
+
+export interface TokenUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  totalTokens?: number;
+  model?: string;
 }
 
 // ── Typed Payloads ──

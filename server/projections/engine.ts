@@ -4,6 +4,8 @@ import { TaskProjectionHandler } from './task.js';
 import { WorkflowProjectionHandler } from './workflow.js';
 import { TimelineProjectionHandler } from './timeline.js';
 import { SessionProjectionHandler } from './session.js';
+import { TokenProjectionHandler } from './token.js';
+import type { TokenState } from './token.js';
 
 export interface ProjectionResult {
   affected: {
@@ -26,6 +28,7 @@ export class ProjectionEngine {
   readonly workflows = new WorkflowProjectionHandler();
   readonly timeline = new TimelineProjectionHandler();
   readonly session = new SessionProjectionHandler();
+  readonly tokens = new TokenProjectionHandler();
 
   apply(event: CanonicalEvent): ProjectionResult {
     // Snapshot agent sources before session.apply clears them on reset
@@ -34,12 +37,14 @@ export class ProjectionEngine {
 
     if (sessionReset) {
       this.archiveCurrentSession(event, prevAgentSources);
+      this.tokens.reset();  // Reset token totals per session
     }
 
     const agentsAffected = this.agents.apply(event);
     const tasksAffected = this.tasks.apply(event);
     const workflowsAffected = this.workflows.apply(event);
     this.timeline.apply(event);
+    this.tokens.apply(event);
 
     const result: ProjectionResult = {
       affected: { agents: agentsAffected, tasks: tasksAffected, workflows: workflowsAffected },
@@ -62,7 +67,12 @@ export class ProjectionEngine {
       workflows: this.workflows.getState(),
       timeline: this.timeline.getState().events,
       session: this.session.getState(),
+      tokens: this.tokens.getState(),
     };
+  }
+
+  getTokenState(): TokenState {
+    return this.tokens.getState();
   }
 
   reset(): void {
@@ -71,6 +81,7 @@ export class ProjectionEngine {
     this.workflows.reset();
     this.timeline.reset();
     this.session.reset();
+    this.tokens.reset();
   }
 
   hasLiveEvents(): boolean {

@@ -1,5 +1,64 @@
 # Changelog
 
+## [0.9.0] - 2026-03-16
+
+### Features — Phase 9: The Living Office
+
+**Phase 9a — Walking & Pathfinding:**
+- **Collision grid** — Static 30×17 boolean grid derived from authoritative furniture collision rects (walls, desks, tables, sofa, props with padding)
+- **BFS pathfinding** — 4-directional, max 50 tiles, <1ms on 510-cell grid
+- **walkTargetTile / renderAnchor** — Dual-coordinate system solves blocked-destination problem (sofa seats inside sofa bounds)
+- **Movement engine** — Per-agent walk state with priority system (P0 Working → P4 Wander), path cancellation, 300ms/tile speed
+- **Walk animation** — 2-frame vertical bob (±1px), smooth lerp between tile centers
+- **Y-sort depth** — Agent sortY updates to interpolated position during walks; foreground overlays (LAYER.FOREGROUND) handle occlusion
+- **Movement priority** — Higher priority cancels lower; spawn/session-reset = P0, huddle = P2, idle = P3, wander = P4
+- **POI destinations** — 6 pre-computed stand-near targets (water cooler, bookshelf, server rack, coffee table, round table, back wall)
+
+**Phase 9b — Autonomous Idle Life:**
+- **Two-stage idle system** — Stage 1: desk→sofa (60s threshold, existing). Stage 2: sofa→POI wander (30-90s dwell, new)
+- **Primary agent wandering** — Idle primaries visit random POIs, dwell 15-45s, pick next or return to sofa
+- **POI position override** — Agents stay at POI render anchor during dwell (not snapping back to sofa seat)
+- **Sub-agent micro-fidget** — ±1-2px sine-based offset when idle (no pathfinding, local only)
+- **Interruption** — Any working status cancels wander immediately, agent walks to desk
+- **Social proximity bubbles** — "..." chat bubble when two idle primaries are within 3 tiles
+
+**Phase 9c — Token & Cost Analytics:**
+- **TokenUsage type** — Top-level optional field on CanonicalEvent (not in payload union, per Codex review)
+- **TokenProjection** — Per-agent and session-total token accumulation, reset on session reset
+- **API endpoint** — `/api/tokens` returns per-agent and session totals
+- **TopBar cost display** — Session cost next to timer (`$X.XX` format), polled every 5s
+- **AgentDetail tokens** — Input/Output/Cost section when data exists
+- **Graceful degradation** — Shows "—" when no token data available; Codex/Gemini = "—" by design
+- **Prerequisite noted** — Claude normalizer needs real hook payload capture to populate tokenUsage field
+
+**Phase 9d — Particle Polish:**
+- **Spawn burst** — 8-12 identity-colored pixels burst outward on agent spawn (300ms)
+- **Despawn burst** — Inward converging particles on sub-agent archive only (300ms)
+- **Completion ring** — Expanding arc on task completion (400ms)
+- **Performance cap** — Max 3 concurrent effects
+- **Visually secondary** — Rendered after agents, before foreground overlays
+
+**Post-implementation fixes (Codex review round 1):**
+- **POI dwell snap-back fix** — Added `poiPositionOverrides` map so agents stay at POI during dwell instead of snapping to sofa
+- **Session reset completeness** — Clear lastStatusChange, handoffTransitions, walks, idle, particles on setFullState
+- **Collision coverage** — Added bin, planter divider to collision rects
+- **Despawn burst fix** — Use seat position fallback when renderPos unavailable
+- **Huddle release** — Check for workflowId divergence after batch processing; release stranded huddle agents
+- **Token reset on session** — Clear token totals on session reset in projection engine
+
+### Design Rationale
+- Competitive research (15 projects) confirmed walking is table stakes — every competitor has it
+- Movement is a visual layer; workflow truth, seat ownership, task assignments unchanged during walks
+- Primary agents get rich idle life; sub-agents stay constrained near assigned seat (per user requirement)
+- Token analytics built optimistically — UI works when data exists, degrades to "—" when missing
+- 300ms/tile speed chosen for cozy feel (Gemini: 200ms felt frantic)
+- POI visits don't occupy seats, emit events, or affect workflow state
+
+### Tests
+- 73 total tests passing (14 pathfinding + 5 token + 54 existing)
+- 0 type errors
+- Codex review: 2 blockers found + fixed, 4 warnings found + fixed
+
 ## [0.8.0] - 2026-03-15
 
 ### Features — Phase 8: Workflow Truth & Companion Usefulness

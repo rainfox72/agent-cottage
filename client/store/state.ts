@@ -10,7 +10,12 @@ import type {
   FullStateSnapshot,
   SessionState,
 } from '@shared/types';
-import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary, reconcileHuddle, releaseHuddle } from '../canvas/seats';
+import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary, reconcileHuddle, releaseHuddle, getSeatForAgent, getAllSeats } from '../canvas/seats';
+import { cancelAllWalks } from '../canvas/movement';
+import { resetIdleLife } from '../canvas/idleLife';
+import { emitSpawnBurst, emitDespawnBurst, emitCompletionRing, resetParticles } from '../canvas/particles';
+import { getColors, getSubAgentColors } from '../canvas/sprites';
+import { WORKSTATIONS } from '../canvas/layout';
 
 export interface TransitionAgent {
   type: 'spawn' | 'archive';
@@ -143,6 +148,12 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
               const agent = m.projections.agents.active[agentId];
               if (agent) {
                 newTransitions[agentId] = { type: 'spawn', startTime: now, agentSnapshot: agent };
+                // Emit spawn particle burst
+                const spawnColors = agent.kind === 'sub' ? getSubAgentColors(agent.identity) : getColors(agent.identity);
+                if (agent.kind === 'primary') {
+                  const ws = WORKSTATIONS[agentId];
+                  if (ws) emitSpawnBurst(ws.agentX, ws.agentY, spawnColors.body);
+                }
                 if (agent.kind === 'sub') {
                   assignSubAgentSeat(agentId);
                 }
@@ -165,6 +176,15 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
               const existingAgent = agents.active[agentId];
               if (existingAgent) {
                 newTransitions[agentId] = { type: 'archive', startTime: now, agentSnapshot: existingAgent };
+                // Despawn particle burst for sub-agents only
+                if (existingAgent.kind === 'sub') {
+                  const archiveColors = getSubAgentColors(existingAgent.identity);
+                  // Use agent's last known position from seat system
+                  const seatPos = getSeatForAgent(agentId);
+                  if (seatPos) {
+                    emitDespawnBurst(seatPos.x, seatPos.y, archiveColors.body);
+                  }
+                }
               }
               releaseSeat(agentId);
             }
@@ -178,6 +198,19 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
               toAgentId: payload.toAgentId,
               startTime: now,
             });
+          }
+
+          // Emit completion ring on task completion
+          if (m.event.type === 'task.completed') {
+            const taskPayload = m.event.payload as { taskId: string; agentId: string };
+            const assignee = agents.active[taskPayload.agentId];
+            if (assignee) {
+              const ringColors = assignee.kind === 'sub' ? getSubAgentColors(assignee.identity) : getColors(assignee.identity);
+              const ws = WORKSTATIONS[taskPayload.agentId];
+              if (ws) {
+                emitCompletionRing(ws.agentX, ws.agentY, ringColors.body);
+              }
+            }
           }
 
           // Reconcile idle primaries + debounce status on status change
@@ -220,6 +253,29 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           }
         }
 
+        // Huddle release: check for workflow completion or workflowId divergence
+        // Release agents from huddle seats if they no longer share a workflowId
+        const huddleOccupants = (getAllSeats() as ReadonlyArray<{ type: string; occupantId: string | null }>)
+          .filter(s => (s.type === 'table' || s.type === 'round') && s.occupantId)
+          .map(s => s.occupantId!);
+        if (huddleOccupants.length > 0) {
+          // Group by workflowId
+          const wfGroups = new Map<string, string[]>();
+          for (const id of huddleOccupants) {
+            const agent = agents.active[id];
+            const wf = agent?.workflowId ?? '__none__';
+            const group = wfGroups.get(wf) ?? [];
+            group.push(id);
+            wfGroups.set(wf, group);
+          }
+          // Release agents that are alone in their workflowId group
+          for (const [, group] of wfGroups) {
+            if (group.length < 2) {
+              releaseHuddle(group);
+            }
+          }
+        }
+
         set({
           snapshotVersion,
           timeline: timeline.slice(-200),
@@ -242,6 +298,10 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
     }
     pendingMessages = [];
     resetSeats();
+    cancelAllWalks();
+    resetIdleLife();
+    resetParticles();
+    lastStatusChange.clear();
     // Hydrate seat assignments from snapshot state
     for (const agent of Object.values(snapshot.agents.active)) {
       if (agent.kind === 'sub') {
@@ -259,6 +319,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
       timeline: snapshot.timeline,
       session: snapshot.session,
       transitionAgents: {},
+      handoffTransitions: [],
     });
   },
 

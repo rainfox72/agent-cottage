@@ -3,6 +3,8 @@
 
 import type { AgentStatus } from '@shared/types';
 import { WORKSTATIONS } from './layout';
+import { isWalking, getWalkPosition } from './movement';
+import { getPoiPositionOverride } from './idleLife';
 
 export type SeatType = 'aux' | 'table' | 'round' | 'sofa';
 export type Facing = 'north' | 'south';
@@ -218,15 +220,39 @@ export interface AgentRenderPosition {
   seatType: SeatType | 'desk';
 }
 
-/** Get agent's current visual position based on seat or primary desk */
+/** Get agent's current visual position based on walk state, seat, or primary desk */
 export function getAgentRenderPosition(
   agentId: string,
   _agentKind: 'primary' | 'sub',
   _agentStatus: AgentStatus,
 ): AgentRenderPosition {
+  // Walking agent — return interpolated position
+  const walkPos = getWalkPosition(agentId);
+  if (walkPos) {
+    return { x: walkPos.x, y: walkPos.y, facing: walkPos.facing, seatType: 'desk' };
+  }
+
+  // POI dwell override — agent is at a POI, not at their seat
+  const poiPos = getPoiPositionOverride(agentId);
+  if (poiPos) {
+    return { x: poiPos.x, y: poiPos.y, facing: 'south', seatType: 'desk' };
+  }
+
   // Check if agent has a seat assignment
   const seat = getSeatForAgent(agentId);
   if (seat) {
+    // Sub-agent micro-fidget when idle
+    if (_agentKind === 'sub' && _agentStatus === 'idle') {
+      const hash = agentId.charCodeAt(agentId.length - 1) || 0;
+      const fidgetX = Math.sin(Date.now() / 2000 + hash) * 1.5;
+      const fidgetY = Math.cos(Date.now() / 3000 + hash) * 1;
+      return {
+        x: seat.x + Math.round(fidgetX),
+        y: seat.y + Math.round(fidgetY),
+        facing: seat.facing,
+        seatType: seat.type,
+      };
+    }
     return { x: seat.x, y: seat.y, facing: seat.facing, seatType: seat.type };
   }
 
