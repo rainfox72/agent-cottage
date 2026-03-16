@@ -1,5 +1,6 @@
 import type { CanonicalEvent, TaskProjection, TaskState } from '../../shared/types.js';
 import type { TaskCreatedPayload, TaskAssignedPayload, TaskStatusChangedPayload, TaskReassignedPayload, TaskCompletedPayload, HandoffAcceptedPayload } from '../events/types.js';
+import { assertPayload } from './payloadGuard.js';
 
 export class TaskProjectionHandler {
   private state: TaskProjection = { tasks: {} };
@@ -9,7 +10,7 @@ export class TaskProjectionHandler {
 
     switch (type) {
       case 'task.created': {
-        const p = payload as unknown as TaskCreatedPayload;
+        const p = assertPayload<TaskCreatedPayload>(payload as Record<string, unknown>, ['id', 'title', 'workflowId'], type);
         const task: TaskState = {
           id: p.id,
           title: p.title,
@@ -24,7 +25,7 @@ export class TaskProjectionHandler {
       }
 
       case 'task.assigned': {
-        const p = payload as unknown as TaskAssignedPayload;
+        const p = assertPayload<TaskAssignedPayload>(payload as Record<string, unknown>, ['taskId', 'agentId'], type);
         const task = this.state.tasks[p.taskId];
         if (!task) return false;
         task.assigneeId = p.agentId;
@@ -34,7 +35,7 @@ export class TaskProjectionHandler {
       }
 
       case 'task.status_changed': {
-        const p = payload as unknown as TaskStatusChangedPayload;
+        const p = assertPayload<TaskStatusChangedPayload>(payload as Record<string, unknown>, ['taskId', 'status'], type);
         const task = this.state.tasks[p.taskId];
         if (!task) return false;
         task.status = p.status;
@@ -46,7 +47,7 @@ export class TaskProjectionHandler {
       }
 
       case 'task.reassigned': {
-        const p = payload as unknown as TaskReassignedPayload;
+        const p = assertPayload<TaskReassignedPayload>(payload as Record<string, unknown>, ['taskId', 'fromAgentId', 'toAgentId'], type);
         const task = this.state.tasks[p.taskId];
         if (!task) return false;
         task.handoffHistory.push({ from: p.fromAgentId, to: p.toAgentId, at: timestamp });
@@ -56,7 +57,7 @@ export class TaskProjectionHandler {
       }
 
       case 'task.completed': {
-        const p = payload as unknown as TaskCompletedPayload;
+        const p = assertPayload<TaskCompletedPayload>(payload as Record<string, unknown>, ['taskId', 'agentId'], type);
         const task = this.state.tasks[p.taskId];
         if (!task) return false;
         task.status = 'done';
@@ -66,7 +67,7 @@ export class TaskProjectionHandler {
       }
 
       case 'handoff.accepted': {
-        const p = payload as unknown as HandoffAcceptedPayload;
+        const p = assertPayload<HandoffAcceptedPayload>(payload as Record<string, unknown>, ['fromAgentId', 'toAgentId', 'taskId'], type);
         const task = this.state.tasks[p.taskId];
         if (!task) return false;
         task.handoffHistory.push({ from: p.fromAgentId, to: p.toAgentId, at: timestamp });

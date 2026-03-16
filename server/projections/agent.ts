@@ -1,5 +1,6 @@
 import type { CanonicalEvent, AgentProjection, AgentState, ArchivedAgentState } from '../../shared/types.js';
 import type { AgentSpawnedPayload, AgentStatusChangedPayload, AgentArchivedPayload, RoleAssignedPayload, RoleUnassignedPayload, TaskAssignedPayload, TaskReassignedPayload, TaskCompletedPayload, HandoffAcceptedPayload } from '../events/types.js';
+import { assertPayload } from './payloadGuard.js';
 
 function inferIdentity(id: string): string {
   if (id === 'claude' || id.startsWith('claude-')) return 'claude';
@@ -16,7 +17,7 @@ export class AgentProjectionHandler {
 
     switch (type) {
       case 'agent.spawned': {
-        const p = payload as unknown as AgentSpawnedPayload;
+        const p = assertPayload<AgentSpawnedPayload>(payload as Record<string, unknown>, ['id', 'name', 'kind'], type);
         const agent: AgentState = {
           id: p.id,
           name: p.name,
@@ -39,7 +40,7 @@ export class AgentProjectionHandler {
       }
 
       case 'agent.status_changed': {
-        const p = payload as unknown as AgentStatusChangedPayload;
+        const p = assertPayload<AgentStatusChangedPayload>(payload as Record<string, unknown>, ['id', 'status'], type);
         const agent = this.state.active[p.id];
         if (!agent) return false;
         agent.status = p.status;
@@ -50,7 +51,7 @@ export class AgentProjectionHandler {
       }
 
       case 'agent.archived': {
-        const p = payload as unknown as AgentArchivedPayload;
+        const p = assertPayload<AgentArchivedPayload>(payload as Record<string, unknown>, ['id', 'reason'], type);
         const agent = this.state.active[p.id];
         if (!agent) return false;
 
@@ -82,7 +83,7 @@ export class AgentProjectionHandler {
       }
 
       case 'role.assigned': {
-        const p = payload as unknown as RoleAssignedPayload;
+        const p = assertPayload<RoleAssignedPayload>(payload as Record<string, unknown>, ['agentId', 'role'], type);
         const agent = this.state.active[p.agentId];
         if (!agent) return false;
         agent.currentRole = p.role;
@@ -92,7 +93,7 @@ export class AgentProjectionHandler {
       }
 
       case 'role.unassigned': {
-        const p = payload as unknown as RoleUnassignedPayload;
+        const p = assertPayload<RoleUnassignedPayload>(payload as Record<string, unknown>, ['agentId'], type);
         const agent = this.state.active[p.agentId];
         if (!agent) return false;
         agent.currentRole = undefined;
@@ -101,7 +102,7 @@ export class AgentProjectionHandler {
       }
 
       case 'task.assigned': {
-        const p = payload as unknown as TaskAssignedPayload;
+        const p = assertPayload<TaskAssignedPayload>(payload as Record<string, unknown>, ['taskId', 'agentId'], type);
         const agent = this.state.active[p.agentId];
         if (!agent) return false;
         agent.currentTaskId = p.taskId;
@@ -110,7 +111,7 @@ export class AgentProjectionHandler {
       }
 
       case 'task.reassigned': {
-        const p = payload as unknown as TaskReassignedPayload;
+        const p = assertPayload<TaskReassignedPayload>(payload as Record<string, unknown>, ['taskId', 'fromAgentId', 'toAgentId'], type);
         const from = this.state.active[p.fromAgentId];
         if (from && from.currentTaskId === p.taskId) {
           from.currentTaskId = undefined;
@@ -125,7 +126,7 @@ export class AgentProjectionHandler {
       }
 
       case 'handoff.accepted': {
-        const p = payload as unknown as HandoffAcceptedPayload;
+        const p = assertPayload<HandoffAcceptedPayload>(payload as Record<string, unknown>, ['fromAgentId', 'toAgentId', 'taskId'], type);
         const from = this.state.active[p.fromAgentId];
         if (from && from.currentTaskId === p.taskId) {
           from.currentTaskId = undefined;
@@ -140,7 +141,7 @@ export class AgentProjectionHandler {
       }
 
       case 'task.completed': {
-        const p = payload as unknown as TaskCompletedPayload;
+        const p = assertPayload<TaskCompletedPayload>(payload as Record<string, unknown>, ['taskId', 'agentId'], type);
         const agent = this.state.active[p.agentId];
         if (agent && agent.currentTaskId === p.taskId) {
           agent.currentTaskId = undefined;

@@ -1,5 +1,6 @@
 import type { CanonicalEvent, WorkflowProjection } from '../../shared/types.js';
 import type { WorkflowStartedPayload, WorkflowStatusChangedPayload, WorkflowCompletedPayload } from '../events/types.js';
+import { assertPayload } from './payloadGuard.js';
 
 export class WorkflowProjectionHandler {
   private state: WorkflowProjection = { workflows: {} };
@@ -9,7 +10,7 @@ export class WorkflowProjectionHandler {
 
     switch (type) {
       case 'workflow.started': {
-        const p = payload as unknown as WorkflowStartedPayload;
+        const p = assertPayload<WorkflowStartedPayload>(payload as Record<string, unknown>, ['id', 'name'], type);
         this.state.workflows[p.id] = {
           id: p.id,
           name: p.name,
@@ -23,7 +24,7 @@ export class WorkflowProjectionHandler {
       }
 
       case 'workflow.status_changed': {
-        const p = payload as unknown as WorkflowStatusChangedPayload;
+        const p = assertPayload<WorkflowStatusChangedPayload>(payload as Record<string, unknown>, ['id', 'status'], type);
         const wf = this.state.workflows[p.id];
         if (!wf) return false;
         wf.status = p.status;
@@ -35,7 +36,7 @@ export class WorkflowProjectionHandler {
       }
 
       case 'workflow.completed': {
-        const p = payload as unknown as WorkflowCompletedPayload;
+        const p = assertPayload<WorkflowCompletedPayload>(payload as Record<string, unknown>, ['id'], type);
         const wf = this.state.workflows[p.id];
         if (!wf) return false;
         wf.status = 'completed';
