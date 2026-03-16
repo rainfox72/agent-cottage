@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.8.0] - 2026-03-15
+
+### Features — Phase 8: Workflow Truth & Companion Usefulness
+
+**Phase 8a — Structural Health + Truth:**
+- **layout.ts decomposition** — Split 1,060-line god file into constants/furniture/props/room modules
+- **Projection tests** — 14 new tests for task + workflow handlers (54 total)
+- **Payload guards** — 18 unsafe casts replaced with runtime `assertPayload` validation
+- **Render safety** — Per-drawable error boundary + globalAlpha save/restore audit
+- **Ghost auto-cleanup** — Server-side 60s sweep archives stale sub-agents (10min threshold)
+- **Codex/Gemini stale-status** — Auto-idle hookless primaries on task completion
+- **Attention Queue** — Intervention inbox: blocked agents, unassigned tasks, stale subs, stalled workflows
+
+**Phase 8b — Companion Usefulness:**
+- **Workflow Health Board** — Per-workflow status indicators (active/slowing/stalled) with agent+task counts
+- **Deep Agent Inspection** — 10 recent events, terminal focus button, full operator panel
+- **Quick Actions** — "Focus Terminal" for blocked agents, "Archive" for stale sub-agents
+
+**Phase 8c — Spatial Life:**
+- **Dynamic Huddle Relocation** — Agents sharing workflowId cluster at shared-table seats (symmetric facing)
+- **Blocked Agent → Sofa** — Immediate sofa relocation with amber "!" blinking bubble
+- **Task Handoff Animation** — 2x2 pixel paper arc from source to target (500ms)
+- **Huddle Zone Refinement** — Dashed marching-ants outline replacing filled ellipse
+
+**Phase 8d — Deferred:**
+Daily Digest, Interactive Props, Circadian Lighting, Always-On Companion Mode, Layout Editor — all deferred.
+
+### Design Rationale
+- Trust + structure first, then companion usefulness, then spatial life
+- No BFS pathfinding or game engine in Phase 8 — seat reassignment + fade transitions only
+- Ghost cleanup is automatic (server-side), not manual-only
+- Codex/Gemini status uses explicit event signals, not inference (per Codex review)
+- Huddle zone toned down from filled ellipse to subtle dashed outline
+
 ## [0.7.0] - 2026-03-15
 
 ### Features — Phase 7: Session Resilience & Interactive Companion
