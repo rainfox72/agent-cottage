@@ -205,10 +205,14 @@ export function getPOIs(): EnrichedPOI[] {
 
   pois = rawPOIs.map(poi => {
     const walkTarget = findNearestWalkable(grid, poi.x, poi.y);
+    // Render anchor = walk target tile center (not original POI coords)
+    // This prevents agents snapping into walls/furniture during dwell
+    const wt = walkTarget ?? worldToTile(poi.x, poi.y);
+    const anchor = tileToWorld(wt.tx, wt.ty);
     return {
       id: poi.id,
-      walkTargetTile: walkTarget ?? worldToTile(poi.x, poi.y),
-      renderAnchor: { x: poi.x, y: poi.y },
+      walkTargetTile: wt,
+      renderAnchor: anchor,
       facing: poi.facing,
       facingOverride: poi.facing,
       dwellMin: poi.dwellMin,

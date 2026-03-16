@@ -14,6 +14,8 @@ import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary, reco
 import { cancelAllWalks } from '../canvas/movement';
 import { resetIdleLife } from '../canvas/idleLife';
 import { emitSpawnBurst, emitDespawnBurst, emitCompletionRing, resetParticles } from '../canvas/particles';
+import { resetPropStates } from '../canvas/propState';
+import { resetCat } from '../canvas/pet';
 import { getColors, getSubAgentColors } from '../canvas/sprites';
 import { WORKSTATIONS } from '../canvas/layout';
 
@@ -303,6 +305,8 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
     cancelAllWalks();
     resetIdleLife();
     resetParticles();
+    resetPropStates();
+    resetCat();
     lastStatusChange.clear();
     // Hydrate seat assignments from snapshot state
     for (const agent of Object.values(snapshot.agents.active)) {

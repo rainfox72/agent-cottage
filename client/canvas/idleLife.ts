@@ -55,6 +55,7 @@ export function tickIdleLife(
   const seat = getSeatForAgent(agentId);
   if (!seat || seat.type !== 'sofa') {
     wanderStates.delete(agentId);
+    poiPositionOverrides.delete(agentId);  // Clear stale POI position
     return;
   }
 
@@ -96,14 +97,14 @@ export function tickIdleLife(
     const currentPoi = state.lastPOIIndex >= 0 ? pois[state.lastPOIIndex] : null;
     const dwellMin = currentPoi?.dwellMin ?? POI_DWELL_MIN;
     const dwellMax = currentPoi?.dwellMax ?? POI_DWELL_MAX;
-    state.dwellUntil = now + randomRange(dwellMin, dwellMax);
+    const actualDwell = randomRange(dwellMin, dwellMax);
+    state.dwellUntil = now + actualDwell;
     // Set POI position override so agent stays at POI, not sofa seat
     if (currentPoi) {
       poiPositionOverrides.set(agentId, currentPoi.renderAnchor);
-      // Trigger prop state action if defined
+      // Trigger prop state action if defined — use actual dwell, not max
       if (currentPoi.onDwellStart) {
-        const propDuration = dwellMax;
-        setPropActive(currentPoi.onDwellStart, propDuration);
+        setPropActive(currentPoi.onDwellStart, actualDwell);
       }
     }
     return;

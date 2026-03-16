@@ -275,7 +275,7 @@ export function drawArcLampGlow(ctx: CanvasRenderingContext2D, multiplier: numbe
   const glowX = COZY_POSITIONS.arcLamp.x + 12;
   const glowY = COZY_POSITIONS.arcLamp.y + 6;
   const radius = 14;
-  const alpha = 0.04 * multiplier;
+  const alpha = 0.06 * multiplier;  // Gemini: 0.04 too subtle at night, bumped to 0.06
 
   ctx.save();
   const gradient = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, radius);

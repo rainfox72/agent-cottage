@@ -1,5 +1,56 @@
 # Changelog
 
+## [0.10.0] - 2026-03-16
+
+### Features — Phase 10: Hearth & Hardware
+
+**Phase 10c — Circadian Glow:**
+- **Time-of-day lighting** — 5 phases (dawn/day/golden/evening/night) synced to local clock with smooth 30min lerp transitions
+- **Lamp intensity scaling** — desk lamps, floor lamps, arc lamp intensify 1.5-2x at evening/night (moved from bgCache to dynamic draw)
+- **Window sky** — dynamic sky color changes with time, twinkling stars at night
+- **Sunbeam strips** — warm amber light strips on floor during morning/golden hour
+
+**Phase 10a — The Hearth:**
+- **Kitchenette corner** — coffee machine (red LED), mini-fridge (cream body, openable), counter surface, floating snack shelf with colorful boxes
+- **Sunbeam window** — white frame, cross bars, beige curtains with fabric folds, 3 herb pots on windowsill, dynamic sky
+- **Reading nook** — dusty teal wingback chair, side table with book stack + tea cup, curved arc floor lamp with warm glow
+- **TV** — wall-mounted near sofa, flickering blue content, TV glow at night
+- **Environmental clutter** — photo frames on back wall, shoes by sofa rug, open book face-down on shared table, scattered papers near bin
+- **Clock relocated** — x:170→x:120 (window overlap fix per Gemini/Codex review)
+
+**Phase 10b — Little Moments:**
+- **Prop state system** — lightweight mutable visual state (open/closed, active/default) with auto-cleanup
+- **Enriched POIs** — per-prop dwell times, facing overrides, prop state triggers (replaces generic POI system)
+- **Coffee making** — agent dwells at coffee machine, steam particles rise, mug appears on counter
+- **Fridge opening** — fridge door opens with warm light spill on floor during agent dwell
+
+**Phase 10d — Soul Details:**
+- **Wandering mug** — coffee mug appears on a random desk each hour, never same location twice in a row
+- **Pixel cat** (7×5px) — sleeping orange tabby that moves between warm spots: window sunbeam (day), arc lamp (evening), server rack (night). Breathing animation, 2s fade transitions.
+
+**Post-implementation fixes (Codex review):**
+- POI render anchors snapped to walkable tile centers (not original blocked coords)
+- Ground shadows drawn before furniture (consistent with existing pattern)
+- resetPropStates/resetCat added to setFullState
+- Stale POI overrides cleared on seat ownership change
+- Prop state duration tied to actual dwell time (not dwellMax)
+- Coffee machine steam rendering added (was prop-active but not drawn)
+- Arc lamp glow bumped 0.04→0.06 (Gemini: too subtle at night)
+- Fridge + counter base shadows added (Gemini: prevent "floaty" feeling)
+
+### Design Rationale
+- Circadian lighting is the single highest-impact, lowest-cost atmosphere upgrade
+- "Lived-in" aesthetic: forgotten mugs, open books, shoes — details that imply recent presence
+- Pixel cat adds ambient life without pathfinding complexity (fade between spots, not walk)
+- Enriched POI system enables prop-specific interactions without a full entity-component system
+- All new furniture stays within 480×270 canvas (no expansion needed)
+
+### Tests
+- 73 total tests passing
+- 0 type errors
+- Gemini art review: "Looks good" with 3 minor polish items (all addressed)
+- Codex code review: 1 blocker + 5 warnings (all fixed)
+
 ## [0.9.0] - 2026-03-16
 
 ### Features — Phase 9: The Living Office

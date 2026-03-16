@@ -193,6 +193,18 @@ export class OfficeRenderer {
     drawFloorBook(c, 430, 180);
 
     // ── Phase 10: Cozy furniture (static parts) ──
+
+    // Ground shadows BEFORE furniture (consistent with existing pattern — Codex review)
+    drawGroundShadow(c, COZY_POSITIONS.wingbackChair.x, COZY_POSITIONS.wingbackChair.y,
+      COZY_POSITIONS.wingbackChair.w, COZY_POSITIONS.wingbackChair.h);
+    drawGroundShadow(c, COZY_POSITIONS.sideTable.x, COZY_POSITIONS.sideTable.y,
+      COZY_POSITIONS.sideTable.w, COZY_POSITIONS.sideTable.h);
+    // Fridge + counter base shadows (Gemini: prevent "floaty" feeling)
+    drawGroundShadow(c, COZY_POSITIONS.fridge.x, COZY_POSITIONS.fridge.y,
+      COZY_POSITIONS.fridge.w, COZY_POSITIONS.fridge.h);
+    drawGroundShadow(c, COZY_POSITIONS.counter.x, COZY_POSITIONS.counter.y,
+      COZY_POSITIONS.counter.w, COZY_POSITIONS.counter.h);
+
     // Kitchenette
     drawCounter(c);
     drawSnackShelf(c);
@@ -208,12 +220,6 @@ export class OfficeRenderer {
     drawWingbackChair(c);
     drawSideTable(c);
     drawArcLamp(c);
-
-    // Ground shadows for new furniture
-    drawGroundShadow(c, COZY_POSITIONS.wingbackChair.x, COZY_POSITIONS.wingbackChair.y,
-      COZY_POSITIONS.wingbackChair.w, COZY_POSITIONS.wingbackChair.h);
-    drawGroundShadow(c, COZY_POSITIONS.sideTable.x, COZY_POSITIONS.sideTable.y,
-      COZY_POSITIONS.sideTable.w, COZY_POSITIONS.sideTable.h);
 
     // Environmental clutter
     drawPhotoFrames(c);
@@ -276,6 +282,20 @@ export class OfficeRenderer {
     // Fridge open state (if active)
     if (isPropActive('fridge')) {
       drawFridge(ctx, true);
+    }
+
+    // Coffee machine steam (if active)
+    if (isPropActive('coffee-machine')) {
+      const cm = COZY_POSITIONS.coffeeMachine;
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = '#e0e0e8';
+      // 3 tiny steam pixels rising
+      const steamOffset = (animFrame % 20) * 0.5;
+      ctx.fillRect(cm.x + 5, cm.y - 2 - steamOffset, 1, 1);
+      ctx.fillRect(cm.x + 4, cm.y - 4 - steamOffset, 1, 1);
+      ctx.fillRect(cm.x + 6, cm.y - 6 - steamOffset, 1, 1);
+      ctx.restore();
     }
 
     // Prop state cleanup (every 60 frames)
