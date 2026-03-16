@@ -220,10 +220,8 @@ export function AgentDetail() {
                 <span className="agent-token-value">{formatTokenCount(agentTokens.output)}</span>
               </div>
               <div className="agent-token-row">
-                <span className="agent-token-label">Est. cost</span>
-                <span className="agent-token-value">
-                  ${((agentTokens.input * 15 + agentTokens.output * 75) / 1_000_000).toFixed(2)}
-                </span>
+                <span className="agent-token-label">Total</span>
+                <span className="agent-token-value">{formatTokenCount(agentTokens.total)}</span>
               </div>
             </div>
           )}

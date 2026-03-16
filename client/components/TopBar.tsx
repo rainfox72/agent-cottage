@@ -4,21 +4,27 @@ import { formatDuration, formatRelativeTime } from '../utils/time';
 import { useAttentionCount } from './AttentionQueue';
 
 interface TokenTotals { input: number; output: number; total: number }
-interface TokenState { byAgent: Record<string, TokenTotals>; sessionTotal: TokenTotals }
-
-function formatCost(tokens: TokenTotals | undefined): string {
-  if (!tokens || tokens.total === 0) return '—';
-  // Rough cost estimate: assume Claude Opus pricing ($15/$75 per 1M)
-  const cost = (tokens.input * 15 + tokens.output * 75) / 1_000_000;
-  return cost < 0.01 ? '<$0.01' : `$${cost.toFixed(2)}`;
+interface TokenScanResult {
+  byAgent: Record<string, TokenTotals>;
+  sessionTotal: TokenTotals;
+  windows: { '5h': TokenTotals; '24h': TokenTotals; '7d': TokenTotals };
+  hourlyRate: number[];
 }
 
-function useTokenState(): TokenState | null {
-  const [tokens, setTokens] = useState<TokenState | null>(null);
-  const mode = useOfficeStore(s => s.session.mode);
+type TokenWindow = 'session' | '5h' | '24h' | '7d';
+
+function formatTokens(total: number): string {
+  if (total === 0) return '—';
+  if (total >= 1_000_000_000) return `${(total / 1_000_000_000).toFixed(1)}B`;
+  if (total >= 1_000_000) return `${(total / 1_000_000).toFixed(1)}M`;
+  if (total >= 1_000) return `${(total / 1_000).toFixed(1)}K`;
+  return total.toString();
+}
+
+function useTokenState(): TokenScanResult | null {
+  const [tokens, setTokens] = useState<TokenScanResult | null>(null);
 
   useEffect(() => {
-    // Poll tokens in any mode — cost is useful even when idle
     const poll = () => {
       fetch('/api/tokens')
         .then(r => r.json())
@@ -28,7 +34,7 @@ function useTokenState(): TokenState | null {
     poll();
     const id = setInterval(poll, 5000);
     return () => clearInterval(id);
-  }, [mode]);
+  }, []);
 
   return tokens;
 }
@@ -57,7 +63,7 @@ export function TopBar() {
 
   const attentionCount = useAttentionCount();
   const tokenState = useTokenState();
-  const sessionCost = tokenState ? formatCost(tokenState.sessionTotal) : null;
+  const [tokenWindow, setTokenWindow] = useState<TokenWindow>('5h');
 
   const mode = session.mode;
   const badge = getModeBadge(mode);
@@ -112,12 +118,31 @@ export function TopBar() {
               <span className="stat-text stat-dim">{sessionDuration}</span>
             </>
           )}
-          {sessionCost && sessionCost !== '—' && (
-            <>
-              <span className="stat-separator" />
-              <span className="stat-text stat-dim" title="Estimated session cost">{sessionCost}</span>
-            </>
-          )}
+          {tokenState && (() => {
+            const winTokens = tokenWindow === 'session'
+              ? tokenState.sessionTotal
+              : tokenState.windows[tokenWindow];
+            const label = tokenWindow === 'session' ? 'all' : tokenWindow;
+            const formatted = formatTokens(winTokens?.total ?? 0);
+            if (formatted === '—') return null;
+            return (
+              <>
+                <span className="stat-separator" />
+                <span
+                  className="stat-text stat-dim token-badge"
+                  title={`Tokens used (${label}). Click to cycle window.`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => {
+                    const order: TokenWindow[] = ['5h', '24h', '7d', 'session'];
+                    const idx = order.indexOf(tokenWindow);
+                    setTokenWindow(order[(idx + 1) % order.length]);
+                  }}
+                >
+                  {formatted} tok · {label}
+                </span>
+              </>
+            );
+          })()}
           {lastEventStr && mode !== 'idle' && (
             <>
               <span className="stat-separator" />
