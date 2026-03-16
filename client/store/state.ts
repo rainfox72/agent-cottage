@@ -254,10 +254,12 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
         }
 
         // Huddle release: check for workflow completion or workflowId divergence
-        // Release agents from huddle seats if they no longer share a workflowId
+        // Only applies to PRIMARY agents — sub-agents at table/round seats are there
+        // via normal assignSubAgentSeat, not huddle relocation
         const huddleOccupants = (getAllSeats() as ReadonlyArray<{ type: string; occupantId: string | null }>)
           .filter(s => (s.type === 'table' || s.type === 'round') && s.occupantId)
-          .map(s => s.occupantId!);
+          .map(s => s.occupantId!)
+          .filter(id => agents.active[id]?.kind === 'primary');  // Skip sub-agents
         if (huddleOccupants.length > 0) {
           // Group by workflowId
           const wfGroups = new Map<string, string[]>();
@@ -268,7 +270,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
             group.push(id);
             wfGroups.set(wf, group);
           }
-          // Release agents that are alone in their workflowId group
+          // Release primary agents that are alone in their workflowId group
           for (const [, group] of wfGroups) {
             if (group.length < 2) {
               releaseHuddle(group);
