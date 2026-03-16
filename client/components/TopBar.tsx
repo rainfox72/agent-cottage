@@ -1,5 +1,6 @@
 import { useOfficeStore } from '../store/state';
 import { formatDuration, formatRelativeTime } from '../utils/time';
+import { useAttentionCount } from './AttentionQueue';
 
 function getModeBadge(mode: 'live' | 'demo' | 'idle') {
   switch (mode) {
@@ -22,6 +23,8 @@ export function TopBar() {
   const workflowName = activeWorkflow?.name
     || Object.values(workflows.workflows).find(w => w.status === 'completed')?.name
     || 'No workflow';
+
+  const attentionCount = useAttentionCount();
 
   const mode = session.mode;
   const badge = getModeBadge(mode);
@@ -64,6 +67,9 @@ export function TopBar() {
           ))}
           {subCount > 0 && (
             <span className="stat-text">+{subCount} sub</span>
+          )}
+          {attentionCount > 0 && (
+            <span className="attention-badge" title="Items need attention">⚠ {attentionCount}</span>
           )}
           <span className="stat-separator" />
           <span className="stat-text">{workflowName}</span>

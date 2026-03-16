@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { TopBar } from './components/TopBar';
 import { AgentDetail } from './components/AgentDetail';
+import { AttentionQueue } from './components/AttentionQueue';
 import { TaskBoard } from './components/TaskBoard';
 import { EventLog } from './components/EventLog';
 import { OfficeCanvas } from './canvas/OfficeCanvas';
@@ -22,6 +23,7 @@ export function App() {
         </div>
         <div className="side-panels">
           <AgentDetail />
+          <AttentionQueue />
           <TaskBoard />
           <EventLog />
         </div>
