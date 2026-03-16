@@ -23,9 +23,13 @@ export const COZY_POSITIONS = {
   tv:            { x: 20, y: 168, w: 28, h: 16 },   // Phase 10b: slightly larger
   gameConsole:   { x: 22, y: 188, w: 24, h: 6 },    // Phase 10b: media shelf under TV
 
-  // Extra plants (Phase 10b)
-  plantB:        { x: 92, y: 192, w: 12, h: 20 },   // between rest + work zones
-  plantC:        { x: 430, y: 200, w: 10, h: 18 },   // right side reading nook area
+  // Bushy plants (Phase 10b — user prefers this style)
+  plantB:        { x: 92, y: 192, w: 12, h: 20 },    // between rest + work zones
+  plantC:        { x: 430, y: 200, w: 12, h: 20 },   // right side reading nook area
+  plantD:        { x: 108, y: 62, w: 14, h: 22 },    // kitchen-work zone boundary
+  plantE:        { x: 310, y: 120, w: 12, h: 20 },   // between aux desks, right cluster
+  plantF:        { x: 190, y: 192, w: 14, h: 22 },   // left of shared table
+  plantG:        { x: 456, y: 110, w: 12, h: 20 },   // far right wall accent
 
   // Environmental clutter
   photoFrames:   [
@@ -337,42 +341,92 @@ export function drawGameConsole(ctx: CanvasRenderingContext2D) {
 }
 
 // ── Extra Plants ──
+/** Reusable bushy plant — multi-layered green with pot (user's preferred style) */
+function drawBushyPlant(
+  ctx: CanvasRenderingContext2D, x: number, y: number,
+  size: 'small' | 'medium' | 'large',
+  potColor: string = '#6a5040',
+  variant: number = 0,  // 0-3 for leaf pattern variation
+) {
+  const s = size === 'small' ? 0.8 : size === 'large' ? 1.3 : 1.0;
+  const pw = Math.round(8 * s);
+  const ph = Math.round(6 * s);
+  const lw = Math.round(12 * s);
+  const lh = Math.round(10 * s);
+
+  // Pot
+  ctx.fillStyle = potColor;
+  ctx.fillRect(x + Math.round(2 * s), y + Math.round(14 * s), pw, ph);
+  ctx.fillStyle = '#5a4030';
+  ctx.fillRect(x + Math.round(3 * s), y + Math.round(15 * s), pw - 2, ph - 2);
+
+  // Stem
+  ctx.fillStyle = '#4a7838';
+  ctx.fillRect(x + Math.round(5 * s), y + Math.round(10 * s), Math.round(2 * s), Math.round(4 * s));
+
+  // Main leaf mass (dark green)
+  ctx.fillStyle = '#2a5828';
+  ctx.fillRect(x + Math.round(1 * s), y + Math.round(4 * s), lw - 2, lh - 2);
+
+  // Mid-green layer
+  ctx.fillStyle = '#3a6838';
+  ctx.fillRect(x + Math.round(2 * s), y + Math.round(2 * s), lw - 4, lh - 2);
+
+  // Light green highlights (vary by variant)
+  ctx.fillStyle = '#4a8848';
+  if (variant === 0) {
+    ctx.fillRect(x + Math.round(3 * s), y + Math.round(1 * s), Math.round(4 * s), Math.round(3 * s));
+    ctx.fillRect(x + Math.round(7 * s), y + Math.round(3 * s), Math.round(3 * s), Math.round(3 * s));
+  } else if (variant === 1) {
+    ctx.fillRect(x + Math.round(1 * s), y + Math.round(3 * s), Math.round(3 * s), Math.round(4 * s));
+    ctx.fillRect(x + Math.round(5 * s), y + Math.round(1 * s), Math.round(5 * s), Math.round(3 * s));
+  } else if (variant === 2) {
+    ctx.fillRect(x + Math.round(2 * s), y + Math.round(2 * s), Math.round(5 * s), Math.round(2 * s));
+    ctx.fillRect(x + Math.round(6 * s), y + Math.round(5 * s), Math.round(4 * s), Math.round(3 * s));
+  } else {
+    ctx.fillRect(x + Math.round(4 * s), y + Math.round(1 * s), Math.round(3 * s), Math.round(4 * s));
+    ctx.fillRect(x + Math.round(1 * s), y + Math.round(5 * s), Math.round(4 * s), Math.round(3 * s));
+  }
+
+  // Bright leaf tips
+  ctx.fillStyle = '#5a9a58';
+  ctx.fillRect(x + Math.round(3 * s), y, Math.round(2 * s), Math.round(2 * s));
+  ctx.fillRect(x + Math.round(8 * s), y + Math.round(2 * s), Math.round(2 * s), Math.round(1 * s));
+
+  // Outer drooping leaves
+  ctx.fillStyle = '#2a5828';
+  ctx.fillRect(x, y + Math.round(6 * s), Math.round(2 * s), Math.round(4 * s));
+  ctx.fillRect(x + lw - Math.round(2 * s), y + Math.round(6 * s), Math.round(2 * s), Math.round(4 * s));
+}
+
 export function drawPlantB(ctx: CanvasRenderingContext2D) {
   const { x, y } = COZY_POSITIONS.plantB;
-  // Pot
-  ctx.fillStyle = '#6a5040';
-  ctx.fillRect(x + 2, y + 14, 8, 6);
-  ctx.fillStyle = '#5a4030';
-  ctx.fillRect(x + 3, y + 15, 6, 4);
-  // Leaves (bushy)
-  ctx.fillStyle = '#3a6838';
-  ctx.fillRect(x + 1, y + 6, 10, 8);
-  ctx.fillStyle = '#4a7848';
-  ctx.fillRect(x + 3, y + 2, 6, 6);
-  ctx.fillStyle = '#2a5828';
-  ctx.fillRect(x, y + 8, 3, 4);
-  ctx.fillRect(x + 9, y + 8, 3, 4);
-  // Stem
-  ctx.fillStyle = '#5a8a48';
-  ctx.fillRect(x + 5, y + 10, 2, 4);
+  drawBushyPlant(ctx, x, y, 'medium', '#6a5040', 0);
 }
 
 export function drawPlantC(ctx: CanvasRenderingContext2D) {
   const { x, y } = COZY_POSITIONS.plantC;
-  // Tall snake plant style
-  // Pot
-  ctx.fillStyle = '#5c6b50';
-  ctx.fillRect(x + 1, y + 12, 8, 6);
-  // Leaves (tall, thin)
-  ctx.fillStyle = '#3a6838';
-  ctx.fillRect(x + 3, y, 2, 12);
-  ctx.fillRect(x + 6, y + 2, 2, 10);
-  ctx.fillStyle = '#4a8048';
-  ctx.fillRect(x + 1, y + 4, 2, 8);
-  // Yellow edges (snake plant pattern)
-  ctx.fillStyle = '#8a9a48';
-  ctx.fillRect(x + 3, y + 1, 1, 3);
-  ctx.fillRect(x + 7, y + 3, 1, 3);
+  drawBushyPlant(ctx, x, y, 'medium', '#5c6b50', 1);
+}
+
+export function drawPlantD(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantD;
+  drawBushyPlant(ctx, x, y, 'large', '#6a5040', 2);
+}
+
+export function drawPlantE(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantE;
+  drawBushyPlant(ctx, x, y, 'small', '#5a4838', 3);
+}
+
+export function drawPlantF(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantF;
+  drawBushyPlant(ctx, x, y, 'large', '#6a5040', 1);
+}
+
+export function drawPlantG(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantG;
+  drawBushyPlant(ctx, x, y, 'medium', '#5c6b50', 0);
 }
 
 // ── Environmental Clutter ──
