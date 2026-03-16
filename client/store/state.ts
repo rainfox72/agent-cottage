@@ -10,7 +10,7 @@ import type {
   FullStateSnapshot,
   SessionState,
 } from '@shared/types';
-import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary } from '../canvas/seats';
+import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary, reconcileHuddle, releaseHuddle } from '../canvas/seats';
 
 export interface TransitionAgent {
   type: 'spawn' | 'archive';
@@ -18,6 +18,12 @@ export interface TransitionAgent {
   agentSnapshot: AgentState;
   /** Snapshotted render position (scene-space) for archive fade-out */
   renderPos?: { x: number; y: number };
+}
+
+export interface HandoffTransition {
+  fromAgentId: string;
+  toAgentId: string;
+  startTime: number;
 }
 
 interface OfficeStore {
@@ -30,6 +36,7 @@ interface OfficeStore {
   hoveredAgentId: string | null;
   eventTypeFilter: Set<string> | null;
   transitionAgents: Record<string, TransitionAgent>;
+  handoffTransitions: HandoffTransition[];
   snapshotVersion: number;
   connected: boolean;
   session: SessionState;
@@ -82,6 +89,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
   hoveredAgentId: null,
   eventTypeFilter: null,
   transitionAgents: {},
+  handoffTransitions: [],
   snapshotVersion: 0,
   connected: false,
   session: {
@@ -118,6 +126,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
         let timeline = [...store.timeline];
         let snapshotVersion = store.snapshotVersion;
         const newTransitions = { ...store.transitionAgents };
+        const newHandoffs: HandoffTransition[] = [...store.handoffTransitions.filter(h => now - h.startTime < 600)];
         const now = Date.now();
 
         for (const m of batch) {
@@ -159,6 +168,16 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
             }
           }
 
+          // Detect handoff events for animation
+          if (m.event.type === 'handoff.accepted') {
+            const payload = m.event.payload as { fromAgentId: string; toAgentId: string };
+            newHandoffs.push({
+              fromAgentId: payload.fromAgentId,
+              toAgentId: payload.toAgentId,
+              startTime: now,
+            });
+          }
+
           // Reconcile idle primaries + debounce status on status change
           if (m.event.type === 'agent.status_changed') {
             const payload = m.event.payload as { id: string; status: AgentStatus };
@@ -190,10 +209,27 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           if (m.session) session = m.session;
         }
 
+        // Huddle relocation: group agents by workflowId
+        const workflowAgents = new Map<string, string[]>();
+        for (const agent of Object.values(agents.active)) {
+          if (agent.workflowId && agent.status !== 'idle' && agent.status !== 'blocked') {
+            if (!workflowAgents.has(agent.workflowId)) workflowAgents.set(agent.workflowId, []);
+            workflowAgents.get(agent.workflowId)!.push(agent.id);
+          }
+        }
+        for (const [, ids] of workflowAgents) {
+          if (ids.length >= 2) {
+            reconcileHuddle(ids);
+          } else {
+            releaseHuddle(ids);
+          }
+        }
+
         set({
           snapshotVersion,
           timeline: timeline.slice(-200),
           transitionAgents: newTransitions,
+          handoffTransitions: newHandoffs,
           agents,
           tasks,
           workflows,

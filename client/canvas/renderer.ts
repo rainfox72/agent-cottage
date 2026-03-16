@@ -44,6 +44,7 @@ export interface RenderState {
   agents: AgentProjection;
   selectedAgentId: string | null;
   transitionAgents: Record<string, TransitionAgent>;
+  handoffTransitions?: Array<{ fromAgentId: string; toAgentId: string; startTime: number }>;
   /** Global activity level 0-1 driving ambient effects (event frequency) */
   activityScalar?: number;
 }
@@ -380,6 +381,19 @@ export class OfficeRenderer {
               c.restore();
             },
           });
+        } else if (agent.status === 'blocked') {
+          // Amber "!" bubble for blocked agents (even without displayActivity)
+          drawables.push({
+            sortY: ay - 4,
+            layer: LAYER.FOREGROUND,
+            draw: (c) => {
+              c.save();
+              c.globalAlpha = transAlpha;
+              const blink = Math.floor(animFrame * 0.08) % 2;
+              drawSpeechBubble(c, ax, ay - 4, blink ? '!' : '!!', { ...colors, body: '#d89040', bodyLight: '#f0b028' });
+              c.restore();
+            },
+          });
         }
 
         // Hit box uses actual render position
@@ -647,19 +661,49 @@ export class OfficeRenderer {
       const cx = members.reduce((s, m) => s + m.x, 0) / members.length;
       const cy = members.reduce((s, m) => s + m.y, 0) / members.length;
       const maxDist = Math.max(30, ...members.map(m => Math.hypot(m.x - cx, m.y - cy)));
-      const primaryColor = getColors(members[0].identity).bodyLight;
       const sortY = cy;
-      const breath = 0.05 + 0.03 * Math.sin(animFrame * 0.03); // subtle breathing
+      const breath = 0.02 + 0.01 * Math.sin(animFrame * 0.03); // very subtle breathing
+      const dashOffset = animFrame * 0.3; // slow marching ants
       drawables.push({
         sortY,
         layer: LAYER.GLOW,
         draw: (c) => {
           c.save();
-          c.globalAlpha = breath;
-          c.fillStyle = primaryColor;
+          // Subtle dashed outline instead of filled ellipse
+          c.globalAlpha = breath * 3; // outline is thinner so needs slightly more alpha
+          c.strokeStyle = PALETTE.shadow;
+          c.lineWidth = 1;
+          c.setLineDash([3, 3]);
+          c.lineDashOffset = dashOffset;
           c.beginPath();
           c.ellipse(cx + 5, cy + 8, maxDist + 15, maxDist * 0.6 + 10, 0, 0, Math.PI * 2);
-          c.fill();
+          c.stroke();
+          c.restore();
+        },
+      });
+    }
+
+    // ── Handoff arc animations ──
+    const HANDOFF_DURATION_MS = 500;
+    for (const handoff of (state.handoffTransitions || [])) {
+      const fromPos = agentPositions[handoff.fromAgentId];
+      const toPos = agentPositions[handoff.toAgentId];
+      if (!fromPos || !toPos) continue;
+      const elapsed = Date.now() - handoff.startTime;
+      if (elapsed > HANDOFF_DURATION_MS) continue;
+      const t = elapsed / HANDOFF_DURATION_MS;
+      const alpha = 1 - t;
+      // Simple arc: lerp x, parabolic y
+      const px = fromPos.x + (toPos.x - fromPos.x) * t;
+      const py = fromPos.y + (toPos.y - fromPos.y) * t - Math.sin(t * Math.PI) * 30;
+      drawables.push({
+        sortY: py,
+        layer: LAYER.FOREGROUND,
+        draw: (c) => {
+          c.save();
+          c.globalAlpha = alpha * 0.9;
+          c.fillStyle = '#e0e0e8';
+          c.fillRect(Math.round(px), Math.round(py), 2, 2);
           c.restore();
         },
       });

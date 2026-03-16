@@ -102,20 +102,81 @@ export function assignSubAgentSeat(agentId: string): Seat | null {
   return null; // No seat available — fall back to parent-relative offset
 }
 
+// ── Huddle relocation ──
+
+/** Assign agents sharing a workflowId to adjacent shared-table seats */
+export function reconcileHuddle(agentIds: string[]): void {
+  if (agentIds.length < 2) return;
+
+  // Use symmetric facing pairs for collaboration signal
+  const huddleSeats = seats.filter(s => s.type === 'table' || s.type === 'round');
+  // Find facing pairs (same x or nearby, opposite facing)
+  const facingPairs: [Seat, Seat][] = [];
+  const tableSeats = huddleSeats.filter(s => s.type === 'table');
+  for (let i = 0; i < tableSeats.length; i++) {
+    for (let j = i + 1; j < tableSeats.length; j++) {
+      if (tableSeats[i].x === tableSeats[j].x && tableSeats[i].facing !== tableSeats[j].facing) {
+        facingPairs.push([tableSeats[i], tableSeats[j]]);
+      }
+    }
+  }
+
+  // Assign agents to huddle seats (release existing seats first)
+  let assigned = 0;
+  for (const agentId of agentIds) {
+    if (assigned >= huddleSeats.length) break;
+    // Find a free huddle seat (prefer facing pairs first)
+    const freePair = facingPairs.find(([a, b]) => !a.occupantId && !b.occupantId);
+    if (freePair && assigned < agentIds.length - 1) {
+      releaseSeat(agentId);
+      freePair[0].occupantId = agentId;
+      assigned++;
+      const nextAgent = agentIds[assigned];
+      if (nextAgent) {
+        releaseSeat(nextAgent);
+        freePair[1].occupantId = nextAgent;
+        assigned++;
+      }
+    } else {
+      const freeSeat = huddleSeats.find(s => !s.occupantId);
+      if (freeSeat) {
+        releaseSeat(agentId);
+        freeSeat.occupantId = agentId;
+        assigned++;
+      }
+    }
+  }
+}
+
+/** Release all huddle seats for agents returning to desks */
+export function releaseHuddle(agentIds: string[]): void {
+  for (const agentId of agentIds) {
+    const seat = seats.find(s => s.occupantId === agentId && (s.type === 'table' || s.type === 'round'));
+    if (seat) seat.occupantId = null;
+  }
+}
+
 const IDLE_COUCH_THRESHOLD_MS = 60_000; // 60 seconds before moving to couch
 
-/** Reconcile primary agent idle ↔ working transitions */
+/** Reconcile primary agent idle/blocked ↔ working transitions */
 export function reconcileIdlePrimary(agentId: string, status: AgentStatus, lastEventAt?: number): void {
   const heldSofa = seats.find(s => s.occupantId === agentId && s.type === 'sofa');
 
-  if (status === 'idle') {
-    // Only move to sofa after sustained idle period
+  if (status === 'blocked') {
+    // Blocked → move to sofa immediately (no threshold — user must act)
+    if (!heldSofa) {
+      const freeSofa = seats.find(s => s.type === 'sofa' && !s.occupantId);
+      if (freeSofa) freeSofa.occupantId = agentId;
+    }
+  } else if (status === 'idle') {
+    // Idle → move to sofa only after sustained period
     const idleDuration = lastEventAt ? (Date.now() - lastEventAt) : 0;
     if (!heldSofa && idleDuration >= IDLE_COUCH_THRESHOLD_MS) {
       const freeSofa = seats.find(s => s.type === 'sofa' && !s.occupantId);
       if (freeSofa) freeSofa.occupantId = agentId;
     }
   } else {
+    // Any working status → return to desk immediately
     if (heldSofa) {
       heldSofa.occupantId = null;
     }

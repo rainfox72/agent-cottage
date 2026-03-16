@@ -164,6 +164,7 @@ export function OfficeCanvas() {
         agents: store.agents,
         selectedAgentId: store.selectedAgentId,
         transitionAgents: store.transitionAgents,
+        handoffTransitions: store.handoffTransitions,
         activityScalar,
       }, frame);
 
