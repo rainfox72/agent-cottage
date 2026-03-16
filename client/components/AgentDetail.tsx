@@ -44,6 +44,8 @@ export function AgentDetail() {
   const session = useOfficeStore(s => s.session);
   const [, setTick] = useState(0);
 
+  const agentTokens = useAgentTokens(selectedId);
+
   // Tick every second for time-in-status
   useEffect(() => {
     if (!selectedId) return;
@@ -80,7 +82,6 @@ export function AgentDetail() {
     );
   }
 
-  const agentTokens = useAgentTokens(selectedId);
   const isArchived = selectedId in agents.archived;
   const currentTask = agent.currentTaskId ? tasks.tasks[agent.currentTaskId] : null;
   const identityClass = getIdentityClass(agent.identity);
