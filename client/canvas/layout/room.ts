@@ -87,16 +87,18 @@ export function drawWalls(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(backWallX, backWallY, backWallW, 3);
 
   // Dado rail (1px highlight at 20px from wall top)
+  ctx.save();
   ctx.fillStyle = PALETTE.wallTop;
   ctx.globalAlpha = 0.5;
   ctx.fillRect(backWallX, backWallY + 20, backWallW, 1);
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Baseboard (2px dark strip at wall bottom)
   ctx.fillStyle = PALETTE.wallDark;
   ctx.fillRect(backWallX, backWallY + backWallH - 2, backWallW, 2);
 
   // Wall texture noise — dithered aging (Gemini R4)
+  ctx.save();
   ctx.fillStyle = PALETTE.wallDark;
   ctx.globalAlpha = 0.1;
   for (let wx = backWallX; wx < backWallX + backWallW; wx += 2) {
@@ -106,7 +108,7 @@ export function drawWalls(ctx: CanvasRenderingContext2D) {
       }
     }
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Left wall
   ctx.fillStyle = PALETTE.wallBase;

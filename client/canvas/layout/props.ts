@@ -52,14 +52,16 @@ export function drawPlant(ctx: CanvasRenderingContext2D, x: number, y: number) {
 export function drawWaterCooler(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fillStyle = PALETTE.surfaceLight;
   ctx.fillRect(x + 2, y + 8, 8, 12);
+  ctx.save();
   ctx.fillStyle = PALETTE.wallTop;
   ctx.globalAlpha = 0.4;
   ctx.fillRect(x + 3, y, 6, 9);
-  ctx.globalAlpha = 1;
+  ctx.restore();
+  ctx.save();
   ctx.fillStyle = '#639bff';
   ctx.globalAlpha = 0.3;
   ctx.fillRect(x + 4, y + 1, 2, 6);
-  ctx.globalAlpha = 1;
+  ctx.restore();
   ctx.fillStyle = '#f43f5e';
   ctx.fillRect(x + 2, y + 10, 2, 2);
   ctx.fillStyle = '#38bdf8';

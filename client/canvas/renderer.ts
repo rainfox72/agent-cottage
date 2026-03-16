@@ -682,10 +682,15 @@ export class OfficeRenderer {
       draw: (c) => drawSofaFront(c),
     });
 
-    // ── Sort and draw ──
+    // ── Sort and draw (with error boundary per drawable) ──
     drawables.sort((a, b) => a.sortY - b.sortY || a.layer - b.layer);
     for (const d of drawables) {
-      d.draw(ctx);
+      try {
+        d.draw(ctx);
+      } catch (err) {
+        // One bad drawable must not kill the entire render loop
+        console.warn('[render] Drawable error:', err);
+      }
     }
   }
 

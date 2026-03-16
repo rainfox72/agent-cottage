@@ -44,10 +44,11 @@ export function drawDeskRear(ctx: CanvasRenderingContext2D, deskX: number, deskY
   ctx.fillRect(deskX + 9, deskY, 1, 2);  // pen tip
 
   // Specular highlight under lamp shade (Gemini R4)
+  ctx.save();
   ctx.fillStyle = PALETTE.surfaceLight;
   ctx.globalAlpha = 0.4;
   ctx.fillRect(deskX + 32, deskY + 1, 2, 1);
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 /** Monitor on desk (taller: 12x10) */
@@ -60,10 +61,11 @@ export function drawDeskMonitor(ctx: CanvasRenderingContext2D, deskX: number, de
   ctx.fillRect(mx, my, 12, 10);
 
   // Screen glow
+  ctx.save();
   ctx.fillStyle = accentColor;
   ctx.globalAlpha = 0.25;
   ctx.fillRect(mx + 1, my + 1, 10, 8);
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Screen content lines moved to drawMonitorScreenContent (dynamic queue)
 
@@ -72,10 +74,11 @@ export function drawDeskMonitor(ctx: CanvasRenderingContext2D, deskX: number, de
   ctx.fillRect(mx + 4, my + 10, 4, 2);
 
   // Accent LED
+  ctx.save();
   ctx.fillStyle = accentColor;
   ctx.globalAlpha = 0.7;
   ctx.fillRect(mx + 5, my, 2, 1);
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 /** Desk front panel + legs */
@@ -97,10 +100,11 @@ export function drawDeskFront(ctx: CanvasRenderingContext2D, deskX: number, desk
 /** Desk chair (10x8, identity-tinted) — drawn in dynamic queue before agent */
 export function drawChair(ctx: CanvasRenderingContext2D, x: number, y: number, accentColor: string) {
   // Chair back (10x4)
+  ctx.save();
   ctx.fillStyle = accentColor;
   ctx.globalAlpha = 0.3;
   ctx.fillRect(x, y, 10, 4);
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Chair back frame
   ctx.fillStyle = PALETTE.surfaceDark;
@@ -146,10 +150,11 @@ export function drawAuxDesk(ctx: CanvasRenderingContext2D, desk: AuxDeskConfig) 
   const my = y + desk.monitorOffsetY;
   ctx.fillStyle = '#0a0a12';
   ctx.fillRect(mx, my, 10, 7);
+  ctx.save();
   ctx.fillStyle = PALETTE.monitorGlow;
   ctx.globalAlpha = 0.2;
   ctx.fillRect(mx + 1, my + 1, 8, 5);
-  ctx.globalAlpha = 1;
+  ctx.restore();
   // Stand
   ctx.fillStyle = PALETTE.surfaceDark;
   ctx.fillRect(mx + 3, my + 7, 4, 2);
