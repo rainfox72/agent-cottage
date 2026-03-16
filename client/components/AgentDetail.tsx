@@ -62,10 +62,10 @@ export function AgentDetail() {
   // Handoff chain for current task
   const handoffChain = currentTask?.handoffHistory || [];
 
-  // Recent events (last 3)
+  // Recent events (last 10)
   const recentEvents = timeline
     .filter(e => eventInvolvesAgent(e, selectedId))
-    .slice(-3);
+    .slice(-10);
 
   // Freshness: last workflow event involving this agent
   const lastWorkflowEvent = [...timeline]
@@ -91,10 +91,25 @@ export function AgentDetail() {
             </div>
           </div>
 
-          {/* Status with time-in-status */}
+          {/* Status with time-in-status + focus button */}
           <div className="agent-status-row">
             <span className={`status-badge ${agent.status}`}>{agent.status}</span>
             <span className="time-in-status">{formatDuration(agent.lastEventAt)}</span>
+            {agent.kind === 'primary' && !isArchived && (
+              <button
+                className="focus-terminal-btn"
+                title="Focus terminal (macOS)"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fetch(`/api/focus/${agent.id}`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(d => { if (d.error) console.warn(`[focus] ${d.error}`); })
+                    .catch(() => {});
+                }}
+              >
+                ⌨
+              </button>
+            )}
           </div>
 
           {/* Hero: Active task */}

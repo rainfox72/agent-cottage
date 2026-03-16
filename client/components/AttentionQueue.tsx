@@ -7,6 +7,7 @@ interface AttentionItem {
   detail: string;
   agentId?: string;
   taskId?: string;
+  action?: { label: string; handler: () => void };
 }
 
 function computeAttentionItems(): AttentionItem[] {
@@ -23,6 +24,12 @@ function computeAttentionItems(): AttentionItem[] {
         label: `${agent.name || agent.id} is blocked`,
         detail: agent.blockedReason || 'Waiting for user input',
         agentId: agent.id,
+        action: agent.kind === 'primary' ? {
+          label: 'Focus Terminal',
+          handler: () => {
+            fetch(`/api/focus/${agent.id}`, { method: 'POST' }).catch(() => {});
+          },
+        } : undefined,
       });
     }
   }
@@ -45,12 +52,26 @@ function computeAttentionItems(): AttentionItem[] {
     if (agent.kind === 'sub') {
       const age = now - agent.lastEventAt;
       if (age > 5 * 60 * 1000) {
+        const staleAgentId = agent.id;
         items.push({
           id: `stale-${agent.id}`,
           severity: 'warning',
           label: `Stale: ${agent.name || agent.id}`,
           detail: `No events for ${Math.round(age / 60000)}min`,
           agentId: agent.id,
+          action: {
+            label: 'Archive',
+            handler: () => {
+              fetch('/ingest/manual', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  type: 'agent.archived',
+                  payload: { id: staleAgentId, reason: 'Manual cleanup from attention queue' },
+                }),
+              }).catch(() => {});
+            },
+          },
         });
       }
     }
@@ -124,7 +145,17 @@ export function AttentionQueue() {
             </span>
             <div className="attention-content">
               <div className="attention-label">{item.label}</div>
-              <div className="attention-detail">{item.detail}</div>
+              <div className="attention-detail">
+                {item.detail}
+                {item.action && (
+                  <button
+                    className="attention-action-btn"
+                    onClick={(e) => { e.stopPropagation(); item.action!.handler(); }}
+                  >
+                    {item.action.label}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}
