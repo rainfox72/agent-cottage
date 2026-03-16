@@ -46,6 +46,11 @@ const COLLISION_RECTS: CollisionRect[] = [
     w: PROP_POSITIONS.bin.w, h: PROP_POSITIONS.bin.h },
   // Planter divider (drawn at hardcoded position in renderer)
   { x: 80, y: 216, w: 16, h: 6 },
+  // Phase 10: Reading nook
+  { x: 380, y: 195, w: 22, h: 24 },   // wingback chair
+  { x: 406, y: 205, w: 12, h: 10 },   // side table
+  // Phase 10: TV (wall-mounted, but extends into walkable zone)
+  { x: 22, y: 175, w: 24, h: 14 },
 ];
 
 /** Build static collision grid. true = blocked. Computed once at startup. */

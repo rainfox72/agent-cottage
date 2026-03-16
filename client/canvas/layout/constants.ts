@@ -205,7 +205,7 @@ export const PROP_POSITIONS = {
   // PNG props
   bookshelf:   { x: 200, y: 14,  w: 32, h: 16 },    // back wall
   painting:    { x: 290, y: 16,  w: 20, h: 14 },    // back wall
-  clock:       { x: 170, y: 12,  w: 8,  h: 16 },    // back wall
+  clock:       { x: 120, y: 12,  w: 8,  h: 16 },    // back wall (relocated Phase 10: was x:170, now between kitchen + window)
   bin:         { x: 140, y: 118, w: 16, h: 16 },     // near desks
   largePlant:  { x: 14,  y: 195, w: 14, h: 24 },    // near sofa
   coffeeTable: { x: 38,  y: 232, w: 24, h: 10 },    // in front of sofa

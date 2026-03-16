@@ -3,8 +3,10 @@
 // Stage 2 (sofa→wander) is managed here
 
 import { isWalking, startWalk, getPOIs, getSofaDestination, PRIORITY } from './movement';
+import type { EnrichedPOI } from './movement';
 import { getSeatForAgent } from './seats';
 import type { AgentStatus } from '@shared/types';
+import { setPropActive } from './propState';
 
 interface IdleWanderState {
   stage: 'at_sofa' | 'walking_to_poi' | 'at_poi' | 'walking_to_sofa';
@@ -89,12 +91,20 @@ export function tickIdleLife(
 
   if (state.stage === 'walking_to_poi' && !isWalking(agentId)) {
     state.stage = 'at_poi';
-    state.dwellUntil = now + randomRange(POI_DWELL_MIN, POI_DWELL_MAX);
-    // Set POI position override so agent stays at POI, not sofa seat
+    // Use per-POI dwell times from enriched metadata
     const pois = getPOIs();
-    if (state.lastPOIIndex >= 0 && state.lastPOIIndex < pois.length) {
-      const poi = pois[state.lastPOIIndex];
-      poiPositionOverrides.set(agentId, poi.renderAnchor);
+    const currentPoi = state.lastPOIIndex >= 0 ? pois[state.lastPOIIndex] : null;
+    const dwellMin = currentPoi?.dwellMin ?? POI_DWELL_MIN;
+    const dwellMax = currentPoi?.dwellMax ?? POI_DWELL_MAX;
+    state.dwellUntil = now + randomRange(dwellMin, dwellMax);
+    // Set POI position override so agent stays at POI, not sofa seat
+    if (currentPoi) {
+      poiPositionOverrides.set(agentId, currentPoi.renderAnchor);
+      // Trigger prop state action if defined
+      if (currentPoi.onDwellStart) {
+        const propDuration = dwellMax;
+        setPropActive(currentPoi.onDwellStart, propDuration);
+      }
     }
     return;
   }

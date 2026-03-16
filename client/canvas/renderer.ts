@@ -19,6 +19,17 @@ import {
 import type { HitBox, Drawable } from './layout';
 import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
 import { drawParticles } from './particles';
+import { getCircadianState, drawCircadianOverlay, drawSunbeams } from './circadian';
+import type { CircadianState } from './circadian';
+import {
+  drawCoffeeMachine, drawFridge, drawCounter, drawSnackShelf,
+  drawWindowFrame, drawWindowSky, drawWindowCurtains, drawWindowHerbs,
+  drawWingbackChair, drawSideTable, drawArcLamp, drawArcLampGlow, drawTV,
+  drawPhotoFrames, drawShoes, drawOpenBook, drawScatteredPapers,
+  COZY_POSITIONS,
+} from './layout/cozy';
+import { isPropActive, cleanupPropStates } from './propState';
+import { updateCat, drawCat } from './pet';
 import { getAsset } from './assets';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
@@ -94,9 +105,8 @@ export class OfficeRenderer {
     drawRug(c, COLLAB_RUG);
     drawRug(c, RUNNER_RUG);  // central runner connecting desk zone to collab (Gemini R4)
 
-    // Phase 5b: Floor lamp glow pools (before furniture, warm zone spots)
-    drawFloorLampGlow(c, SOFA_FLOOR_LAMP);
-    drawFloorLampGlow(c, COLLAB_FLOOR_LAMP);
+    // Phase 5b: Floor lamp glow pools — MOVED to dynamic draw for circadian scaling (Phase 10)
+    // drawFloorLampGlow now called per-frame in render() with lampMultiplier
 
     // Phase 5b: Ground shadows for standing furniture (drawn BEFORE furniture — Codex review fix)
     // Server rack (actual sprite is 24×40, PROP_POSITIONS.w/h are hit-test bounds)
@@ -127,13 +137,8 @@ export class OfficeRenderer {
       drawMonitorAmbientGlow(c, ws.deskX, ws.deskY, colors.screen, ws.monitorOffsetX, ws.monitorOffsetY);
     }
 
-    // Desk lamp glow (drawn before desks so glow is behind furniture)
-    for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
-      const lampCfg = LAMP_CONFIG[agentId as keyof typeof LAMP_CONFIG];
-      if (lampCfg) {
-        drawDeskLampGlow(c, ws.deskX, ws.deskY, lampCfg);
-      }
-    }
+    // Desk lamp glow — MOVED to dynamic draw for circadian scaling (Phase 10)
+    // drawDeskLampGlow now called per-frame in render() with lampMultiplier
 
     // Static desk parts (rear surfaces + monitors — they don't move)
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
@@ -187,6 +192,35 @@ export class OfficeRenderer {
     drawLargePottedPlant(c, 360, 90);
     drawFloorBook(c, 430, 180);
 
+    // ── Phase 10: Cozy furniture (static parts) ──
+    // Kitchenette
+    drawCounter(c);
+    drawSnackShelf(c);
+    drawCoffeeMachine(c);
+    drawFridge(c);  // default closed state in bgCache
+
+    // Window (frame, curtains, herbs — sky is dynamic)
+    drawWindowFrame(c);
+    drawWindowCurtains(c);
+    drawWindowHerbs(c);
+
+    // Reading nook
+    drawWingbackChair(c);
+    drawSideTable(c);
+    drawArcLamp(c);
+
+    // Ground shadows for new furniture
+    drawGroundShadow(c, COZY_POSITIONS.wingbackChair.x, COZY_POSITIONS.wingbackChair.y,
+      COZY_POSITIONS.wingbackChair.w, COZY_POSITIONS.wingbackChair.h);
+    drawGroundShadow(c, COZY_POSITIONS.sideTable.x, COZY_POSITIONS.sideTable.y,
+      COZY_POSITIONS.sideTable.w, COZY_POSITIONS.sideTable.h);
+
+    // Environmental clutter
+    drawPhotoFrames(c);
+    drawShoes(c);
+    drawOpenBook(c);
+    drawScatteredPapers(c);
+
     this.bgCache = bg;
     return bg;
   }
@@ -211,6 +245,48 @@ export class OfficeRenderer {
     ctx.drawImage(bg, 0, 0);
     this.hitBoxes = [];
     this._agentLabels = [];
+
+    // ── Phase 10: Circadian lighting ──
+    const circadian = getCircadianState();
+
+    // Window sky (dynamic — changes with time of day)
+    drawWindowSky(ctx, circadian.skyColor, circadian.isNight);
+
+    // Circadian tint overlay (after bg, before dynamic elements)
+    drawCircadianOverlay(ctx, SCENE_WIDTH, SCENE_HEIGHT, circadian);
+
+    // Sunbeam light strips (morning/golden hour)
+    drawSunbeams(ctx, COZY_POSITIONS.window.x, COZY_POSITIONS.window.y + COZY_POSITIONS.window.h + 3, circadian);
+
+    // Dynamic lamp glows (moved from bgCache for circadian scaling)
+    drawFloorLampGlow(ctx, { ...SOFA_FLOOR_LAMP, glowAlpha: SOFA_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
+    drawFloorLampGlow(ctx, { ...COLLAB_FLOOR_LAMP, glowAlpha: COLLAB_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
+    for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
+      const lampCfg = LAMP_CONFIG[agentId as keyof typeof LAMP_CONFIG];
+      if (lampCfg) {
+        drawDeskLampGlow(ctx, ws.deskX, ws.deskY, { ...lampCfg, glowAlpha: lampCfg.glowAlpha * circadian.lampMultiplier });
+      }
+    }
+    // Arc lamp glow (reading nook)
+    drawArcLampGlow(ctx, circadian.lampMultiplier);
+
+    // TV (dynamic flicker)
+    drawTV(ctx, animFrame);
+
+    // Fridge open state (if active)
+    if (isPropActive('fridge')) {
+      drawFridge(ctx, true);
+    }
+
+    // Prop state cleanup (every 60 frames)
+    if (animFrame % 60 === 0) cleanupPropStates();
+
+    // Update and draw pixel cat
+    updateCat(circadian);
+    drawCat(ctx, animFrame);
+
+    // Wandering mug (changes position based on time)
+    this.drawWanderingMug(ctx);
 
     // ── Build render queue ──
     const drawables: Drawable[] = [];
@@ -741,6 +817,31 @@ export class OfficeRenderer {
 
     // ── Particle effects (after agents, before UI overlays) ──
     drawParticles(ctx);
+  }
+
+  // ── Wandering mug — changes desk position every hour ──
+  private drawWanderingMug(ctx: CanvasRenderingContext2D) {
+    const mugPositions = [
+      { x: 72, y: 79 },     // Claude desk
+      { x: 182, y: 83 },    // Gemini desk
+      { x: 297, y: 79 },    // Codex desk
+      { x: 168, y: 198 },   // Shared table
+      { x: 410, y: 203 },   // Side table
+      { x: 48, y: 36 },     // Kitchen counter
+    ];
+    // Pick position based on current hour
+    const hour = new Date().getHours();
+    const idx = hour % mugPositions.length;
+    const pos = mugPositions[idx];
+
+    // Small mug (3×3px)
+    ctx.fillStyle = '#d8c0a0';
+    ctx.fillRect(pos.x, pos.y, 3, 3);
+    ctx.fillStyle = '#c0a880';
+    ctx.fillRect(pos.x + 1, pos.y + 1, 1, 1);
+    // Handle
+    ctx.fillStyle = '#d8c0a0';
+    ctx.fillRect(pos.x + 3, pos.y + 1, 1, 1);
   }
 
   hitTest(x: number, y: number): string | null {

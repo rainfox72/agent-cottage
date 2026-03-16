@@ -156,29 +156,64 @@ export function tickMovement(deltaMs: number): string[] {
   return finished;
 }
 
-// ── POI definitions for idle wandering ──
+// ── Enriched POI definitions for idle wandering ──
 
-let pois: MovementDestination[] = [];
+export interface EnrichedPOI extends MovementDestination {
+  id: string;
+  dwellMin: number;
+  dwellMax: number;
+  facingOverride?: Facing;
+  onDwellStart?: string;  // prop state action
+}
 
-export function getPOIs(): MovementDestination[] {
+let pois: EnrichedPOI[] = [];
+
+export function getPOIs(): EnrichedPOI[] {
   if (pois.length > 0) return pois;
   const grid = getGrid();
 
-  const rawPOIs: Array<{ x: number; y: number; facing: Facing }> = [
-    { x: PROP_POSITIONS.waterCooler.x + 6, y: PROP_POSITIONS.waterCooler.y + 20, facing: 'north' },
-    { x: PROP_POSITIONS.bookshelf.x + 16, y: PROP_POSITIONS.bookshelf.y + 20, facing: 'north' },
-    { x: PROP_POSITIONS.serverRack.x + 9, y: PROP_POSITIONS.serverRack.y + 36, facing: 'north' },
-    { x: SOFA.coffeeTableX + 12, y: SOFA.coffeeTableY + 14, facing: 'north' },
-    { x: ROUND_TABLE.cx, y: ROUND_TABLE.cy + ROUND_TABLE.ry + 8, facing: 'north' },
-    { x: ROOM.backWallX + ROOM.backWallW / 2, y: ROOM.floorY + 8, facing: 'north' },
+  const rawPOIs: Array<{
+    id: string; x: number; y: number; facing: Facing;
+    dwellMin: number; dwellMax: number; onDwellStart?: string;
+  }> = [
+    { id: 'water-cooler', x: PROP_POSITIONS.waterCooler.x + 6, y: PROP_POSITIONS.waterCooler.y + 20,
+      facing: 'north', dwellMin: 10_000, dwellMax: 25_000 },
+    { id: 'bookshelf', x: PROP_POSITIONS.bookshelf.x + 16, y: PROP_POSITIONS.bookshelf.y + 20,
+      facing: 'north', dwellMin: 15_000, dwellMax: 30_000 },
+    { id: 'server-rack', x: PROP_POSITIONS.serverRack.x + 9, y: PROP_POSITIONS.serverRack.y + 36,
+      facing: 'north', dwellMin: 10_000, dwellMax: 20_000 },
+    // Phase 10: Kitchen POIs
+    { id: 'coffee-machine', x: 42, y: 46, facing: 'north',
+      dwellMin: 3_000, dwellMax: 5_000, onDwellStart: 'coffee-machine' },
+    { id: 'fridge', x: 60, y: 46, facing: 'north',
+      dwellMin: 2_000, dwellMax: 4_000, onDwellStart: 'fridge' },
+    // Phase 10: Window
+    { id: 'window', x: 166, y: 46, facing: 'north',
+      dwellMin: 8_000, dwellMax: 15_000 },
+    // Phase 10: Reading nook
+    { id: 'reading-nook', x: 390, y: 220, facing: 'south',
+      dwellMin: 15_000, dwellMax: 30_000 },
+    // Phase 10: TV area
+    { id: 'tv-area', x: 34, y: 192, facing: 'north',
+      dwellMin: 10_000, dwellMax: 20_000 },
+    // Original POIs
+    { id: 'coffee-table', x: SOFA.coffeeTableX + 12, y: SOFA.coffeeTableY + 14,
+      facing: 'north', dwellMin: 15_000, dwellMax: 30_000 },
+    { id: 'round-table', x: ROUND_TABLE.cx, y: ROUND_TABLE.cy + ROUND_TABLE.ry + 8,
+      facing: 'north', dwellMin: 15_000, dwellMax: 30_000 },
   ];
 
   pois = rawPOIs.map(poi => {
     const walkTarget = findNearestWalkable(grid, poi.x, poi.y);
     return {
+      id: poi.id,
       walkTargetTile: walkTarget ?? worldToTile(poi.x, poi.y),
       renderAnchor: { x: poi.x, y: poi.y },
       facing: poi.facing,
+      facingOverride: poi.facing,
+      dwellMin: poi.dwellMin,
+      dwellMax: poi.dwellMax,
+      onDwellStart: poi.onDwellStart,
     };
   });
 
