@@ -32,7 +32,7 @@ const COLLISION_RECTS: CollisionRect[] = [
   // Sofa + coffee table
   { x: SOFA.x, y: SOFA.y, w: SOFA.w, h: SOFA.h },
   { x: SOFA.coffeeTableX, y: SOFA.coffeeTableY, w: SOFA.coffeeTableW, h: SOFA.coffeeTableH },
-  // Bookshelf
+  // Bookshelf (Phase 10b: moved right to x:410)
   { x: PERPENDICULAR_SHELF.x, y: PERPENDICULAR_SHELF.y, w: PERPENDICULAR_SHELF.w, h: PERPENDICULAR_SHELF.h },
   // Props (padded where needed)
   { x: PROP_POSITIONS.serverRack.x - 2, y: PROP_POSITIONS.serverRack.y,

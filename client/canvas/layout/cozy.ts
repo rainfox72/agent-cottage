@@ -34,10 +34,10 @@ export const COZY_POSITIONS = {
     { x: 320, y: 16, w: 7, h: 6 },
   ],
   shoes:         { x: 48, y: 244, w: 8, h: 3 },
-  openBook:      { x: 218, y: 203, w: 6, h: 4 },   // shifted right with shared table
+  openBook:      { x: 212, y: 198, w: 6, h: 4 },   // ON shared table surface (was y:203, floor)
   scatteredPapers: [
-    { x: 142, y: 120, w: 4, h: 3 },
-    { x: 148, y: 122, w: 3, h: 4 },
+    { x: 240, y: 84, w: 4, h: 3 },   // ON Gemini desk surface (was x:142, y:120 on floor)
+    { x: 350, y: 80, w: 3, h: 4 },   // ON Codex desk surface
   ],
 } as const;
 

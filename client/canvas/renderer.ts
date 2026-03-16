@@ -190,8 +190,8 @@ export class OfficeRenderer {
     drawPerpendicularShelf(c);
 
     // Phase 5b: Collaboration area props
-    drawLargePottedPlant(c, 360, 90);
-    drawFloorBook(c, 430, 180);
+    drawLargePottedPlant(c, 420, 90);   // Phase 10b fix: moved right with shelf
+    drawFloorBook(c, 450, 180);
 
     // ── Phase 10: Cozy furniture (static parts) ──
 
@@ -473,7 +473,9 @@ export class OfficeRenderer {
         });
 
         // Speech bubble (foreground layer so it's never occluded)
-        if (agent.displayActivity) {
+        // Suppress speech bubble if agent is on sofa (visually idle — Phase 10b fix)
+        const isOnSofa = pos.seatType === 'sofa';
+        if (agent.displayActivity && !isOnSofa) {
           drawables.push({
             sortY: ay - 4,
             layer: LAYER.FOREGROUND,
@@ -848,10 +850,10 @@ export class OfficeRenderer {
   // ── Wandering mug — changes desk position every hour ──
   private drawWanderingMug(ctx: CanvasRenderingContext2D) {
     const mugPositions = [
-      { x: 72, y: 79 },     // Claude desk
-      { x: 182, y: 83 },    // Gemini desk
-      { x: 297, y: 79 },    // Codex desk
-      { x: 168, y: 198 },   // Shared table
+      { x: 150, y: 80 },    // Claude desk surface (deskX:120 + 30)
+      { x: 260, y: 84 },    // Gemini desk surface (deskX:230 + 30)
+      { x: 370, y: 80 },    // Codex desk surface (deskX:340 + 30)
+      { x: 220, y: 198 },   // Shared table surface
       { x: 410, y: 203 },   // Side table
       { x: 48, y: 36 },     // Kitchen counter
     ];

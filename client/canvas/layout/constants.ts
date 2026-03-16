@@ -142,7 +142,7 @@ export const SOFA = {
 
 // ── Perpendicular Bookshelf ──
 export const PERPENDICULAR_SHELF = {
-  x: 350, y: 46, w: 12, h: 44,
+  x: 410, y: 46, w: 12, h: 44,    // Phase 10b fix: moved right (was x:350, overlapped Codex desk at x:340)
 } as const;
 
 // ── Rug configs ──
@@ -164,7 +164,7 @@ export const SOFA_RUG: RugConfig = {
 };
 
 export const COLLAB_RUG: RugConfig = {
-  x: 365, y: 145, w: 64, h: 48,
+  x: 415, y: 145, w: 50, h: 48,   // Phase 10b fix: moved right with shelf (was x:365)
   color: '#5c6b50', opacity: 0.13,
   borderColor: '#d8c8a8',
   shape: 'ellipse',
@@ -192,7 +192,7 @@ export const SOFA_FLOOR_LAMP: FloorLampConfig = {
 };
 
 export const COLLAB_FLOOR_LAMP: FloorLampConfig = {
-  x: 360, y: 140, poleHeight: 14,
+  x: 420, y: 140, poleHeight: 14,   // Phase 10b fix: moved right with shelf (was x:360)
   glowRadius: 12, glowAlpha: 0.035,
 };
 
@@ -207,10 +207,10 @@ export const PROP_POSITIONS = {
   painting:    { x: 290, y: 16,  w: 20, h: 14 },    // back wall
   clock:       { x: 120, y: 12,  w: 8,  h: 16 },    // back wall (relocated Phase 10: was x:170, now between kitchen + window)
   bin:         { x: 80, y: 58, w: 12, h: 14 },      // Phase 10b: moved to kitchen zone (was x:140, y:118)
-  largePlant:  { x: 14,  y: 195, w: 14, h: 24 },    // near sofa
+  largePlant:  { x: 14,  y: 140, w: 14, h: 24 },    // Phase 10b fix: moved up from y:195 (was overlapping sofa area)
   coffeeTable: { x: 38,  y: 232, w: 24, h: 10 },    // in front of sofa
   hangingPlant:{ x: 14,  y: 70,  w: 10, h: 20 },    // left wall
-  wallArt2:    { x: 350, y: 16,  w: 16, h: 12 },    // new wall art
+  wallArt2:    { x: 310, y: 16,  w: 16, h: 12 },    // Phase 10b fix: shifted left (shelf moved from x:350 to x:410)
 } as const;
 
 // ── Drawable interface for render queue ──
