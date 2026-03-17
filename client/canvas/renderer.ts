@@ -497,24 +497,12 @@ export class OfficeRenderer {
           },
         });
 
-        // Speech bubble / emote bubble (foreground layer)
+        // Speech bubble + emote badge (both shown simultaneously)
         // Suppress if agent is on sofa (visually idle — Phase 10b fix)
         const isOnSofa = pos.seatType === 'sofa';
         if (!isOnSofa) {
-          // Phase 12: emote icon routing with text fallback
-          const emoteId = getEmoteForActivity(agent.status, agent.displayActivity);
-          if (emoteId) {
-            drawables.push({
-              sortY: ay - 4,
-              layer: LAYER.FOREGROUND,
-              draw: (c) => {
-                c.save();
-                c.globalAlpha = transAlpha;
-                drawEmoteBubble(c, ax, ay - 4, emoteId, colors);
-                c.restore();
-              },
-            });
-          } else if (agent.displayActivity) {
+          // Text bubble above agent (when displayActivity exists)
+          if (agent.displayActivity) {
             drawables.push({
               sortY: ay - 4,
               layer: LAYER.FOREGROUND,
@@ -522,6 +510,21 @@ export class OfficeRenderer {
                 c.save();
                 c.globalAlpha = transAlpha;
                 drawSpeechBubble(c, ax, ay - 4, agent.displayActivity!, colors);
+                c.restore();
+              },
+            });
+          }
+
+          // Phase 12: Emote badge to upper-right of agent (small status indicator)
+          const emoteId = getEmoteForActivity(agent.status, agent.displayActivity);
+          if (emoteId) {
+            drawables.push({
+              sortY: ay - 6,
+              layer: LAYER.FOREGROUND,
+              draw: (c) => {
+                c.save();
+                c.globalAlpha = transAlpha * 0.9;
+                drawEmoteBubble(c, ax + 14, ay - 2, emoteId, colors);
                 c.restore();
               },
             });
