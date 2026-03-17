@@ -200,7 +200,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('leafyBush', 190, 172);      // left of shared table (wide bush)
   drawIfLoaded('trailingPlant', 456, 92);   // far right wall accent (trailing vines)
   // removed: cactus between Claude + Gemini was too close to Claude's desk
-  drawIfLoaded('deskPlant', 280, 58);       // between Gemini + Codex desks (compact)
+  drawIfLoaded('cactus', 274, 68);           // beside Gemini's desk right side
   drawIfLoaded('smallPlant', 405, 40);      // near bookshelf (small bushy)
   // removed: left wall plant was too crowded in bottom-left corner
 
@@ -210,7 +210,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('photoFrames', 250, 16);
   drawIfLoaded('shoes', 48, 242);
   drawIfLoaded('openBook', 218, 198);
-  drawIfLoaded('papers', 240, 82);  // on Gemini's desk
+  // removed: papers on Gemini's desk looked misplaced (floating above desk)
   drawIfLoaded('coffeeTable',  PROP_POSITIONS.coffeeTable.x,  PROP_POSITIONS.coffeeTable.y);
   drawIfLoaded('hangingPlant', PROP_POSITIONS.hangingPlant.x, PROP_POSITIONS.hangingPlant.y);
 
