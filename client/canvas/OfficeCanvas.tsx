@@ -7,6 +7,7 @@ import { reconcileIdlePrimary } from './seats';
 import { preloadAssets } from './assets';
 import { initMovement, tickMovement } from './movement';
 import { tickIdleLife } from './idleLife';
+import { tickAgentAnim } from './agentAnim';
 
 // Visual idle tracking — detect when an agent's status hasn't meaningfully changed
 const lastMeaningfulChange = new Map<string, { status: string; at: number }>();
@@ -176,6 +177,13 @@ export function OfficeCanvas() {
 
       // Advance walking animations (~33ms per frame at 30fps)
       tickMovement(33);
+
+      // Phase 12: Advance per-agent animation state
+      for (const agent of Object.values(store.agents.active)) {
+        if (agent.kind === 'primary') {
+          tickAgentAnim(agent.id, agent.status, 33);
+        }
+      }
 
       // Periodic idle reconciliation (check couch threshold each frame)
       const now = Date.now();

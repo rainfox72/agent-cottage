@@ -15,7 +15,7 @@ interface ParticleEffect {
   type: 'burst' | 'ring';
 }
 
-const MAX_CONCURRENT_EFFECTS = 3;
+const MAX_CONCURRENT_EFFECTS = 6;  // Phase 12: raised from 3
 const activeEffects: ParticleEffect[] = [];
 
 /** Spawn burst: 8-12 pixels burst outward from position */

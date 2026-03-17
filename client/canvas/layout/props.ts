@@ -249,5 +249,13 @@ export function drawMonitorScreenContent(
   ctx.fillRect(mx + 2, my + 4, 8, 1);
   ctx.fillRect(mx + 2, my + 6, 4, 1);
   ctx.fillRect(mx + 2, my + 8, 7, 1);
+
+  // Phase 12: Monitor scanlines (subtle CRT effect)
+  ctx.fillStyle = '#000000';
+  ctx.globalAlpha = 0.08;
+  for (let row = 0; row < 8; row += 2) {
+    ctx.fillRect(mx + 1, my + 1 + row, 10, 1);
+  }
+
   ctx.restore();
 }

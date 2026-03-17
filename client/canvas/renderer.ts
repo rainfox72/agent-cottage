@@ -17,7 +17,8 @@ import {
   AUX_DESKS, SHARED_TABLE, ROUND_TABLE, SOFA, PERPENDICULAR_SHELF,
 } from './layout';
 import type { HitBox, Drawable } from './layout';
-import { drawAgent, drawSpeechBubble, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
+import { drawAgent, drawSpeechBubble, drawEmoteBubble, getEmoteForActivity, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
+import { getAnimState } from './agentAnim';
 import { drawParticles } from './particles';
 import { getCircadianState, drawCircadianOverlay, drawSunbeams } from './circadian';
 import type { CircadianState } from './circadian';
@@ -36,6 +37,15 @@ import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
 
 const STALE_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes — sub-agent considered stale
+
+// Phase 12: Ambient dust motes (subtle, near-invisible)
+const dustMotes = Array.from({ length: 4 }, (_, i) => ({
+  x: 50 + i * 110,
+  y: 80 + (i % 2) * 60,
+  vx: 0.02 + i * 0.005,
+  vy: -0.01 - i * 0.003,
+  alpha: 0.06 + i * 0.02,
+}));
 
 function isStaleAgent(agent: AgentState): boolean {
   if (agent.kind !== 'sub') return false;
@@ -471,25 +481,53 @@ export class OfficeRenderer {
           draw: (c) => {
             c.save();
             c.globalAlpha = transAlpha;
-            drawAgent(c, ax - 8, ay, colors, true, agent.status, frame, agent.identity, pos.facing);
+            const agentAnimState = getAnimState(agent.id);
+            drawAgent(c, ax - 8, ay, colors, true, agent.status, frame, agent.identity, pos.facing, agentAnimState);
             c.restore();
+
+            // Phase 12: Working agent shimmer (very faint white sweep)
+            if ((agent.status === 'typing' || agent.status === 'reading') && pos.seatType !== 'sofa') {
+              const shimmerX = (animFrame % 30) - 5;
+              if (shimmerX >= 0 && shimmerX < 16) {
+                c.save();
+                c.globalAlpha = 0.08;
+                c.fillStyle = '#ffffff';
+                c.fillRect(ax - 8 + shimmerX, ay, 1, 16);
+                c.restore();
+              }
+            }
           },
         });
 
-        // Speech bubble (foreground layer so it's never occluded)
-        // Suppress speech bubble if agent is on sofa (visually idle — Phase 10b fix)
+        // Speech bubble / emote bubble (foreground layer)
+        // Suppress if agent is on sofa (visually idle — Phase 10b fix)
         const isOnSofa = pos.seatType === 'sofa';
-        if (agent.displayActivity && !isOnSofa) {
-          drawables.push({
-            sortY: ay - 4,
-            layer: LAYER.FOREGROUND,
-            draw: (c) => {
-              c.save();
-              c.globalAlpha = transAlpha;
-              drawSpeechBubble(c, ax, ay - 4, agent.displayActivity!, colors);
-              c.restore();
-            },
-          });
+        if (!isOnSofa) {
+          // Phase 12: emote icon routing with text fallback
+          const emoteId = getEmoteForActivity(agent.status, agent.displayActivity);
+          if (emoteId) {
+            drawables.push({
+              sortY: ay - 4,
+              layer: LAYER.FOREGROUND,
+              draw: (c) => {
+                c.save();
+                c.globalAlpha = transAlpha;
+                drawEmoteBubble(c, ax, ay - 4, emoteId, colors);
+                c.restore();
+              },
+            });
+          } else if (agent.displayActivity) {
+            drawables.push({
+              sortY: ay - 4,
+              layer: LAYER.FOREGROUND,
+              draw: (c) => {
+                c.save();
+                c.globalAlpha = transAlpha;
+                drawSpeechBubble(c, ax, ay - 4, agent.displayActivity!, colors);
+                c.restore();
+              },
+            });
+          }
         } else if (agent.status === 'blocked') {
           // Amber "!" bubble for blocked agents (even without displayActivity)
           drawables.push({
@@ -849,6 +887,19 @@ export class OfficeRenderer {
 
     // ── Particle effects (after agents, before UI overlays) ──
     drawParticles(ctx);
+
+    // Phase 12: Ambient dust motes (very subtle floating pixels)
+    for (const mote of dustMotes) {
+      mote.x += mote.vx;
+      mote.y += mote.vy + Math.sin(animFrame * 0.02 + mote.x) * 0.02;
+      if (mote.x > SCENE_WIDTH) mote.x = 0;
+      if (mote.y < ROOM.backWallY) mote.y = ROOM.floorY + ROOM.floorH - 10;
+      ctx.save();
+      ctx.globalAlpha = mote.alpha;
+      ctx.fillStyle = '#e0e0e8';
+      ctx.fillRect(Math.round(mote.x), Math.round(mote.y), 1, 1);
+      ctx.restore();
+    }
   }
 
   // ── Wandering mug — changes desk position every hour ──

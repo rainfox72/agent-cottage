@@ -19,6 +19,16 @@ export function drawDeskRear(ctx: CanvasRenderingContext2D, deskX: number, deskY
   ctx.fillStyle = PALETTE.surfaceLight;
   ctx.fillRect(deskX + 1, deskY, w - 2, 1);
 
+  // Phase 12: Wood grain dithering (subtle texture)
+  ctx.fillStyle = PALETTE.surfaceDark;
+  for (let gx = 0; gx < w; gx += 3) {
+    if ((gx + deskX) % 7 < 2) {
+      ctx.fillRect(deskX + gx, deskY + 1, 1, 1);
+    }
+  }
+  // Knot (one per desk — position varies by desk X)
+  ctx.fillRect(deskX + Math.floor(w * 0.6), deskY + 2, 2, 2);
+
   // Keyboard (10x3)
   ctx.fillStyle = '#221c12';
   ctx.fillRect(deskX + 18, deskY + 1, 10, 3);

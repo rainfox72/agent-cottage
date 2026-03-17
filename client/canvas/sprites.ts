@@ -1,5 +1,27 @@
 import type { AgentStatus, AgentIdentity } from '@shared/types';
 import { PALETTE } from './layout';
+import type { AgentAnimState } from './agentAnim';
+
+// ── Phase 12: Idle breathing frame offsets ──
+const IDLE_DY = [0, 0, 0, 1, -1, 0];
+
+function getIdleDy(status: AgentStatus, frame: number, animState?: AgentAnimState): number {
+  if (animState && animState.action === 'idle') {
+    return IDLE_DY[animState.frameIndex % 6] ?? 0;
+  }
+  // Fallback to sine-based for backwards compatibility
+  if (status === 'idle') return Math.round(Math.sin(frame * 0.06) * 1);
+  if (status === 'typing') return Math.round(Math.sin(frame * 0.15) * 0.5);
+  return 0;
+}
+
+// ── Phase 12: Selective outline (key edges only) ──
+function drawSelectiveOutline(ctx: CanvasRenderingContext2D, x: number, y: number, dy: number, shadowColor: string) {
+  px(ctx, x + 6, y + dy, 4, 1, shadowColor);       // head top
+  px(ctx, x + 3, y + 7 + dy, 1, 1, shadowColor);   // left shoulder
+  px(ctx, x + 4, y + 13 + dy, 1, 2, shadowColor);  // left leg edge
+  px(ctx, x + 11, y + 13 + dy, 1, 2, shadowColor); // right leg edge
+}
 
 export interface SpriteColors {
   body: string;
@@ -57,59 +79,75 @@ function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 // ── 16×16 Agent Sprites with distinct silhouettes ──
 
 /** Claude (The Orchestrator) — Rounded, friendly, center pulse stripe */
-function drawClaudeSprite(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number) {
-  // Idle squash-stretch
-  let bobY = 0;
-  if (status === 'idle') bobY = Math.round(Math.sin(frame * 0.06) * 1);
-  else if (status === 'typing') bobY = Math.round(Math.sin(frame * 0.15) * 0.5);
-
-  const dy = bobY;
+function drawClaudeSprite(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number, animState?: AgentAnimState) {
+  const dy = getIdleDy(status, frame, animState);
 
   // Head: 6×5 rounded block at top-center
-  px(ctx, x + 6, y + 1 + dy, 4, 1, colors.body);      // top of head
-  px(ctx, x + 5, y + 2 + dy, 6, 4, colors.body);       // head body
+  px(ctx, x + 6, y + 1 + dy, 4, 1, colors.body);
+  px(ctx, x + 5, y + 2 + dy, 6, 4, colors.body);
 
   // Face / eyes
-  px(ctx, x + 6, y + 3 + dy, 4, 2, colors.screen);     // face screen
+  px(ctx, x + 6, y + 3 + dy, 4, 2, colors.screen);
   const blink = frame % 120 < 3;
   if (!blink) {
-    px(ctx, x + 6, y + 3 + dy, 1, 1, '#e0e0e8');       // left eye
-    px(ctx, x + 9, y + 3 + dy, 1, 1, '#e0e0e8');       // right eye
+    px(ctx, x + 6, y + 3 + dy, 1, 1, '#e0e0e8');
+    px(ctx, x + 9, y + 3 + dy, 1, 1, '#e0e0e8');
   }
 
   // Body: 10×8 with shoulder bulge
-  px(ctx, x + 4, y + 6 + dy, 8, 1, colors.body);       // shoulders
-  px(ctx, x + 3, y + 7 + dy, 10, 6, colors.body);      // torso
+  px(ctx, x + 4, y + 6 + dy, 8, 1, colors.body);
+  px(ctx, x + 3, y + 7 + dy, 10, 6, colors.body);
 
   // Center pulse stripe (distinguishing feature)
   px(ctx, x + 7, y + 7 + dy, 2, 5, colors.bodyLight);
-
-  // Highlight edge
   px(ctx, x + 3, y + 7 + dy, 1, 1, colors.bodyLight);
 
   // Legs
   px(ctx, x + 5, y + 13 + dy, 2, 2, colors.shadow);
   px(ctx, x + 9, y + 13 + dy, 2, 2, colors.shadow);
 
+  // Phase 12: Selective outline
+  drawSelectiveOutline(ctx, x, y, dy, colors.shadow);
+
+  // Phase 12: Floating halo sparkle (suppress when blocked)
+  if (status !== 'blocked') {
+    const haloFrame = Math.floor(frame / 30) % 3;
+    if (haloFrame === 0) {
+      px(ctx, x + 7, y - 3 + dy, 2, 1, colors.accent);
+    } else if (haloFrame === 1) {
+      px(ctx, x + 6, y - 4 + dy, 1, 1, colors.accent);
+      px(ctx, x + 9, y - 4 + dy, 1, 1, colors.accent);
+    } else {
+      px(ctx, x + 7, y - 3 + dy, 2, 1, colors.accent);
+      px(ctx, x + 5, y - 3 + dy, 1, 1, colors.screen);
+      px(ctx, x + 10, y - 3 + dy, 1, 1, colors.screen);
+    }
+  }
+
   // Status indicators
-  drawStatusEffect(ctx, x, y, dy, colors, status, frame);
+  drawStatusEffect(ctx, x, y, dy, colors, status, frame, animState);
 }
 
 /** Codex (The Builder) — Squat, solid, horizontal visor */
-function drawCodexSprite(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number) {
-  let bobY = 0;
-  if (status === 'idle') bobY = Math.round(Math.sin(frame * 0.06) * 1);
-  else if (status === 'typing') bobY = Math.round(Math.sin(frame * 0.15) * 0.5);
-
-  const dy = bobY;
+function drawCodexSprite(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number, animState?: AgentAnimState) {
+  const dy = getIdleDy(status, frame, animState);
 
   // Head: integrated wider shape, 10×5
   px(ctx, x + 3, y + 2 + dy, 10, 5, colors.body);
 
   // Horizontal visor (distinguishing feature)
   px(ctx, x + 4, y + 4 + dy, 8, 2, colors.screen);
-  // Visor highlight
   px(ctx, x + 5, y + 4 + dy, 6, 1, colors.accent);
+
+  // Phase 12: Pulsing visor accent (suppress when blocked)
+  if (status !== 'blocked') {
+    const visorPulse = 0.5 + 0.5 * Math.sin(frame * 0.1);
+    ctx.save();
+    ctx.globalAlpha = visorPulse;
+    px(ctx, x + 4, y + 4 + dy, 1, 1, colors.accent);
+    px(ctx, x + 11, y + 4 + dy, 1, 1, colors.accent);
+    ctx.restore();
+  }
 
   // Body: 12×6 wide base
   px(ctx, x + 2, y + 7 + dy, 12, 6, colors.body);
@@ -122,22 +160,21 @@ function drawCodexSprite(ctx: CanvasRenderingContext2D, x: number, y: number, co
   px(ctx, x + 4, y + 13 + dy, 3, 2, colors.shadow);
   px(ctx, x + 9, y + 13 + dy, 3, 2, colors.shadow);
 
+  // Phase 12: Selective outline
+  drawSelectiveOutline(ctx, x, y, dy, colors.shadow);
+
   // Status indicators
-  drawStatusEffect(ctx, x, y, dy, colors, status, frame);
+  drawStatusEffect(ctx, x, y, dy, colors, status, frame, animState);
 }
 
 /** Gemini (The Creative) — Sleek, tapered, satellite dots */
-function drawGeminiSprite(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number) {
-  let bobY = 0;
-  if (status === 'idle') bobY = Math.round(Math.sin(frame * 0.06 + 1) * 1);
-  else if (status === 'typing') bobY = Math.round(Math.sin(frame * 0.15) * 0.5);
-
-  const dy = bobY;
+function drawGeminiSprite(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number, animState?: AgentAnimState) {
+  const dy = getIdleDy(status, frame, animState);
 
   // Head: 6×6 with diamond feel
-  px(ctx, x + 6, y + 0 + dy, 4, 1, colors.body);       // top point
-  px(ctx, x + 5, y + 1 + dy, 6, 5, colors.body);       // head
-  px(ctx, x + 6, y + 1 + dy, 4, 1, colors.bodyLight);   // crown highlight
+  px(ctx, x + 6, y + 0 + dy, 4, 1, colors.body);
+  px(ctx, x + 5, y + 1 + dy, 6, 5, colors.body);
+  px(ctx, x + 6, y + 1 + dy, 4, 1, colors.bodyLight);
 
   // Eyes
   const blink = frame % 100 < 3;
@@ -148,9 +185,13 @@ function drawGeminiSprite(ctx: CanvasRenderingContext2D, x: number, y: number, c
 
   // Body: narrower 6×7 pillar
   px(ctx, x + 5, y + 6 + dy, 6, 7, colors.body);
-
-  // Body taper highlight
   px(ctx, x + 6, y + 6 + dy, 4, 1, colors.bodyLight);
+
+  // Phase 12: Dithered scarf at neck level
+  const scarfPattern = [colors.bodyLight, colors.body, colors.bodyLight, colors.body, colors.bodyLight, colors.body];
+  for (let i = 0; i < 6; i++) {
+    px(ctx, x + 5 + i, y + 6 + dy, 1, 1, scarfPattern[i]);
+  }
 
   // Satellite dots (distinguishing feature) — float beside body
   const satBob = Math.round(Math.sin(frame * 0.08) * 1);
@@ -161,8 +202,11 @@ function drawGeminiSprite(ctx: CanvasRenderingContext2D, x: number, y: number, c
   px(ctx, x + 6, y + 13 + dy, 2, 2, colors.shadow);
   px(ctx, x + 8, y + 13 + dy, 2, 2, colors.shadow);
 
+  // Phase 12: Selective outline
+  drawSelectiveOutline(ctx, x, y, dy, colors.shadow);
+
   // Status indicators
-  drawStatusEffect(ctx, x, y, dy, colors, status, frame);
+  drawStatusEffect(ctx, x, y, dy, colors, status, frame, animState);
 }
 
 /** Sub-agent sprite (10×10) — simplified child/drone look */
@@ -196,20 +240,28 @@ function drawSubAgentSprite(ctx: CanvasRenderingContext2D, x: number, y: number,
 }
 
 /** Status-dependent visual effects (shared across primary agents) */
-function drawStatusEffect(ctx: CanvasRenderingContext2D, x: number, y: number, dy: number, colors: SpriteColors, status: AgentStatus, frame: number) {
+function drawStatusEffect(ctx: CanvasRenderingContext2D, x: number, y: number, dy: number, colors: SpriteColors, status: AgentStatus, frame: number, animState?: AgentAnimState) {
   if (status === 'typing') {
-    // Typing hands animation at desk level
-    const handFrame = Math.floor(frame * 0.2) % 2;
-    px(ctx, x + 3, y + 12 + dy, 2, 1, handFrame ? colors.accent : colors.bodyLight);
-    px(ctx, x + 11, y + 12 + dy, 2, 1, handFrame ? colors.bodyLight : colors.accent);
-    // 5×5 gear micro-icon above-right
+    // Phase 12: 4-frame typing with alternating hands
+    const fi = animState?.frameIndex ?? (Math.floor(frame * 0.2) % 2);
+    const typingFrames = [
+      { lx: x + 3, ly: y + 12 + dy, rx: x + 11, ry: y + 12 + dy },
+      { lx: x + 2, ly: y + 11 + dy, rx: x + 11, ry: y + 12 + dy },
+      { lx: x + 3, ly: y + 12 + dy, rx: x + 12, ry: y + 11 + dy },
+      { lx: x + 3, ly: y + 11 + dy, rx: x + 11, ry: y + 11 + dy },
+    ];
+    const tf = typingFrames[fi % 4] ?? typingFrames[0];
+    px(ctx, tf.lx, tf.ly, 2, 1, fi % 2 ? colors.accent : colors.bodyLight);
+    px(ctx, tf.rx, tf.ry, 2, 1, fi % 2 ? colors.bodyLight : colors.accent);
     drawGearIcon(ctx, x + 14, y - 1 + dy, colors.accent, frame);
   } else if (status === 'reading') {
-    // Small document/page element beside agent
-    px(ctx, x + 13, y + 7 + dy, 3, 4, '#e0e0e8');
-    px(ctx, x + 14, y + 8 + dy, 1, 1, colors.body);
-    px(ctx, x + 14, y + 9 + dy, 1, 1, colors.body);
-    // 5×5 magnifier micro-icon above-right
+    // Phase 12: Reading with head-tilt variation
+    const readFrame = animState?.frameIndex ?? 0;
+    const headShift = readFrame % 2 === 1 ? 1 : 0;
+    // Document with page-turn highlight
+    px(ctx, x + 13 + headShift, y + 7 + dy, 3, 4, readFrame % 2 ? '#d0d0d8' : '#e0e0e8');
+    px(ctx, x + 14 + headShift, y + 8 + dy, 1, 1, colors.body);
+    px(ctx, x + 14 + headShift, y + 9 + dy, 1, 1, colors.body);
     drawMagnifierIcon(ctx, x + 14, y - 1 + dy, colors.accent);
   } else if (status === 'blocked') {
     // Red flash on body
@@ -373,6 +425,7 @@ export function drawAgent(
   animFrame: number,
   identity?: AgentIdentity,
   facing: 'north' | 'south' = 'south',
+  animState?: AgentAnimState,
 ) {
   ctx.save();
 
@@ -390,13 +443,14 @@ export function drawAgent(
   const ry = Math.round(y);
 
   if (facing === 'north') {
+    // North-facing: identity-neutral, no accessories (deliberate Phase 12 simplification)
     drawPrimaryAgentNorth(ctx, rx, ry, colors, status, animFrame);
   } else if (identity === 'codex') {
-    drawCodexSprite(ctx, rx, ry, colors, status, animFrame);
+    drawCodexSprite(ctx, rx, ry, colors, status, animFrame, animState);
   } else if (identity === 'gemini') {
-    drawGeminiSprite(ctx, rx, ry, colors, status, animFrame);
+    drawGeminiSprite(ctx, rx, ry, colors, status, animFrame, animState);
   } else {
-    drawClaudeSprite(ctx, rx, ry, colors, status, animFrame);
+    drawClaudeSprite(ctx, rx, ry, colors, status, animFrame, animState);
   }
 
   ctx.restore();
@@ -452,6 +506,76 @@ export function drawSpeechBubble(
   ctx.fillText(displayText, Math.round(x), by + bh / 2);
 
   ctx.restore();
+}
+
+// ── Phase 12: Emote Icon System ──
+
+const EMOTE_ICONS: Record<string, number[][]> = {
+  thinking: [[0,0,0,0,0],[0,0,0,0,0],[1,0,1,0,1],[0,0,0,0,0],[0,0,0,0,0]],
+  done:     [[0,0,0,0,0],[0,0,0,0,1],[0,0,0,1,0],[1,0,1,0,0],[0,1,0,0,0]],
+  error:    [[1,0,0,0,1],[0,1,0,1,0],[0,0,1,0,0],[0,1,0,1,0],[1,0,0,0,1]],
+  working:  [[0,1,0,1,0],[1,1,1,1,1],[0,1,0,1,0],[1,1,1,1,1],[0,1,0,1,0]],
+  search:   [[0,1,1,0,0],[1,0,0,1,0],[1,0,0,1,0],[0,1,1,0,0],[0,0,0,1,1]],
+};
+
+function drawEmoteIcon(ctx: CanvasRenderingContext2D, x: number, y: number, icon: number[][], color: string) {
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      if (icon[row][col]) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x + col, y + row, 1, 1);
+      }
+    }
+  }
+}
+
+export function drawEmoteBubble(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number,
+  emoteId: string,
+  colors: SpriteColors,
+) {
+  const icon = EMOTE_ICONS[emoteId];
+  if (!icon) return;
+
+  const bw = 9, bh = 9;
+  const bx = Math.round(x - bw / 2);
+  const by = Math.round(y - bh - 6);
+
+  ctx.save();
+  // Bubble bg
+  ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
+  ctx.fillRect(bx + 1, by, bw - 2, bh);
+  ctx.fillRect(bx, by + 1, bw, bh - 2);
+
+  // Border
+  ctx.fillStyle = colors.bodyLight;
+  ctx.fillRect(bx + 1, by, bw - 2, 1);
+  ctx.fillRect(bx + 1, by + bh - 1, bw - 2, 1);
+  ctx.fillRect(bx, by + 1, 1, bh - 2);
+  ctx.fillRect(bx + bw - 1, by + 1, 1, bh - 2);
+
+  // Tail with border
+  ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
+  ctx.fillRect(Math.round(x) - 1, by + bh, 2, 2);
+  ctx.fillStyle = colors.bodyLight;
+  ctx.fillRect(Math.round(x) - 2, by + bh, 1, 2);
+  ctx.fillRect(Math.round(x) + 1, by + bh, 1, 2);
+
+  // Icon
+  drawEmoteIcon(ctx, bx + 2, by + 2, icon, colors.accent);
+  ctx.restore();
+}
+
+/** Map agent status to emote ID. Returns null if text bubble should be used. */
+export function getEmoteForActivity(status: AgentStatus, displayActivity?: string): string | null {
+  // Text wins for specific displayActivity (refinement #2)
+  if (displayActivity && displayActivity.startsWith('Using ')) return null;
+  if (status === 'blocked') return 'error';
+  if (status === 'waiting') return 'thinking';
+  if (status === 'typing' && !displayActivity) return 'working';
+  if (status === 'reading' && !displayActivity) return 'search';
+  return null;
 }
 
 // ── Laptop sprites ──
@@ -541,9 +665,11 @@ export function drawParentLink(
   px: number, py: number,
   cx: number, cy: number,
   colors: SpriteColors,
+  animFrame: number = 0,
 ) {
   ctx.save();
   ctx.setLineDash([2, 2]);
+  ctx.lineDashOffset = -(animFrame * 0.5);  // Phase 12: marching ants
   ctx.strokeStyle = colors.bodyLight;
   ctx.globalAlpha = 0.4;
   ctx.lineWidth = 1;
