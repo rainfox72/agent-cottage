@@ -193,11 +193,11 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('bin',          PROP_POSITIONS.bin.x,          PROP_POSITIONS.bin.y);
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
 
-  // Gemini-generated pixel art plants (processed: transparent bg, no watermark, scaled)
-  drawIfLoaded('snakePlant', 108, 42);      // kitchen-work boundary (snake plant in terracotta)
-  drawIfLoaded('spiderPlant', 274, 60);     // beside Gemini's desk (spider plant in blue pot)
-  drawIfLoaded('hangingVine', 430, 148);    // reading nook (hanging vine)
-  drawIfLoaded('hangingVineB', 190, 160);   // left of shared table (hanging vine variant)
+  // Plants — using only the two good Pixel Agents originals
+  drawIfLoaded('largePlant', 108, 52);      // kitchen-work boundary
+  drawIfLoaded('largePlant', 274, 62);      // beside Gemini's desk
+  drawIfLoaded('hangingPlant', 430, 148);   // reading nook (wall-mounted)
+  drawIfLoaded('largePlant', 190, 168);     // left of shared table
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
