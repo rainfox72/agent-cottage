@@ -27,7 +27,7 @@ import {
   COZY_POSITIONS,
 } from './layout/cozy';
 import { isPropActive, cleanupPropStates } from './propState';
-import { updateCat, drawCat } from './pet';
+import { updateCat, getCatDrawable } from './pet';
 import { getAsset } from './assets';
 import { extractToolHint } from './spriteStatus';
 import type { RenderState } from './renderShared';
@@ -246,9 +246,8 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
   // Prop state cleanup (every 60 frames)
   if (animFrame % 60 === 0) cleanupPropStates();
 
-  // Update and draw pixel cat
+  // Update pixel cat (drawing via drawable queue in enqueueBackgroundDrawables)
   updateCat(circadian);
-  drawCat(ctx, animFrame);
 
   // Wandering mug (changes position based on time)
   drawWanderingMug(ctx);
@@ -297,6 +296,9 @@ export function enqueueBackgroundDrawables(
       });
     }
   }
+
+  // Pixel cat — via drawable queue for correct Y-sort occlusion
+  drawables.push(getCatDrawable(animFrame));
 
   // Clock hand animation removed (hand extended outside clock outline at this scale)
 
