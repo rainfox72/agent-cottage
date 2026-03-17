@@ -89,6 +89,8 @@ export interface AgentAnimState {
 
 **Pass to drawAgent:** Add `animState?: AgentAnimState` parameter to `drawAgent()`. Each identity sprite function uses `animState.frameIndex` instead of computing `Math.sin(frame * k)`.
 
+**Fallback when animState is absent (review fix #1):** If `animState` is undefined (e.g., from existing call sites, archive transitions, or sub-agents), each sprite function MUST fall back to the current sine-based `bobY = Math.sin(frame * k)` path. The new `idleFrames[frameIndex]` logic only activates when `animState` is provided. This dual-path preserves backwards compatibility for all existing `drawAgent()` call sites.
+
 ### 12a.2 — 6-Frame Idle Breathing
 
 Replace current sine-based bobY with discrete 6-frame cycle:
@@ -116,7 +118,7 @@ Replace current 2-frame hand oscillation with richer alternation:
 Frame 0: Left hand at (x+3, y+12), right at (x+11, y+12) — both rest
 Frame 1: Left hand rises to (x+2, y+11), right stays
 Frame 2: Left returns, right rises to (x+12, y+11)
-Frame 3: Both at (x+3, y+11) — brief "both up" keypress
+Frame 3: Left at (x+3, y+11), right at (x+11, y+11) — both raised simultaneously (review fix #4: right hand stays at x+11, not x+3)
 ```
 
 **Colors:** Alternating `colors.accent` and `colors.bodyLight` for left/right hands to show motion.
@@ -141,20 +143,21 @@ Added to each identity sprite function's end, before `drawStatusEffect()`. All p
 
 ```typescript
 // In drawClaudeSprite, after body drawing:
+// Halo at y-3 (review fix #2: raised from y-1 to clear hourglass icon at y-4..y)
 const haloFrame = Math.floor(frame / 30) % 3;
 if (haloFrame === 0) {
-  px(ctx, x + 7, y - 1 + dy, 2, 1, colors.accent);           // centered bar
+  px(ctx, x + 7, y - 3 + dy, 2, 1, colors.accent);           // centered bar
 } else if (haloFrame === 1) {
-  px(ctx, x + 6, y - 2 + dy, 1, 1, colors.accent);           // left sparkle
-  px(ctx, x + 9, y - 2 + dy, 1, 1, colors.accent);           // right sparkle
+  px(ctx, x + 6, y - 4 + dy, 1, 1, colors.accent);           // left sparkle
+  px(ctx, x + 9, y - 4 + dy, 1, 1, colors.accent);           // right sparkle
 } else {
-  px(ctx, x + 7, y - 1 + dy, 2, 1, colors.accent);           // centered bar (repeat)
-  px(ctx, x + 5, y - 1 + dy, 1, 1, colors.screen);           // faint outer
-  px(ctx, x + 10, y - 1 + dy, 1, 1, colors.screen);
+  px(ctx, x + 7, y - 3 + dy, 2, 1, colors.accent);           // centered bar (repeat)
+  px(ctx, x + 5, y - 3 + dy, 1, 1, colors.screen);           // faint outer
+  px(ctx, x + 10, y - 3 + dy, 1, 1, colors.screen);
 }
 ```
 
-Reads as a floating halo that sparkles between centered bar and diamond points.
+Reads as a floating halo that sparkles between centered bar and diamond points. Positioned at y-3/y-4 to avoid collision with hourglass icon (y-4 to y).
 
 ### 12b.6 — Codex: Pulsing Visor Accent
 
@@ -169,6 +172,8 @@ ctx.restore();
 ```
 
 Subtle pulse on the visor's edge pixels — reads as a "scanning" indicator.
+
+**Note (review fix #3):** Accessories use raw `frame` counter for continuous sine-based effects (alpha pulse, sparkle timing). This is intentional — accessories are ambient visual flair, not action-driven poses. Only body/limb movement (idle breathing, typing hands) uses `animState.frameIndex`. Accessory pulse should be suppressed when `status === 'blocked'` (visor pulsing while blocked reads wrong).
 
 ### 12b.7 — Gemini: Dithered Scarf
 
@@ -197,6 +202,8 @@ px(ctx, x + 11, y + 13 + dy, 1, 2, colors.shadow);
 ```
 
 Applied to all three primary sprites in their respective draw functions.
+
+**North-facing sprites (review fix #11):** Accessories are applied to south-facing sprites only. `drawPrimaryAgentNorth` remains identity-neutral until Phase 13 (which adds branched north sprites + horizontal flip). When an agent faces north, their accessory temporarily disappears — this is acceptable because north-facing is brief (walking past, working at aux desk).
 
 ---
 
@@ -287,9 +294,12 @@ export function drawEmoteBubble(
   ctx.fillRect(bx, by + 1, 1, bh - 2);
   ctx.fillRect(bx + bw - 1, by + 1, 1, bh - 2);
 
-  // Tail
+  // Tail (review fix #5: add border pixels matching existing speech bubble style)
   ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
   ctx.fillRect(Math.round(x) - 1, by + bh, 2, 2);
+  ctx.fillStyle = colors.bodyLight;
+  ctx.fillRect(Math.round(x) - 2, by + bh, 1, 2);
+  ctx.fillRect(Math.round(x) + 1, by + bh, 1, 2);
 
   // Icon
   drawEmoteIcon(ctx, bx + 2, by + 2, icon, colors.accent);
@@ -301,10 +311,23 @@ export function drawEmoteBubble(
 In the renderer, when deciding whether to show text bubble or emote bubble:
 
 ```typescript
+// review fix #12: typing→'tool' renamed to match existing gear icon semantics
+const EMOTE_ICONS: Record<string, number[][]> = {
+  // ... add 'working' icon using the gear pattern from drawGearIcon:
+  working: [
+    [0,1,0,1,0],
+    [1,1,1,1,1],
+    [0,1,0,1,0],  // gear shape
+    [1,1,1,1,1],
+    [0,1,0,1,0],
+  ],
+  // ... existing icons ...
+};
+
 function getEmoteForActivity(status: AgentStatus, displayActivity?: string): string | null {
   if (status === 'blocked') return 'error';
   if (status === 'waiting') return 'thinking';
-  if (status === 'typing') return 'tool';
+  if (status === 'typing') return 'working';   // gear icon, not wrench
   if (status === 'reading') return 'search';
   return null;
 }
@@ -373,7 +396,7 @@ for (const mote of dustMotes) {
   mote.x += mote.vx;
   mote.y += mote.vy + Math.sin(animFrame * 0.02 + mote.x) * 0.02;
   if (mote.x > SCENE_WIDTH) mote.x = 0;
-  if (mote.y < ROOM.floorY) mote.y = ROOM.floorY + ROOM.floorH;
+  if (mote.y < ROOM.backWallY) mote.y = ROOM.floorY + ROOM.floorH - 10;  // review fix #7: wrap at wall top, not floor edge
   ctx.save();
   ctx.globalAlpha = mote.alpha;
   ctx.fillStyle = '#e0e0e8';
@@ -414,10 +437,14 @@ const MAX_CONCURRENT_EFFECTS = 6;  // was 3
 In `drawParentLink()`, animate the dash offset:
 
 ```typescript
-ctx.lineDashOffset = -(animFrame * 0.5);  // add animFrame parameter
+// Add animFrame as optional last parameter with default 0 (review fix #10)
+export function drawParentLink(ctx, px, py, cx, cy, colors, animFrame: number = 0) {
+  // ... existing code ...
+  ctx.lineDashOffset = -(animFrame * 0.5);
+}
 ```
 
-2-line change. Shows active data flow direction on parent→sub-agent links.
+Signature change: `animFrame: number = 0` defaults to static dash for backwards compatibility. Update call sites in renderer.ts to pass `animFrame`.
 
 ---
 
