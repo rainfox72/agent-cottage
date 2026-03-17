@@ -2,12 +2,13 @@
 // No server events or WebSocket changes needed (per Codex review)
 
 import type { AgentStatus } from '@shared/types';
+import type { Facing } from './facing';
+export type { Facing } from './facing';
 import { WORKSTATIONS } from './layout';
 import { isWalking, getWalkPosition } from './movement';
 import { getPoiPositionOverride } from './idleLife';
 
 export type SeatType = 'aux' | 'table' | 'round' | 'sofa';
-export type Facing = 'north' | 'south';
 
 export interface Seat {
   id: string;
@@ -215,6 +216,7 @@ export interface AgentRenderPosition {
   y: number;
   facing: Facing;
   seatType: SeatType | 'desk';
+  isWalking: boolean;
 }
 
 /** Get agent's current visual position based on walk state, seat, or primary desk */
@@ -226,13 +228,13 @@ export function getAgentRenderPosition(
   // Walking agent — return interpolated position
   const walkPos = getWalkPosition(agentId);
   if (walkPos) {
-    return { x: walkPos.x, y: walkPos.y, facing: walkPos.facing, seatType: 'desk' };
+    return { x: walkPos.x, y: walkPos.y, facing: walkPos.facing, seatType: 'desk', isWalking: true };
   }
 
   // POI dwell override — agent is at a POI, not at their seat
   const poiPos = getPoiPositionOverride(agentId);
   if (poiPos) {
-    return { x: poiPos.x, y: poiPos.y, facing: 'south', seatType: 'desk' };
+    return { x: poiPos.x, y: poiPos.y, facing: 'south', seatType: 'desk', isWalking: false };
   }
 
   // Check if agent has a seat assignment
@@ -248,17 +250,18 @@ export function getAgentRenderPosition(
         y: seat.y + Math.round(fidgetY),
         facing: seat.facing,
         seatType: seat.type,
+        isWalking: false,
       };
     }
-    return { x: seat.x, y: seat.y, facing: seat.facing, seatType: seat.type };
+    return { x: seat.x, y: seat.y, facing: seat.facing, seatType: seat.type, isWalking: false };
   }
 
   // Primary agent at own desk (default)
   const ws = WORKSTATIONS[agentId];
   if (ws) {
-    return { x: ws.agentX, y: ws.agentY, facing: 'south', seatType: 'desk' };
+    return { x: ws.agentX, y: ws.agentY, facing: 'south', seatType: 'desk', isWalking: false };
   }
 
   // Fallback for unknown agents
-  return { x: 100, y: 100, facing: 'south', seatType: 'desk' };
+  return { x: 100, y: 100, facing: 'south', seatType: 'desk', isWalking: false };
 }

@@ -25,7 +25,7 @@ export function getAnimState(agentId: string): AgentAnimState | undefined {
   return animStates.get(agentId);
 }
 
-export function tickAgentAnim(agentId: string, status: AgentStatus, deltaMs: number): void {
+export function tickAgentAnim(agentId: string, status: AgentStatus | 'walk', deltaMs: number): void {
   let state = animStates.get(agentId);
   const action = status as AgentAnimState['action'];
 

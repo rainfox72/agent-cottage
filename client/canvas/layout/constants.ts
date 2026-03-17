@@ -104,13 +104,15 @@ export const WORKSTATIONS: Record<string, WorkstationConfig> = {
 };
 
 // ── Auxiliary Desk Config ──
+import type { ArrivalFacing } from '../facing';
+
 export interface AuxDeskConfig {
   id: string;
   x: number;
   y: number;
   w: number;
   h: number;
-  facing: 'north' | 'south';
+  facing: ArrivalFacing;
   monitorOffsetX: number;
   monitorOffsetY: number;
 }

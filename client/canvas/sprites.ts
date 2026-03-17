@@ -1,4 +1,5 @@
 import type { AgentStatus, AgentIdentity } from '@shared/types';
+import type { Facing } from './facing';
 import type { AgentAnimState } from './agentAnim';
 import { px } from './spriteColors';
 import type { SpriteColors } from './spriteColors';
@@ -116,7 +117,7 @@ export function drawAgent(
   status: AgentStatus,
   animFrame: number,
   identity?: AgentIdentity,
-  facing: 'north' | 'south' = 'south',
+  facing: Facing = 'south',
   animState?: AgentAnimState,
 ) {
   ctx.save();

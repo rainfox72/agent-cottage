@@ -5,7 +5,7 @@ import { AnimationClock } from './animation';
 import { SCENE_WIDTH, SCENE_HEIGHT } from './layout';
 import { reconcileIdlePrimary } from './seats';
 import { preloadAssets } from './assets';
-import { initMovement, tickMovement } from './movement';
+import { initMovement, tickMovement, getWalkingAgentIds } from './movement';
 import { tickIdleLife } from './idleLife';
 import { tickAgentAnim } from './agentAnim';
 
@@ -13,11 +13,17 @@ import { tickAgentAnim } from './agentAnim';
 const lastMeaningfulChange = new Map<string, { status: string; at: number }>();
 const VISUAL_IDLE_THRESHOLD = 90_000; // 90s without a different status = visually idle
 
-function isVisuallyIdle(agentId: string, currentStatus: string, now: number): boolean {
+function isVisuallyIdle(agentId: string, currentStatus: string, now: number, lastEventAt?: number): boolean {
   if (currentStatus === 'idle') {
     // Reset the tracker so returning to work gets a fresh 90s window
     lastMeaningfulChange.delete(agentId);
     return true;
+  }
+  // If events are still arriving, the agent is genuinely active — not visually idle.
+  // This prevents moving Claude to sofa while hooks are still firing (e.g. sustained typing).
+  if (lastEventAt && (now - lastEventAt) < VISUAL_IDLE_THRESHOLD) {
+    lastMeaningfulChange.set(agentId, { status: currentStatus, at: now });
+    return false;
   }
   const last = lastMeaningfulChange.get(agentId);
   if (!last) {
@@ -178,6 +184,12 @@ export function OfficeCanvas() {
       // Advance walking animations (~33ms per frame at 30fps)
       tickMovement(33);
 
+      // Tick walk animation for walking agents
+      const walkingIds = getWalkingAgentIds();
+      for (const id of walkingIds) {
+        tickAgentAnim(id, 'walk', 33);
+      }
+
       // Phase 12: Advance per-agent animation state
       for (const agent of Object.values(store.agents.active)) {
         if (agent.kind === 'primary') {
@@ -189,7 +201,7 @@ export function OfficeCanvas() {
       const now = Date.now();
       for (const agent of Object.values(store.agents.active)) {
         if (agent.kind === 'primary') {
-          const vIdle = isVisuallyIdle(agent.id, agent.status, now);
+          const vIdle = isVisuallyIdle(agent.id, agent.status, now, agent.lastEventAt);
 
           if (vIdle) {
             // Treat as idle for sofa/wander even if status is 'reading'/'typing'

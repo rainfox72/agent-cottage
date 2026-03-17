@@ -3,7 +3,8 @@
 
 import { buildCollisionGrid, bfs, worldToTile, tileToWorld, findNearestWalkable } from './pathfinding';
 import type { MovementDestination } from './pathfinding';
-import type { Facing } from './seats';
+import type { ArrivalFacing, Facing } from './facing';
+import { getWalkFacing } from './facing';
 import {
   WORKSTATIONS, PROP_POSITIONS, SOFA, ROUND_TABLE, ROOM, TILE_SIZE,
 } from './layout';
@@ -26,7 +27,7 @@ export interface AgentMovement {
   fromWorld: { x: number; y: number };
   priority: MovementPriority;
   renderAnchor?: { x: number; y: number };
-  facing: Facing;
+  walkFacing: Facing;
   walkFrame: 0 | 1;
   tilesSinceFlip: number;
 }
@@ -77,7 +78,7 @@ export function startWalk(
     fromWorld: tileToWorld(actualStart.tx, actualStart.ty),
     priority,
     renderAnchor: dest.renderAnchor,
-    facing: dest.facing,
+    walkFacing: dest.facing,
     walkFrame: 0,
     tilesSinceFlip: 0,
   });
@@ -103,7 +104,7 @@ export function getWalkPosition(agentId: string): { x: number; y: number; facing
   if (mv.pathIndex >= mv.path.length) {
     const last = mv.path[mv.path.length - 1];
     const final = mv.renderAnchor ?? tileToWorld(last.tx, last.ty);
-    return { ...final, facing: mv.facing, walkFrame: 0 };
+    return { ...final, facing: mv.walkFacing, walkFrame: 0 };
   }
 
   const target = tileToWorld(mv.path[mv.pathIndex].tx, mv.path[mv.pathIndex].ty);
@@ -111,7 +112,7 @@ export function getWalkPosition(agentId: string): { x: number; y: number; facing
   return {
     x: mv.fromWorld.x + (target.x - mv.fromWorld.x) * t,
     y: mv.fromWorld.y + (target.y - mv.fromWorld.y) * t,
-    facing: mv.facing,
+    facing: mv.walkFacing,
     walkFrame: mv.walkFrame,
   };
 }
@@ -134,8 +135,13 @@ export function tickMovement(deltaMs: number): string[] {
 
     while (mv.segmentProgress >= 1 && mv.pathIndex < mv.path.length) {
       mv.segmentProgress -= 1;
-      mv.fromWorld = tileToWorld(mv.path[mv.pathIndex].tx, mv.path[mv.pathIndex].ty);
+      const prevTile = mv.path[mv.pathIndex];
+      mv.fromWorld = tileToWorld(prevTile.tx, prevTile.ty);
       mv.pathIndex++;
+      // Compute dynamic walk facing from tile movement
+      if (mv.pathIndex < mv.path.length) {
+        mv.walkFacing = getWalkFacing(prevTile.tx, prevTile.ty, mv.path[mv.pathIndex].tx, mv.path[mv.pathIndex].ty);
+      }
       mv.tilesSinceFlip++;
       if (mv.tilesSinceFlip >= 2) {
         mv.walkFrame = mv.walkFrame === 0 ? 1 : 0;
@@ -154,6 +160,14 @@ export function tickMovement(deltaMs: number): string[] {
   }
 
   return finished;
+}
+
+/** Get IDs of agents currently walking (path not yet complete) */
+export function getWalkingAgentIds(): string[] {
+  return Array.from(movements.keys()).filter(id => {
+    const m = movements.get(id);
+    return m && m.pathIndex < m.path.length;
+  });
 }
 
 // ── Enriched POI definitions for idle wandering ──
@@ -196,7 +210,7 @@ export function getPOIs(): EnrichedPOI[] {
   const grid = getGrid();
 
   const rawPOIs: Array<{
-    id: string; x: number; y: number; facing: Facing;
+    id: string; x: number; y: number; facing: ArrivalFacing;
     dwellMin: number; dwellMax: number; onDwellStart?: string;
   }> = [
     { id: 'water-cooler', x: PROP_POSITIONS.waterCooler.x + 6, y: PROP_POSITIONS.waterCooler.y + 24,
@@ -271,7 +285,7 @@ export function getSofaDestination(seatX: number, seatY: number): MovementDestin
   };
 }
 
-export function getTableSeatDestination(seatX: number, seatY: number, facing: Facing): MovementDestination {
+export function getTableSeatDestination(seatX: number, seatY: number, facing: ArrivalFacing): MovementDestination {
   const grid = getGrid();
   const walkTarget = findNearestWalkable(grid, seatX, seatY)
     ?? worldToTile(seatX, seatY);

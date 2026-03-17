@@ -6,7 +6,7 @@ import {
   WORKSTATIONS, AUX_DESKS, SHARED_TABLE, ROUND_TABLE,
   SOFA, PERPENDICULAR_SHELF, PROP_POSITIONS,
 } from './layout';
-import type { Facing } from './seats';
+import type { ArrivalFacing } from './facing';
 
 // ── Grid dimensions ──
 export const GRID_COLS = Math.ceil(SCENE_WIDTH / TILE_SIZE);   // 30
@@ -158,12 +158,15 @@ export function bfs(
   return null;
 }
 
+// ── Tile coordinate type ──
+export type TileCoord = { col: number; row: number };
+
 // ── Movement Destination ──
 
 export interface MovementDestination {
   walkTargetTile: { tx: number; ty: number };
   renderAnchor: { x: number; y: number };
-  facing: Facing;
+  facing: ArrivalFacing;
 }
 
 /** Find nearest walkable tile adjacent to a world position */
