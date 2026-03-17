@@ -193,11 +193,12 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('bin',          PROP_POSITIONS.bin.x,          PROP_POSITIONS.bin.y);
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
 
-  // Plants — using only the two good Pixel Agents originals
-  drawIfLoaded('largePlant', 108, 52);      // kitchen-work boundary
-  drawIfLoaded('largePlant', 274, 62);      // beside Gemini's desk
-  drawIfLoaded('hangingPlant', 430, 148);   // reading nook (wall-mounted)
-  drawIfLoaded('largePlant', 190, 168);     // left of shared table
+  // Plants — all from Pixel Agents (JIK-A-4 Metro City, MIT), same art family
+  drawIfLoaded('plant', 108, 62);           // kitchen-work boundary (round-leaf potted)
+  drawIfLoaded('cactus', 274, 62);          // beside Gemini's desk (cactus)
+  drawIfLoaded('plant2', 430, 160);         // reading nook (spiky potted)
+  drawIfLoaded('plant', 190, 176);          // left of shared table (round-leaf)
+  drawIfLoaded('pot', 370, 78);             // beside Codex's desk (empty pot)
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);

@@ -8,6 +8,10 @@ import binUrl from '../assets/furniture/BIN.png';
 import largePlantUrl from '../assets/furniture/LARGE_PLANT.png';
 import coffeeTableUrl from '../assets/furniture/COFFEE_TABLE.png';
 import hangingPlantUrl from '../assets/furniture/HANGING_PLANT.png';
+import plantUrl from '../assets/furniture/PLANT.png';
+import plant2Url from '../assets/furniture/PLANT_2.png';
+import cactusUrl from '../assets/furniture/CACTUS.png';
+import potUrl from '../assets/furniture/POT.png';
 import waterCoolerUrl from '../assets/furniture/WATER_COOLER.png';
 import corkboardUrl from '../assets/furniture/CORKBOARD.png';
 import photoFramesUrl from '../assets/furniture/PHOTO_FRAMES.png';
@@ -24,6 +28,10 @@ const ASSET_URLS: Record<string, string> = {
   largePlant: largePlantUrl,
   coffeeTable: coffeeTableUrl,
   hangingPlant: hangingPlantUrl,
+  plant: plantUrl,
+  plant2: plant2Url,
+  cactus: cactusUrl,
+  pot: potUrl,
   waterCooler: waterCoolerUrl,
   corkboard: corkboardUrl,
   photoFrames: photoFramesUrl,
