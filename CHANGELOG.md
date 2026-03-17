@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.13.1] - 2026-03-17
+
+### Features — Cat Interaction & Phase 12.5 Cleanup
+
+**Phase 12.5 Cleanup:**
+- **Visual idle fix** — Claude no longer moves to sofa while actively working (checks `lastEventAt`)
+- **Marching ants animated** — `animFrame` now passed to `drawParentLink`
+- **Heartbeat glow** — replaces disabled shimmer with subtle identity-color 2×2 pulse on working agents
+- **Emote replaces text** — emote icons shown instead of text for generic status (no more simultaneous bubbles)
+- **Reading head shift** — eye glint shifts +1px right on reading frame for scanning motion
+- **North-facing accessory hints** — Claude halo edge, Codex visor band, Gemini scarf tail visible from behind
+- **North sprites unified** — use `getIdleDy` + `animState` instead of separate sine fallback
+- **Version fixed** — `package.json` `0.1.0` → `0.12.0`, Phase 12 docs status reconciled
+
+**Cat Interaction:**
+- **Click to scare** — clicking the cat makes it run away 3-5 tiles using BFS pathfinding at 200ms/tile
+- **Mood cycle** — skittish (flee 2x) → friendly (allow 5 pets with tail flick) → annoyed (flee 2x) → repeat
+- **Robust pathfinding** — tries 4 flee directions, uses `findNearestWalkable` for start/end tiles, handles blocked terrain
+- **Generous hit box** — 3px margin around 7×5 sprite for easier clicking
+
 ## [0.13.0] - 2026-03-17
 
 ### Features — Phase 13: The Expressive Workspace

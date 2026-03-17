@@ -8,6 +8,7 @@ import { preloadAssets } from './assets';
 import { initMovement, tickMovement, getWalkingAgentIds } from './movement';
 import { tickIdleLife } from './idleLife';
 import { tickAgentAnim } from './agentAnim';
+import { hitTestCat, scareCat } from './pet';
 
 // Visual idle tracking — detect when an agent's status hasn't meaningfully changed
 const lastMeaningfulChange = new Map<string, { status: string; at: number }>();
@@ -95,6 +96,11 @@ export function OfficeCanvas() {
       selectAgent(null);
       return;
     }
+    // Check cat click first (fun interaction — cat runs away)
+    if (hitTestCat(scenePos.x, scenePos.y)) {
+      scareCat(scenePos.x, scenePos.y);
+    }
+
     const agentId = rendererRef.current.hitTest(scenePos.x, scenePos.y);
     selectAgent(agentId);
 

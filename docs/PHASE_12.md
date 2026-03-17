@@ -1,6 +1,6 @@
 # Phase 12: Expressive Pixels
 
-**Status:** Planning
+**Status:** Complete (v0.12.0) — Phase 12.5 cleanup applied
 **Predecessor:** Phase 11 (Inspector & Identity, v0.11.0)
 **Direction:** Procedural visual expressiveness — better animations, identity accessories, emotes, environment polish
 **Research:** [VISUAL_RESEARCH.md](./VISUAL_RESEARCH.md)

@@ -4,7 +4,7 @@
 
 import type { CircadianState } from './circadian';
 import { COZY_POSITIONS } from './layout/cozy';
-import { bfs, worldToTile, tileToWorld, buildCollisionGrid } from './pathfinding';
+import { bfs, worldToTile, tileToWorld, buildCollisionGrid, findNearestWalkable } from './pathfinding';
 import { LAYER } from './layout';
 
 interface CatPosition {
@@ -29,6 +29,10 @@ const CAT_COLORS = {
   belly: '#d8a060',
 };
 
+// ── Interaction mood system ──
+// Cycle: flee 2x → allow 5 pets (tail flick) → annoyed flee 2x → repeat
+type CatMood = 'skittish' | 'friendly' | 'annoyed';
+
 interface CatState {
   x: number;
   y: number;
@@ -37,17 +41,35 @@ interface CatState {
   pathIndex: number;
   walkTimer: number;
   walkFrame: 0 | 1;
-  personality: 'idle' | 'walking' | 'stretching' | 'looking' | 'tail_flick';
+  personality: 'idle' | 'walking' | 'stretching' | 'looking' | 'tail_flick' | 'fleeing';
   personalityTimer: number;
+  fleeStepsLeft: number;
+  // Mood counters
+  mood: CatMood;
+  fleeCount: number;    // how many times fled in current skittish/annoyed phase
+  petCount: number;      // how many times petted in friendly phase
 }
 
 const WALK_SPEED = 500; // ms per tile (slower than agents' 300ms)
+const FLEE_THRESHOLD = 2;  // flee this many times before becoming friendly
+const PET_THRESHOLD = 5;   // allow this many pets before becoming annoyed
 
 // Lazy-init collision grid (cat-private, built once)
 let catGrid: boolean[][] | null = null;
 function getCatGrid(): boolean[][] {
   if (!catGrid) catGrid = buildCollisionGrid();
   return catGrid;
+}
+
+/** Find a walkable start tile near the cat's current position */
+function getWalkableStart(grid: boolean[][]): { tx: number; ty: number } | null {
+  const raw = worldToTile(cat.x, cat.y);
+  // If cat's tile is walkable, use it directly
+  if (raw.ty >= 0 && raw.ty < grid.length && raw.tx >= 0 && raw.tx < (grid[0]?.length ?? 0) && !grid[raw.ty]?.[raw.tx]) {
+    return raw;
+  }
+  // Otherwise find nearest walkable tile
+  return findNearestWalkable(grid, cat.x, cat.y);
 }
 
 let cat: CatState = {
@@ -60,31 +82,154 @@ let cat: CatState = {
   walkFrame: 0,
   personality: 'idle',
   personalityTimer: 0,
+  fleeStepsLeft: 0,
+  mood: 'skittish',
+  fleeCount: 0,
+  petCount: 0,
 };
 
 export function getCatTargetForPhase(phaseName: string): CatPosition {
   return CAT_POSITIONS.find(p => p.phases.includes(phaseName)) ?? CAT_POSITIONS[0];
 }
 
+/** Check if a scene-space click hits the cat (generous hit box around 7×5 sprite) */
+export function hitTestCat(sceneX: number, sceneY: number): boolean {
+  const margin = 3;
+  return sceneX >= cat.x - margin && sceneX <= cat.x + 7 + margin
+      && sceneY >= cat.y - margin && sceneY <= cat.y + 5 + margin;
+}
+
+/** Handle click on cat — behavior depends on mood */
+export function scareCat(clickX: number, clickY: number): void {
+  if (cat.personality === 'fleeing') return;
+
+  if (cat.mood === 'friendly') {
+    // Friendly mode: cat enjoys being petted (tail flick)
+    cat.petCount++;
+    cat.personality = 'tail_flick';
+    cat.personalityTimer = Date.now();
+    if (cat.petCount >= PET_THRESHOLD) {
+      // Had enough — switch to annoyed
+      cat.mood = 'annoyed';
+      cat.petCount = 0;
+      cat.fleeCount = 0;
+    }
+    return;
+  }
+
+  // Skittish or annoyed: flee!
+  fleeCat(clickX, clickY);
+  cat.fleeCount++;
+  if (cat.fleeCount >= FLEE_THRESHOLD) {
+    // Calmed down — switch to friendly
+    cat.mood = 'friendly';
+    cat.fleeCount = 0;
+    cat.petCount = 0;
+  }
+}
+
+/** Make the cat run away from a point */
+function fleeCat(clickX: number, clickY: number): void {
+  const FLEE_STEPS = 3 + Math.floor(Math.random() * 3); // 3-5 tiles
+  const grid = getCatGrid();
+  const from = getWalkableStart(grid);
+  if (!from) return; // can't find walkable start — give up
+
+  // Flee direction: away from click
+  const dx = cat.x - clickX;
+  const dy = cat.y - clickY;
+  const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+  const ndx = dx / dist;
+  const ndy = dy / dist;
+
+  // Try multiple directions if the primary flee direction hits a wall
+  const directions = [
+    { nx: ndx, ny: ndy },                   // primary: away from click
+    { nx: ndy, ny: -ndx },                  // 90° clockwise
+    { nx: -ndy, ny: ndx },                  // 90° counter-clockwise
+    { nx: -ndx, ny: -ndy },                 // opposite (toward click — last resort)
+  ];
+
+  let path: Array<{ tx: number; ty: number }> | null = null;
+  for (const dir of directions) {
+    for (let steps = FLEE_STEPS; steps >= 2; steps--) {
+      const targetTx = Math.round(from.tx + dir.nx * steps);
+      const targetTy = Math.round(from.ty + dir.ny * steps);
+
+      const cols = grid[0]?.length ?? 30;
+      const rows = grid.length;
+      const clampedTx = Math.max(1, Math.min(cols - 2, targetTx));
+      const clampedTy = Math.max(1, Math.min(rows - 2, targetTy));
+
+      const walkable = findNearestWalkable(grid, tileToWorld(clampedTx, clampedTy).x, tileToWorld(clampedTx, clampedTy).y);
+      if (!walkable) continue;
+      // Don't flee to same tile
+      if (walkable.tx === from.tx && walkable.ty === from.ty) continue;
+
+      path = bfs(grid, from.tx, from.ty, walkable.tx, walkable.ty);
+      if (path && path.length > 0) break;
+    }
+    if (path && path.length > 0) break;
+  }
+
+  if (path && path.length > 0) {
+    cat.path = path;
+    cat.pathIndex = 0;
+    cat.walkTimer = Date.now();
+    cat.personality = 'fleeing';
+    cat.fleeStepsLeft = path.length;
+  }
+}
+
 export function updateCat(circadian: CircadianState): void {
   const target = getCatTargetForPhase(circadian.phaseName);
   const now = Date.now();
 
+  // Fleeing takes priority — fast run, then settle back to idle
+  if (cat.personality === 'fleeing' && cat.path) {
+    const elapsed = now - cat.walkTimer;
+    const fleeSpeed = 200; // faster than normal walk
+    if (elapsed >= fleeSpeed) {
+      cat.pathIndex++;
+      cat.walkTimer = now;
+      cat.walkFrame = cat.walkFrame === 0 ? 1 : 0;
+
+      if (cat.pathIndex >= cat.path.length) {
+        cat.path = null;
+        cat.personality = 'idle';
+        cat.fleeStepsLeft = 0;
+      } else {
+        const tile = cat.path[cat.pathIndex];
+        const world = tileToWorld(tile.tx, tile.ty);
+        cat.x = world.x;
+        cat.y = world.y;
+      }
+    }
+    return; // skip normal movement while fleeing
+  }
+
   // Start new walk if target changed
   if (target !== cat.targetPos) {
     cat.targetPos = target;
-    // Compute BFS path from current position to target
     const grid = getCatGrid();
-    const from = worldToTile(cat.x, cat.y);
-    const to = worldToTile(target.x, target.y);
-    const path = bfs(grid, from.tx, from.ty, to.tx, to.ty);
-    if (path && path.length > 0) {
-      cat.path = path;
-      cat.pathIndex = 0;
-      cat.walkTimer = now;
-      cat.personality = 'walking';
+    const from = getWalkableStart(grid);
+    const to = findNearestWalkable(grid, target.x, target.y);
+    if (from && to) {
+      const path = bfs(grid, from.tx, from.ty, to.tx, to.ty);
+      if (path && path.length > 0) {
+        cat.path = path;
+        cat.pathIndex = 0;
+        cat.walkTimer = now;
+        cat.personality = 'walking';
+      } else {
+        // Can't pathfind — teleport (fallback)
+        cat.x = target.x;
+        cat.y = target.y;
+        cat.path = null;
+        cat.personality = 'stretching';
+        cat.personalityTimer = now;
+      }
     } else {
-      // Can't pathfind — teleport (fallback)
       cat.x = target.x;
       cat.y = target.y;
       cat.path = null;
@@ -130,7 +275,7 @@ export function updateCat(circadian: CircadianState): void {
   }
   if (cat.personality === 'looking' && now - cat.personalityTimer > 1000) {
     cat.personality = 'walking';
-    cat.walkTimer = now; // reset walk timer so next step is immediate
+    cat.walkTimer = now;
   }
   if (cat.personality === 'tail_flick' && now - cat.personalityTimer > 400) {
     cat.personality = 'idle';
@@ -156,17 +301,14 @@ export function drawCat(ctx: CanvasRenderingContext2D, frame: number): void {
 
   ctx.save();
 
-  // Body (7x5 sleeping cat, curled) — or walking variant
-  if (cat.personality === 'walking') {
-    // Walking cat — slightly different pose with leg movement
+  if (cat.personality === 'walking' || cat.personality === 'fleeing') {
+    // Walking/fleeing cat — legs moving, tail up
     ctx.fillStyle = CAT_COLORS.body;
     ctx.fillRect(x + 1, drawY + 1, 5, 3);
     ctx.fillRect(x, drawY + 2, 7, 2);
 
-    // Head
-    ctx.fillRect(x, drawY + 1, 2, 2);
+    ctx.fillRect(x, drawY + 1, 2, 2); // head
 
-    // Ears
     ctx.fillStyle = CAT_COLORS.ears;
     ctx.fillRect(x, drawY, 1, 1);
     ctx.fillRect(x + 1, drawY, 1, 1);
@@ -192,10 +334,8 @@ export function drawCat(ctx: CanvasRenderingContext2D, frame: number): void {
     ctx.fillRect(x + 1, drawY + 1, 5, 3);
     ctx.fillRect(x, drawY + 2, 7, 2);
 
-    // Head
-    ctx.fillRect(x, drawY + 1, 2, 2);
+    ctx.fillRect(x, drawY + 1, 2, 2); // head
 
-    // Ears
     ctx.fillStyle = CAT_COLORS.ears;
     ctx.fillRect(x, drawY, 1, 1);
     ctx.fillRect(x + 1, drawY, 1, 1);
@@ -203,10 +343,9 @@ export function drawCat(ctx: CanvasRenderingContext2D, frame: number): void {
     // Tail (wrapping around)
     ctx.fillStyle = CAT_COLORS.body;
     ctx.fillRect(x + 5, drawY + 3, 2, 1);
-    // Tail flick — shift tip 1px
     if (cat.personality === 'tail_flick') {
       ctx.fillStyle = CAT_COLORS.stripes;
-      ctx.fillRect(x + 7, drawY + 3, 1, 1);
+      ctx.fillRect(x + 7, drawY + 3, 1, 1); // flicked tip
     } else {
       ctx.fillStyle = CAT_COLORS.stripes;
       ctx.fillRect(x + 6, drawY + 3, 1, 1);
@@ -251,5 +390,9 @@ export function resetCat(): void {
     walkFrame: 0,
     personality: 'idle',
     personalityTimer: 0,
+    fleeStepsLeft: 0,
+    mood: 'skittish',
+    fleeCount: 0,
+    petCount: 0,
   };
 }
