@@ -225,17 +225,19 @@ export function drawRug(ctx: CanvasRenderingContext2D, rug: RugConfig) {
 
 /** Floor lamp warm glow — drawn before furniture in bg cache */
 export function drawFloorLampGlow(ctx: CanvasRenderingContext2D, lamp: FloorLampConfig) {
-  const { x, y, glowRadius: r, glowAlpha } = lamp;
+  const { x, glowRadius: r, glowAlpha, poleHeight } = lamp;
+  // Glow centered at the bulb (top of pole), not the base
+  const bulbY = lamp.y - poleHeight;
   ctx.save();
   ctx.fillStyle = PALETTE.lampGlow;
   ctx.globalAlpha = glowAlpha;
-  ctx.fillRect(x - r, y - r / 2, r * 2 + 2, r * 2);
+  ctx.fillRect(x - r, bulbY - r / 2, r * 2 + 2, r * 2);
   ctx.globalAlpha = glowAlpha * 0.6;
   const mr = Math.round(r * 0.6);
-  ctx.fillRect(x - mr, y - mr / 2, mr * 2 + 2, mr * 2);
+  ctx.fillRect(x - mr, bulbY - mr / 2, mr * 2 + 2, mr * 2);
   ctx.globalAlpha = glowAlpha * 0.3;
   const ir = Math.round(r * 0.3);
-  ctx.fillRect(x - ir, y - ir / 2, ir * 2 + 2, ir * 2);
+  ctx.fillRect(x - ir, bulbY - ir / 2, ir * 2 + 2, ir * 2);
   ctx.restore();
 }
 

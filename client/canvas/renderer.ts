@@ -15,7 +15,7 @@ import {
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
   LAMP_CONFIG, MONITOR_FLICKER,
   AUX_DESKS, SHARED_TABLE, ROUND_TABLE, SOFA, PERPENDICULAR_SHELF,
-  KITCHEN_FLOOR_LAMP, SHARED_TABLE_LAMP,
+  KITCHEN_FLOOR_LAMP, SHARED_TABLE_LAMP, AUX_DESK_LAMP,
 } from './layout';
 import type { HitBox, Drawable } from './layout';
 import { drawAgent, drawSpeechBubble, drawEmoteBubble, getEmoteForActivity, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
@@ -130,6 +130,7 @@ export class OfficeRenderer {
     drawGroundShadow(c, COLLAB_FLOOR_LAMP.x - 1, COLLAB_FLOOR_LAMP.y, 4, 2);
     drawGroundShadow(c, KITCHEN_FLOOR_LAMP.x - 1, KITCHEN_FLOOR_LAMP.y, 4, 2);
     drawGroundShadow(c, SHARED_TABLE_LAMP.x - 1, SHARED_TABLE_LAMP.y, 4, 2);
+    drawGroundShadow(c, AUX_DESK_LAMP.x - 1, AUX_DESK_LAMP.y, 4, 2);
     // Planter divider
     drawGroundShadow(c, 80, 216, 16, 6);
 
@@ -196,6 +197,7 @@ export class OfficeRenderer {
     drawFloorLamp(c, COLLAB_FLOOR_LAMP);
     drawFloorLamp(c, KITCHEN_FLOOR_LAMP);
     drawFloorLamp(c, SHARED_TABLE_LAMP);
+    drawFloorLamp(c, AUX_DESK_LAMP);
 
     // Phase 5b: Planter divider (sofa nook boundary)
     drawPlanterDivider(c, 96, 210);  // Phase 10b: shifted right for enlarged sofa
@@ -283,6 +285,7 @@ export class OfficeRenderer {
     drawFloorLampGlow(ctx, { ...COLLAB_FLOOR_LAMP, glowAlpha: COLLAB_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
     drawFloorLampGlow(ctx, { ...KITCHEN_FLOOR_LAMP, glowAlpha: KITCHEN_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
     drawFloorLampGlow(ctx, { ...SHARED_TABLE_LAMP, glowAlpha: SHARED_TABLE_LAMP.glowAlpha * circadian.lampMultiplier });
+    drawFloorLampGlow(ctx, { ...AUX_DESK_LAMP, glowAlpha: AUX_DESK_LAMP.glowAlpha * circadian.lampMultiplier });
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
       const lampCfg = LAMP_CONFIG[agentId as keyof typeof LAMP_CONFIG];
       if (lampCfg) {

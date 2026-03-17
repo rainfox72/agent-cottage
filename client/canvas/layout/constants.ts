@@ -164,9 +164,8 @@ export const SOFA_RUG: RugConfig = {
 };
 
 export const COLLAB_RUG: RugConfig = {
-  x: 415, y: 145, w: 50, h: 48,   // Phase 10b fix: moved right with shelf (was x:365)
-  color: '#5c6b50', opacity: 0.13,
-  borderColor: '#d8c8a8',
+  x: 415, y: 145, w: 50, h: 48,
+  color: '#5c6b50', opacity: 0.08,   // reduced from 0.13, removed bright border
   shape: 'ellipse',
 };
 
@@ -205,6 +204,11 @@ export const KITCHEN_FLOOR_LAMP: FloorLampConfig = {
 export const SHARED_TABLE_LAMP: FloorLampConfig = {
   x: 275, y: 192, poleHeight: 14,
   glowRadius: 14, glowAlpha: 0.035,
+};
+
+export const AUX_DESK_LAMP: FloorLampConfig = {
+  x: 112, y: 150, poleHeight: 14,
+  glowRadius: 12, glowAlpha: 0.03,
 };
 
 // ── Prop positions ──
