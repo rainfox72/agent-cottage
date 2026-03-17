@@ -123,17 +123,18 @@ export function drawPrimaryEast(
     ctx.translate(rx, ry);
   }
   // Draw relative to 0,0 inside the transform
+  // East-facing = looking RIGHT: face/eye on HIGH x side, back on LOW x
   const lx = 0, ly = 0;
 
-  // Head 5×5
-  px(ctx, lx + 2, ly + 0, 2, 1, colors.body);     // ear
-  px(ctx, lx + 2, ly + 1, 5, 5, colors.body);      // head block
-  // Face side — screen color
-  px(ctx, lx + 2, ly + 2, 1, 3, colors.screen);
-  // Eye at x+3 for forehead depth
+  // Head 5×5 — face on right side
+  px(ctx, lx + 3, ly + 1, 5, 5, colors.body);      // head block
+  px(ctx, lx + 7, ly + 0, 2, 1, colors.body);       // ear (back of head, high x)
+  // Face side — screen color on right edge
+  px(ctx, lx + 7, ly + 2, 1, 3, colors.screen);
+  // Eye at x+6 (forehead depth from right — Gemini rec)
   const blink = frame % 120 < 3;
   if (!blink) {
-    px(ctx, lx + 3, ly + 3, 1, 1, '#e0e0e8');
+    px(ctx, lx + 6, ly + 3, 1, 1, '#e0e0e8');
   }
 
   // Neck transition
@@ -141,8 +142,8 @@ export function drawPrimaryEast(
 
   // Body 6×6
   px(ctx, lx + 2, ly + 7, 6, 6, colors.body);
-  // Arm highlight (front side)
-  px(ctx, lx + 2, ly + 7, 1, 5, colors.bodyLight);
+  // Arm highlight (front/right side)
+  px(ctx, lx + 7, ly + 7, 1, 5, colors.bodyLight);
 
   // Legs — 4-frame walk animation driven by agentAnim
   const walkFi = (animState?.action === 'walk') ? (animState.frameIndex % 4) : 0;

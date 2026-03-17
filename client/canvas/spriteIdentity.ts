@@ -166,16 +166,16 @@ export function drawIdentityOverlayEW(
     // Visor on face side — flips with direction
     if (status !== 'blocked') {
       const visorPulse = 0.5 + 0.5 * Math.sin(frame * 0.1);
-      const visorX = isEast ? rx + 2 : rx + 7;
+      const visorX = isEast ? rx + 7 : rx + 2;  // face side: right for east, left for west
       ctx.save();
       ctx.globalAlpha = visorPulse;
       px(ctx, visorX, ry + 3, 1, 2, colors.accent);
       ctx.restore();
     }
   } else if (identity === 'gemini') {
-    // Scarf trails behind — direction-dependent
-    const scarfStart = isEast ? rx + 8 : rx + 1;
-    const dir = isEast ? 1 : -1;
+    // Scarf trails behind — east faces right so scarf trails left, and vice versa
+    const scarfStart = isEast ? rx + 1 : rx + 8;
+    const dir = isEast ? -1 : 1;
     const scarfPattern = [colors.bodyLight, colors.body, colors.bodyLight, colors.body];
     for (let i = 0; i < 4; i++) {
       ctx.save();
