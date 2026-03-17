@@ -197,21 +197,21 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('plant', 108, 62);           // kitchen-work boundary (round-leaf potted)
   drawIfLoaded('cactus', 274, 62);          // beside Gemini's desk (cactus)
   drawIfLoaded('plant2', 430, 160);         // reading nook (spiky potted)
-  // Large plant flipped horizontally for variety
+  // Large plant flipped — left-bottom corner of shared table
   const largePlantImg = getAsset('largePlant');
   if (largePlantImg) {
     ctx.save();
-    ctx.translate(190 + largePlantImg.width, 168);
+    ctx.translate(192 + largePlantImg.width, 196);
     ctx.scale(-1, 1);
     ctx.drawImage(largePlantImg, 0, 0);
     ctx.restore();
   }
-  drawIfLoaded('pot', 370, 78);             // beside Codex's desk (empty pot)
+  drawIfLoaded('pot', 370, 30);             // on back wall near Codex (moved up from y:78)
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
   drawIfLoaded('corkboard', 370, 14);
-  drawIfLoaded('photoFrames', 250, 16);
+  drawIfLoaded('photoFrames', 270, 16);   // shifted right (was x:250)
   drawIfLoaded('shoes', 48, 242);
   drawIfLoaded('openBook', 220, 202);   // on shared table surface (was y:198, at edge)
   // removed: papers on Gemini's desk looked misplaced (floating above desk)
