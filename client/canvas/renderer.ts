@@ -188,9 +188,8 @@ export class OfficeRenderer {
     // Round table (static base — front rim is foreground overlay)
     drawRoundTable(c);
 
-    // Sofa + coffee table
+    // Sofa (coffee table now drawn as PNG via drawPngProps)
     drawSofa(c);
-    drawSofaCoffeeTable(c);
 
     // Phase 5b + 12b: Floor lamp bodies (furniture layer)
     drawFloorLamp(c, SOFA_FLOOR_LAMP);
