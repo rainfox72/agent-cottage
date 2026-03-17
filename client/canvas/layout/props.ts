@@ -193,12 +193,11 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('bin',          PROP_POSITIONS.bin.x,          PROP_POSITIONS.bin.y);
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
 
-  // Public asset plants (CC-BY 3.0 by PIXELPOSSUM, 2x scaled) — each location unique
-  drawIfLoaded('pottedFlower', 430, 162);   // reading nook (red flower pot)
-  drawIfLoaded('tallPlant', 108, 52);       // kitchen-work boundary (tall)
-  drawIfLoaded('pottedDark', 190, 170);     // left of shared table (tall dark)
-  drawIfLoaded('pottedRed', 274, 66);       // beside Gemini's desk (red top)
-  drawIfLoaded('flowerPot', 390, 38);       // near bookshelf (yellow flowers)
+  // Gemini-generated pixel art plants (processed: transparent bg, no watermark, scaled)
+  drawIfLoaded('snakePlant', 108, 42);      // kitchen-work boundary (snake plant in terracotta)
+  drawIfLoaded('spiderPlant', 274, 60);     // beside Gemini's desk (spider plant in blue pot)
+  drawIfLoaded('hangingVine', 430, 148);    // reading nook (hanging vine)
+  drawIfLoaded('hangingVineB', 190, 160);   // left of shared table (hanging vine variant)
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
