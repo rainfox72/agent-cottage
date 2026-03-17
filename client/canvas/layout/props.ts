@@ -161,14 +161,15 @@ export function drawDeskPersonality(ctx: CanvasRenderingContext2D, identity: str
     ctx.globalAlpha = 0.4;
     ctx.fillRect(deskX + 33, deskY + 2, 1, 1);
   } else if (identity === 'gemini') {
+    // Sketch/reference card on desk surface
     ctx.fillStyle = '#e8dcc8';
-    ctx.fillRect(deskX + 8, deskY - 18, 4, 6);
+    ctx.fillRect(deskX + 8, deskY + 1, 4, 3);
     ctx.fillStyle = '#f0b028';
     ctx.globalAlpha = 0.5;
-    ctx.fillRect(deskX + 8, deskY - 18, 4, 1);
+    ctx.fillRect(deskX + 8, deskY + 1, 4, 1);
     ctx.fillStyle = '#f43f5e';
     ctx.globalAlpha = 1;
-    ctx.fillRect(deskX + 9, deskY - 19, 2, 1);
+    ctx.fillRect(deskX + 9, deskY + 1, 2, 1);
   }
   ctx.restore();
 }
