@@ -202,7 +202,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('cactus', 160, 58);          // between Claude + Gemini desks (cactus)
   drawIfLoaded('deskPlant', 280, 58);       // between Gemini + Codex desks (compact)
   drawIfLoaded('smallPlant', 405, 40);      // near bookshelf (small bushy)
-  drawIfLoaded('mediumPlant', 28, 90);      // left wall below kitchen (medium bushy)
+  // removed: left wall plant was too crowded in bottom-left corner
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);

@@ -212,12 +212,12 @@ export const PROP_POSITIONS = {
   serverRack:  { x: 440, y: 14,  w: 18, h: 32 },   // slightly narrower, tucked right
   whiteboard:  { x: 80,  y: 14,  w: 48, h: 20 },    // corkboard in 5b
   plant:       { x: 30,  y: 220, w: 12, h: 16 },    // break area
-  waterCooler: { x: 74,  y: 48, w: 12, h: 20 },     // Phase 10b: moved to kitchen zone (was x:30, y:190)
+  waterCooler: { x: 74,  y: 26, w: 12, h: 20 },     // against back wall (was y:48, overlapped with bin)
   // PNG props
   bookshelf:   { x: 200, y: 14,  w: 32, h: 16 },    // back wall
   painting:    { x: 290, y: 16,  w: 20, h: 14 },    // back wall
   clock:       { x: 120, y: 12,  w: 8,  h: 16 },    // back wall (relocated Phase 10: was x:170, now between kitchen + window)
-  bin:         { x: 80, y: 58, w: 12, h: 14 },      // Phase 10b: moved to kitchen zone (was x:140, y:118)
+  bin:         { x: 16, y: 48, w: 12, h: 14 },      // top-left corner (was x:80 y:58, overlapped water cooler)
   largePlant:  { x: 14,  y: 140, w: 14, h: 24 },    // Phase 10b fix: moved up from y:195 (was overlapping sofa area)
   coffeeTable: { x: 38,  y: 232, w: 24, h: 10 },    // in front of sofa
   hangingPlant:{ x: 14,  y: 70,  w: 10, h: 20 },    // left wall
