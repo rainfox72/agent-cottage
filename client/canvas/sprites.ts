@@ -1,6 +1,12 @@
 import type { AgentStatus, AgentIdentity } from '@shared/types';
 import { PALETTE } from './layout';
 import type { AgentAnimState } from './agentAnim';
+import { px, getColors, getSubAgentColors } from './spriteColors';
+import type { SpriteColors } from './spriteColors';
+
+// Re-export everything from spriteColors for external consumers
+export type { SpriteColors } from './spriteColors';
+export { getColors, getSubAgentColors } from './spriteColors';
 
 // ── Phase 12: Idle breathing frame offsets ──
 const IDLE_DY = [0, 0, 0, 1, -1, 0];
@@ -21,59 +27,6 @@ function drawSelectiveOutline(ctx: CanvasRenderingContext2D, x: number, y: numbe
   px(ctx, x + 3, y + 7 + dy, 1, 1, shadowColor);   // left shoulder
   px(ctx, x + 4, y + 13 + dy, 1, 2, shadowColor);  // left leg edge
   px(ctx, x + 11, y + 13 + dy, 1, 2, shadowColor); // right leg edge
-}
-
-export interface SpriteColors {
-  body: string;
-  bodyLight: string;
-  screen: string;
-  accent: string;
-  shadow: string;
-}
-
-const IDENTITY_COLORS: Record<string, SpriteColors> = {
-  claude: {
-    body: '#9050a8',
-    bodyLight: '#b070d0',
-    screen: '#d0a0f0',
-    accent: '#e0c0ff',
-    shadow: '#603878',
-  },
-  codex: {
-    body: '#1a9a60',
-    bodyLight: '#34d399',
-    screen: '#6ee7b7',
-    accent: '#a7f3d0',
-    shadow: '#0d6b40',
-  },
-  gemini: {
-    body: '#c89020',
-    bodyLight: '#f0b028',
-    screen: '#ffd060',
-    accent: '#ffe898',
-    shadow: '#906810',
-  },
-};
-
-export function getColors(identity: AgentIdentity): SpriteColors {
-  return IDENTITY_COLORS[identity] || IDENTITY_COLORS.claude;
-}
-
-export function getSubAgentColors(identity: AgentIdentity): SpriteColors {
-  const base = getColors(identity);
-  return {
-    body: base.bodyLight,
-    bodyLight: base.accent,
-    screen: base.accent,
-    accent: '#ffffff',
-    shadow: base.body,
-  };
-}
-
-// ── Helper: draw a single pixel at scale ──
-function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
 }
 
 // ── 16×16 Agent Sprites with distinct silhouettes ──
@@ -255,9 +208,13 @@ function drawStatusEffect(ctx: CanvasRenderingContext2D, x: number, y: number, d
     px(ctx, tf.rx, tf.ry, 2, 1, fi % 2 ? colors.bodyLight : colors.accent);
     drawGearIcon(ctx, x + 14, y - 1 + dy, colors.accent, frame);
   } else if (status === 'reading') {
-    // Phase 12: Reading with head-tilt variation
+    // Phase 12.5: Reading with head-tilt — head shifts +1px right on frame 1
     const readFrame = animState?.frameIndex ?? 0;
     const headShift = readFrame % 2 === 1 ? 1 : 0;
+    // Redraw eye highlight shifted to simulate scanning motion
+    if (headShift) {
+      px(ctx, x + 7, y + 3 + dy, 1, 1, '#e0e0e8');  // right-shifted eye glint
+    }
     // Document with page-turn highlight
     px(ctx, x + 13 + headShift, y + 7 + dy, 3, 4, readFrame % 2 ? '#d0d0d8' : '#e0e0e8');
     px(ctx, x + 14 + headShift, y + 8 + dy, 1, 1, colors.body);
@@ -362,12 +319,9 @@ function drawHourglassIcon(ctx: CanvasRenderingContext2D, x: number, y: number, 
 
 // ── North-facing variants ──
 
-/** Primary agent facing north (back view) — simplified, no identity distinction */
-function drawPrimaryAgentNorth(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number) {
-  let bobY = 0;
-  if (status === 'idle') bobY = Math.round(Math.sin(frame * 0.06) * 1);
-  else if (status === 'typing') bobY = Math.round(Math.sin(frame * 0.15) * 0.5);
-  const dy = bobY;
+/** Primary agent facing north (back view) — with minimal accessory hints */
+function drawPrimaryAgentNorth(ctx: CanvasRenderingContext2D, x: number, y: number, colors: SpriteColors, status: AgentStatus, frame: number, identity?: string, animState?: AgentAnimState) {
+  const dy = getIdleDy(status, frame, animState);
 
   // Head (back of head — solid color, no face)
   px(ctx, x + 5, y + 1 + dy, 6, 5, colors.body);
@@ -389,6 +343,21 @@ function drawPrimaryAgentNorth(ctx: CanvasRenderingContext2D, x: number, y: numb
     const handFrame = Math.floor(frame * 0.2) % 2;
     px(ctx, x + 3, y + 12 + dy, 2, 1, handFrame ? colors.accent : colors.bodyLight);
     px(ctx, x + 11, y + 12 + dy, 2, 1, handFrame ? colors.bodyLight : colors.accent);
+  }
+
+  // Phase 12.5: Minimal north-facing accessory hints (maintain identity from behind)
+  if (identity === 'claude') {
+    // Halo top edge visible above head
+    px(ctx, x + 7, y - 1 + dy, 2, 1, colors.accent);
+  } else if (identity === 'codex') {
+    // Visor band visible from behind (wraps around head)
+    const visorPulse = 0.5 + 0.5 * Math.sin(frame * 0.1);
+    ctx.save(); ctx.globalAlpha = visorPulse;
+    px(ctx, x + 5, y + 2 + dy, 6, 1, colors.accent);
+    ctx.restore();
+  } else if (identity === 'gemini') {
+    // Scarf tail visible at back of neck
+    px(ctx, x + 6, y + 6 + dy, 4, 1, colors.bodyLight);
   }
 }
 
@@ -443,8 +412,8 @@ export function drawAgent(
   const ry = Math.round(y);
 
   if (facing === 'north') {
-    // North-facing: identity-neutral, no accessories (deliberate Phase 12 simplification)
-    drawPrimaryAgentNorth(ctx, rx, ry, colors, status, animFrame);
+    // North-facing: minimal accessory hints for identity continuity
+    drawPrimaryAgentNorth(ctx, rx, ry, colors, status, animFrame, identity, animState);
   } else if (identity === 'codex') {
     drawCodexSprite(ctx, rx, ry, colors, status, animFrame, animState);
   } else if (identity === 'gemini') {
