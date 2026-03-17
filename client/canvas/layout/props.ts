@@ -197,7 +197,15 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('plant', 108, 62);           // kitchen-work boundary (round-leaf potted)
   drawIfLoaded('cactus', 274, 62);          // beside Gemini's desk (cactus)
   drawIfLoaded('plant2', 430, 160);         // reading nook (spiky potted)
-  drawIfLoaded('plant', 190, 176);          // left of shared table (round-leaf)
+  // Large plant flipped horizontally for variety
+  const largePlantImg = getAsset('largePlant');
+  if (largePlantImg) {
+    ctx.save();
+    ctx.translate(190 + largePlantImg.width, 168);
+    ctx.scale(-1, 1);
+    ctx.drawImage(largePlantImg, 0, 0);
+    ctx.restore();
+  }
   drawIfLoaded('pot', 370, 78);             // beside Codex's desk (empty pot)
 
   // Phase 12b: PNG decorations replacing procedural versions
