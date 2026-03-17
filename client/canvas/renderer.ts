@@ -15,6 +15,7 @@ import {
   SCENE_WIDTH, SCENE_HEIGHT, ROOM, PALETTE, PROP_POSITIONS, LAYER,
   LAMP_CONFIG, MONITOR_FLICKER,
   AUX_DESKS, SHARED_TABLE, ROUND_TABLE, SOFA, PERPENDICULAR_SHELF,
+  KITCHEN_FLOOR_LAMP, SHARED_TABLE_LAMP,
 } from './layout';
 import type { HitBox, Drawable } from './layout';
 import { drawAgent, drawSpeechBubble, drawEmoteBubble, getEmoteForActivity, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
@@ -27,6 +28,7 @@ import {
   drawWindowFrame, drawWindowSky, drawWindowCurtains, drawWindowHerbs,
   drawWingbackChair, drawSideTable, drawArcLamp, drawArcLampGlow, drawTV,
   drawGameConsole, drawPlantB, drawPlantC, drawPlantD, drawPlantE, drawPlantF, drawPlantG,
+  drawPlantH, drawPlantI, drawPlantJ, drawPlantK,
   drawPhotoFrames, drawShoes, drawOpenBook, drawScatteredPapers,
   COZY_POSITIONS,
 } from './layout/cozy';
@@ -128,6 +130,8 @@ export class OfficeRenderer {
     // Floor lamps
     drawGroundShadow(c, SOFA_FLOOR_LAMP.x - 1, SOFA_FLOOR_LAMP.y, 4, 2);
     drawGroundShadow(c, COLLAB_FLOOR_LAMP.x - 1, COLLAB_FLOOR_LAMP.y, 4, 2);
+    drawGroundShadow(c, KITCHEN_FLOOR_LAMP.x - 1, KITCHEN_FLOOR_LAMP.y, 4, 2);
+    drawGroundShadow(c, SHARED_TABLE_LAMP.x - 1, SHARED_TABLE_LAMP.y, 4, 2);
     // Planter divider
     drawGroundShadow(c, 80, 216, 16, 6);
 
@@ -189,9 +193,11 @@ export class OfficeRenderer {
     drawSofa(c);
     drawSofaCoffeeTable(c);
 
-    // Phase 5b: Floor lamp bodies (furniture layer)
+    // Phase 5b + 12b: Floor lamp bodies (furniture layer)
     drawFloorLamp(c, SOFA_FLOOR_LAMP);
     drawFloorLamp(c, COLLAB_FLOOR_LAMP);
+    drawFloorLamp(c, KITCHEN_FLOOR_LAMP);
+    drawFloorLamp(c, SHARED_TABLE_LAMP);
 
     // Phase 5b: Planter divider (sofa nook boundary)
     drawPlanterDivider(c, 96, 210);  // Phase 10b: shifted right for enlarged sofa
@@ -240,6 +246,10 @@ export class OfficeRenderer {
     drawPlantE(c);    // between right aux desks (small)
     drawPlantF(c);    // left of shared table (large)
     drawPlantG(c);    // far right wall accent
+    drawPlantH(c);    // between Claude + Gemini desks
+    drawPlantI(c);    // between Gemini + Codex desks
+    drawPlantJ(c);    // near perpendicular bookshelf
+    drawPlantK(c);    // left wall below kitchen
 
     // Environmental clutter
     drawPhotoFrames(c);
@@ -287,6 +297,8 @@ export class OfficeRenderer {
     // Dynamic lamp glows (moved from bgCache for circadian scaling)
     drawFloorLampGlow(ctx, { ...SOFA_FLOOR_LAMP, glowAlpha: SOFA_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
     drawFloorLampGlow(ctx, { ...COLLAB_FLOOR_LAMP, glowAlpha: COLLAB_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
+    drawFloorLampGlow(ctx, { ...KITCHEN_FLOOR_LAMP, glowAlpha: KITCHEN_FLOOR_LAMP.glowAlpha * circadian.lampMultiplier });
+    drawFloorLampGlow(ctx, { ...SHARED_TABLE_LAMP, glowAlpha: SHARED_TABLE_LAMP.glowAlpha * circadian.lampMultiplier });
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
       const lampCfg = LAMP_CONFIG[agentId as keyof typeof LAMP_CONFIG];
       if (lampCfg) {

@@ -31,6 +31,12 @@ export const COZY_POSITIONS = {
   plantF:        { x: 190, y: 192, w: 14, h: 22 },   // left of shared table
   plantG:        { x: 456, y: 110, w: 12, h: 20 },   // far right wall accent
 
+  // Phase 12b: More plants for lush feel
+  plantH:        { x: 160, y: 68, w: 10, h: 18 },    // between Claude + Gemini desks
+  plantI:        { x: 280, y: 68, w: 10, h: 18 },    // between Gemini + Codex desks
+  plantJ:        { x: 405, y: 50, w: 12, h: 20 },    // near perpendicular bookshelf
+  plantK:        { x: 28, y: 108, w: 10, h: 18 },    // left wall below kitchen
+
   // Environmental clutter
   photoFrames:   [
     { x: 250, y: 16, w: 8, h: 6 },
@@ -427,6 +433,27 @@ export function drawPlantF(ctx: CanvasRenderingContext2D) {
 export function drawPlantG(ctx: CanvasRenderingContext2D) {
   const { x, y } = COZY_POSITIONS.plantG;
   drawBushyPlant(ctx, x, y, 'medium', '#5c6b50', 0);
+}
+
+// Phase 12b: More plants
+export function drawPlantH(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantH;
+  drawBushyPlant(ctx, x, y, 'small', '#5a4838', 2);
+}
+
+export function drawPlantI(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantI;
+  drawBushyPlant(ctx, x, y, 'small', '#6a5040', 3);
+}
+
+export function drawPlantJ(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantJ;
+  drawBushyPlant(ctx, x, y, 'medium', '#5c6b50', 1);
+}
+
+export function drawPlantK(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.plantK;
+  drawBushyPlant(ctx, x, y, 'small', '#6a5040', 0);
 }
 
 // ── Environmental Clutter ──
