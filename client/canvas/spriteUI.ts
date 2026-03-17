@@ -1,0 +1,227 @@
+import type { AgentStatus } from '@shared/types';
+import { PALETTE } from './layout';
+import type { SpriteColors } from './spriteColors';
+
+// Draw speech bubble for displayActivity
+export function drawSpeechBubble(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number,
+  text: string,
+  colors: SpriteColors,
+) {
+  ctx.save();
+  ctx.font = '5px monospace';
+
+  const maxWidth = 70;
+  const displayText = text.length > 14 ? text.slice(0, 12) + '..' : text;
+  const metrics = ctx.measureText(displayText);
+  const textWidth = Math.min(metrics.width, maxWidth);
+
+  const padX = 3;
+  const padY = 2;
+  const bw = textWidth + padX * 2;
+  const bh = 7 + padY * 2;
+  const bx = Math.round(x - bw / 2);
+  const by = Math.round(y - bh - 6);
+
+  // Bubble background with pixel-art corners
+  ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
+  ctx.fillRect(bx + 1, by, bw - 2, bh);
+  ctx.fillRect(bx, by + 1, bw, bh - 2);
+
+  // Bubble border
+  ctx.fillStyle = colors.bodyLight;
+  // Top/bottom edges
+  ctx.fillRect(bx + 1, by, bw - 2, 1);
+  ctx.fillRect(bx + 1, by + bh - 1, bw - 2, 1);
+  // Left/right edges
+  ctx.fillRect(bx, by + 1, 1, bh - 2);
+  ctx.fillRect(bx + bw - 1, by + 1, 1, bh - 2);
+
+  // Tail (2px wide)
+  ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
+  ctx.fillRect(Math.round(x) - 1, by + bh, 2, 2);
+  ctx.fillStyle = colors.bodyLight;
+  ctx.fillRect(Math.round(x) - 2, by + bh, 1, 2);
+  ctx.fillRect(Math.round(x) + 1, by + bh, 1, 2);
+
+  // Text
+  ctx.fillStyle = colors.accent;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(displayText, Math.round(x), by + bh / 2);
+
+  ctx.restore();
+}
+
+// ── Phase 12: Emote Icon System ──
+
+const EMOTE_ICONS: Record<string, number[][]> = {
+  thinking: [[0,0,0,0,0],[0,0,0,0,0],[1,0,1,0,1],[0,0,0,0,0],[0,0,0,0,0]],
+  done:     [[0,0,0,0,0],[0,0,0,0,1],[0,0,0,1,0],[1,0,1,0,0],[0,1,0,0,0]],
+  error:    [[1,0,0,0,1],[0,1,0,1,0],[0,0,1,0,0],[0,1,0,1,0],[1,0,0,0,1]],
+  working:  [[0,1,0,1,0],[1,1,1,1,1],[0,1,0,1,0],[1,1,1,1,1],[0,1,0,1,0]],
+  search:   [[0,1,1,0,0],[1,0,0,1,0],[1,0,0,1,0],[0,1,1,0,0],[0,0,0,1,1]],
+};
+
+function drawEmoteIcon(ctx: CanvasRenderingContext2D, x: number, y: number, icon: number[][], color: string) {
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      if (icon[row][col]) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x + col, y + row, 1, 1);
+      }
+    }
+  }
+}
+
+export function drawEmoteBubble(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number,
+  emoteId: string,
+  colors: SpriteColors,
+) {
+  const icon = EMOTE_ICONS[emoteId];
+  if (!icon) return;
+
+  const bw = 9, bh = 9;
+  const bx = Math.round(x - bw / 2);
+  const by = Math.round(y - bh - 6);
+
+  ctx.save();
+  // Bubble bg
+  ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
+  ctx.fillRect(bx + 1, by, bw - 2, bh);
+  ctx.fillRect(bx, by + 1, bw, bh - 2);
+
+  // Border
+  ctx.fillStyle = colors.bodyLight;
+  ctx.fillRect(bx + 1, by, bw - 2, 1);
+  ctx.fillRect(bx + 1, by + bh - 1, bw - 2, 1);
+  ctx.fillRect(bx, by + 1, 1, bh - 2);
+  ctx.fillRect(bx + bw - 1, by + 1, 1, bh - 2);
+
+  // Tail with border
+  ctx.fillStyle = 'rgba(16, 14, 10, 0.92)';
+  ctx.fillRect(Math.round(x) - 1, by + bh, 2, 2);
+  ctx.fillStyle = colors.bodyLight;
+  ctx.fillRect(Math.round(x) - 2, by + bh, 1, 2);
+  ctx.fillRect(Math.round(x) + 1, by + bh, 1, 2);
+
+  // Icon
+  drawEmoteIcon(ctx, bx + 2, by + 2, icon, colors.accent);
+  ctx.restore();
+}
+
+/** Map agent status to emote ID. Returns null if text bubble should be used. */
+export function getEmoteForActivity(status: AgentStatus, displayActivity?: string): string | null {
+  // Text wins for specific displayActivity (refinement #2)
+  if (displayActivity && displayActivity.startsWith('Using ')) return null;
+  if (status === 'blocked') return 'error';
+  if (status === 'waiting') return 'thinking';
+  if (status === 'typing' && !displayActivity) return 'working';
+  if (status === 'reading' && !displayActivity) return 'search';
+  return null;
+}
+
+// ── Laptop sprites ──
+
+/** Laptop sprite for table/round seats — drawn on table surface (8×5) */
+export function drawLaptop(ctx: CanvasRenderingContext2D, x: number, y: number, screenColor: string) {
+  ctx.save();
+  // Base
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, 8, 5);
+  // Screen
+  ctx.fillStyle = screenColor;
+  ctx.globalAlpha = 0.4;
+  ctx.fillRect(x + 1, y + 1, 6, 3);
+  ctx.globalAlpha = 1;
+  // Hinge line
+  ctx.fillStyle = PALETTE.surfaceLight;
+  ctx.fillRect(x, y, 8, 1);
+  ctx.restore();
+}
+
+/** Smaller laptop for sofa — on agent's lap (7×4) */
+export function drawLaptopOnLap(ctx: CanvasRenderingContext2D, x: number, y: number, screenColor: string) {
+  ctx.save();
+  // Base
+  ctx.fillStyle = PALETTE.surfaceDark;
+  ctx.fillRect(x, y, 7, 4);
+  // Screen
+  ctx.fillStyle = screenColor;
+  ctx.globalAlpha = 0.4;
+  ctx.fillRect(x + 1, y + 1, 5, 2);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ── Sleep "zzz" animation (pixel-art, no fillText) ──
+
+/** Draw a pixel-art "z" character at given position and size */
+function drawPixelZ(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  // Horizontal top bar
+  ctx.fillRect(x, y, size, 1);
+  // Diagonal (step pattern)
+  for (let i = 1; i < size; i++) {
+    ctx.fillRect(x + size - 1 - i, y + i, 1, 1);
+  }
+  // Horizontal bottom bar
+  ctx.fillRect(x, y + size - 1, size, 1);
+}
+
+/**
+ * "zzz" sleep animation for idle agents on sofa.
+ * 4-frame cycle, three z's floating upward at staggered positions.
+ * Uses fillRect pixel patterns — consistent with pixel-art pipeline.
+ */
+export function drawSleepZzz(ctx: CanvasRenderingContext2D, x: number, y: number, animFrame: number) {
+  ctx.save();
+  ctx.fillStyle = PALETTE.white;
+  const parentAlpha = ctx.globalAlpha; // preserve caller's compositing alpha
+
+  // 4-frame cycle: each z bobs up/down independently
+  const cycle = animFrame % 120;
+
+  // z1: smallest, closest to head
+  const z1Alpha = 0.4 + 0.2 * Math.sin(cycle * 0.08);
+  const z1Y = y - 2 - Math.round(Math.sin(cycle * 0.06) * 1.5);
+  ctx.globalAlpha = z1Alpha * parentAlpha;
+  drawPixelZ(ctx, x + 2, z1Y, 3);
+
+  // z2: medium, higher and offset right
+  const z2Alpha = 0.5 + 0.1 * Math.sin(cycle * 0.07 + 1);
+  const z2Y = y - 6 - Math.round(Math.sin(cycle * 0.05 + 0.5) * 2);
+  ctx.globalAlpha = z2Alpha * parentAlpha;
+  drawPixelZ(ctx, x + 5, z2Y, 4);
+
+  // z3: largest, highest
+  const z3Alpha = 0.3 + 0.3 * Math.sin(cycle * 0.05 + 2);
+  const z3Y = y - 11 - Math.round(Math.sin(cycle * 0.04 + 1) * 2);
+  ctx.globalAlpha = z3Alpha * parentAlpha;
+  drawPixelZ(ctx, x + 8, z3Y, 5);
+
+  ctx.restore();
+}
+
+// Draw dashed line between parent and child
+export function drawParentLink(
+  ctx: CanvasRenderingContext2D,
+  px: number, py: number,
+  cx: number, cy: number,
+  colors: SpriteColors,
+  animFrame: number = 0,
+) {
+  ctx.save();
+  ctx.setLineDash([2, 2]);
+  ctx.lineDashOffset = -(animFrame * 0.5);  // Phase 12: marching ants
+  ctx.strokeStyle = colors.bodyLight;
+  ctx.globalAlpha = 0.4;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(cx, cy);
+  ctx.stroke();
+  ctx.restore();
+}
