@@ -485,17 +485,15 @@ export class OfficeRenderer {
             drawAgent(c, ax - 8, ay, colors, true, agent.status, frame, agent.identity, pos.facing, agentAnimState);
             c.restore();
 
-            // Phase 12: Working agent shimmer (very faint white sweep)
-            if ((agent.status === 'typing' || agent.status === 'reading') && pos.seatType !== 'sofa') {
-              const shimmerX = (animFrame % 30) - 5;
-              if (shimmerX >= 0 && shimmerX < 16) {
-                c.save();
-                c.globalAlpha = 0.08;
-                c.fillStyle = '#ffffff';
-                c.fillRect(ax - 8 + shimmerX, ay, 1, 16);
-                c.restore();
-              }
-            }
+            // Phase 12: Working agent shimmer — DISABLED (looked weird in practice)
+            // Kept as commented code for potential future tuning
+            // if ((agent.status === 'typing' || agent.status === 'reading') && pos.seatType !== 'sofa') {
+            //   const shimmerX = (animFrame % 30) - 5;
+            //   if (shimmerX >= 0 && shimmerX < 16) {
+            //     c.save(); c.globalAlpha = 0.05; c.fillStyle = '#ffffff';
+            //     c.fillRect(ax - 8 + shimmerX, ay, 1, 16); c.restore();
+            //   }
+            // }
           },
         });
 
