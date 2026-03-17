@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.13.0] - 2026-03-17
+
+### Features — Phase 13: The Expressive Workspace
+
+**Phase 13a — Sprites Decomposition + Facing Type:**
+- **sprites.ts split** — 698-line monolith decomposed into 6 focused files (spriteColors, spriteStatus, spriteIdentity, spriteBody, spriteUI, sprites dispatcher)
+- **drawStatusEffect decoupled** from identity sprites — enables independent composition for E/W facings
+- **Facing type system** — `ArrivalFacing` (north/south, for seats) vs `Facing` (4-way, for rendering) in dedicated `facing.ts`
+- **walkFacing** — dynamic walk direction computed per-tick via `getWalkFacing()`, distinct from seat `arrivalFacing`
+- **Animation unification** — walk animation driven by `agentAnim.ts` (was separate `walkFrame` in movement.ts)
+
+**Phase 13b — E/W Directional Sprites:**
+- **East/west side profiles** — 10×16px shared body in `spriteBody.ts`, west via `ctx.scale(-1,1)` mirror
+- **Per-agent E/W accessories** — Claude halo (symmetric), Codex visor (flips to face side), Gemini scarf (trails behind)
+- **Selective outline flips** with facing direction (shadow on back edge)
+- **Sub-agents retain south-facing** during E/W walks (too small for side profiles)
+- **Archive transition facing** — fade-out preserves last facing direction
+
+**Phase 13c — Tool-Specific Monitor VFX:**
+- **Claude monitors** — blue scan beam for Read/Grep/Glob, green syntax scroll for Write/Edit/Bash
+- **Codex/Gemini monitors** — generic active indicator (bouncing bar) — NOT tool-specific (no false precision)
+- **`extractToolHint()`** — maps displayActivity to tool hint (Claude-specific, generic fallback for others)
+- **Dynamic monitor glow** — ambient glow color shifts with tool hint (blue/green/identity)
+- **Monitor glow moved to per-frame** — was in static bgCache, now dynamic for tool-hint color shifting
+
+**Phase 13d — Renderer Decomposition:**
+- **renderer.ts** — 990 lines → 104-line thin orchestrator
+- **renderShared.ts** — RenderFrameContext, AgentLabelInfo, shared helpers
+- **renderAgents.ts** — primary + sub-agent sprite rendering, archive transitions
+- **renderOverlays.ts** — huddle zones, handoff arcs, furniture foreground
+- **renderBackground.ts** — bgCache, dynamic background, monitor content/glow
+- **renderEffects.ts** — dust motes, particles
+
+**Phase 13e — Pixel Cat Movement:**
+- **BFS walking** — cat walks between circadian positions (500ms/tile, slower than agents)
+- **Personality animations** — stretch on arrival (800ms), random tail flick, pause-and-look mid-path (20% chance)
+- **Walking sprite** — 2-frame leg alternation, tail-up pose
+- **Drawable queue integration** — cat participates in Y-sort occlusion
+
+### Design Rationale
+- Sprites split before E/W to avoid doubling code in a monolith
+- Facing is client-only — never in shared/types.ts or server projections
+- Tool VFX only where trustworthy data exists (Claude hooks); generic fallback prevents false precision
+- Renderer decomposition is pure code moves — zero behavior change per step
+- Cat movement is self-contained in pet.ts — no coupling to agent movement pipeline
+
+### Tests
+- 114 total tests passing (88 → 114: +6 facing, +11 extractToolHint, +9 cat movement)
+- 0 type errors
+- Codex code review: APPROVED (Tasks 1, final)
+- Gemini art review: 1 blocker found + fixed (E/W facing reversal), then APPROVED
+
 ## [0.11.0] - 2026-03-16
 
 ### Features — Phase 11: Inspector & Identity
