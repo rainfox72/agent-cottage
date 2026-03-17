@@ -195,13 +195,13 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
 
   // Plants — all from Pixel Agents (JIK-A-4 Metro City, MIT), same art family
   drawIfLoaded('plant', 108, 62);           // kitchen-work boundary (round-leaf potted)
-  drawIfLoaded('cactus', 274, 62);          // beside Gemini's desk (cactus)
+  drawIfLoaded('cactus', 390, 30);          // on back wall near Codex (moved from Gemini's desk)
   drawIfLoaded('plant2', 430, 160);         // reading nook (spiky potted)
-  // Large plant flipped — left-bottom corner of shared table
+  // Large plant flipped — left of shared table (not overlapping)
   const largePlantImg = getAsset('largePlant');
   if (largePlantImg) {
     ctx.save();
-    ctx.translate(192 + largePlantImg.width, 196);
+    ctx.translate(168 + largePlantImg.width, 190);
     ctx.scale(-1, 1);
     ctx.drawImage(largePlantImg, 0, 0);
     ctx.restore();
@@ -211,7 +211,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
   drawIfLoaded('corkboard', 370, 14);
-  drawIfLoaded('photoFrames', 270, 16);   // shifted right (was x:250)
+  drawIfLoaded('photoFrames', 300, 16);   // shifted right (was x:250→270→300)
   drawIfLoaded('shoes', 48, 242);
   drawIfLoaded('openBook', 220, 202);   // on shared table surface (was y:198, at edge)
   // removed: papers on Gemini's desk looked misplaced (floating above desk)
