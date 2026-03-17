@@ -204,7 +204,7 @@ export class OfficeRenderer {
     drawPerpendicularShelf(c);
 
     // Phase 5b: Collaboration area props
-    drawLargePottedPlant(c, 420, 90);   // Phase 10b fix: moved right with shelf
+    // removed: procedural large potted plant (replaced by PNG plants)
     drawFloorBook(c, 450, 180);
 
     // ── Phase 10: Cozy furniture (static parts) ──
