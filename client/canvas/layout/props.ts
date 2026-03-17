@@ -192,27 +192,17 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('bin',          PROP_POSITIONS.bin.x,          PROP_POSITIONS.bin.y);
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
 
-  // Phase 12b: PNG plants replacing procedural bushyPlant calls
-  // plantB: between rest + work zones
-  drawIfLoaded('mediumPlant', 92, 178);
-  // plantC: right side reading nook
-  drawIfLoaded('mediumPlant', 430, 186);
-  // plantD: kitchen-work zone boundary (large)
-  drawIfLoaded('tallPlant', 108, 48);
-  // plantE: between right aux desks (small)
-  drawIfLoaded('deskPlant', 310, 120);
-  // plantF: left of shared table (large)
-  drawIfLoaded('mediumPlant', 190, 178);
-  // plantG: far right wall accent
-  drawIfLoaded('smallPlant', 456, 96);
-  // plantH: between Claude + Gemini desks
-  drawIfLoaded('deskPlant', 160, 58);
-  // plantI: between Gemini + Codex desks
-  drawIfLoaded('deskPlant', 280, 58);
-  // plantJ: near perpendicular bookshelf
-  drawIfLoaded('smallPlant', 405, 40);
-  // plantK: left wall below kitchen
-  drawIfLoaded('deskPlant', 28, 98);
+  // Phase 12b: Unique PNG plants — every location has a different species
+  drawIfLoaded('fern', 92, 170);            // between rest + work zones (drooping fern)
+  drawIfLoaded('monstera', 430, 168);       // right side reading nook (split-leaf monstera)
+  drawIfLoaded('tallPlant', 108, 48);       // kitchen-work boundary (tall multi-stem)
+  drawIfLoaded('succulent', 310, 122);      // between right aux desks (low succulent)
+  drawIfLoaded('leafyBush', 190, 172);      // left of shared table (wide bush)
+  drawIfLoaded('trailingPlant', 456, 92);   // far right wall accent (trailing vines)
+  drawIfLoaded('cactus', 160, 58);          // between Claude + Gemini desks (cactus)
+  drawIfLoaded('deskPlant', 280, 58);       // between Gemini + Codex desks (compact)
+  drawIfLoaded('smallPlant', 405, 40);      // near bookshelf (small bushy)
+  drawIfLoaded('mediumPlant', 28, 90);      // left wall below kitchen (medium bushy)
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);

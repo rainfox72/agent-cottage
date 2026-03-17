@@ -19,6 +19,12 @@ import shoesUrl from '../assets/furniture/SHOES.png';
 import openBookUrl from '../assets/furniture/OPEN_BOOK.png';
 import papersUrl from '../assets/furniture/PAPERS.png';
 import mugUrl from '../assets/furniture/MUG.png';
+import fernUrl from '../assets/furniture/FERN.png';
+import succulentUrl from '../assets/furniture/SUCCULENT.png';
+import trailingPlantUrl from '../assets/furniture/TRAILING_PLANT.png';
+import cactusUrl from '../assets/furniture/CACTUS.png';
+import leafyBushUrl from '../assets/furniture/LEAFY_BUSH.png';
+import monsteraUrl from '../assets/furniture/MONSTERA.png';
 
 const ASSET_URLS: Record<string, string> = {
   bookshelf: bookshelfUrl,
@@ -39,6 +45,12 @@ const ASSET_URLS: Record<string, string> = {
   openBook: openBookUrl,
   papers: papersUrl,
   mug: mugUrl,
+  fern: fernUrl,
+  succulent: succulentUrl,
+  trailingPlant: trailingPlantUrl,
+  cactus: cactusUrl,
+  leafyBush: leafyBushUrl,
+  monstera: monsteraUrl,
 };
 
 const images: Record<string, HTMLImageElement> = {};
