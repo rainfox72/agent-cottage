@@ -194,7 +194,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
 
   // Phase 12b: Unique PNG plants — every location has a different species
-  drawIfLoaded('fern', 92, 170);            // between rest + work zones (drooping fern)
+  drawIfLoaded('fern', 22, 200);            // left side near sofa (moved from 92,170 to replace removed procedural plant)
   drawIfLoaded('monstera', 430, 168);       // right side reading nook (split-leaf monstera)
   drawIfLoaded('tallPlant', 108, 80);       // beside Claude's desk (was y:48, moved down to desk level)
   // removed: succulent between right aux desks (too crowded near Codex)

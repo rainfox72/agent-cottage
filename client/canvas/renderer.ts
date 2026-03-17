@@ -139,7 +139,7 @@ export class OfficeRenderer {
     drawWallArtSmall(c, PROP_POSITIONS.whiteboard.x, PROP_POSITIONS.whiteboard.y);
     // Corkboard now drawn as PNG via drawPngProps
     drawServerRack(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y);
-    drawPlant(c, PROP_POSITIONS.plant.x, PROP_POSITIONS.plant.y);
+    // removed: procedural drawPlant (replaced by PNG fern)
     // Water cooler now drawn as PNG via drawPngProps
 
     // PNG props (bookshelf, painting, clock, bin, plants, etc.)
@@ -207,7 +207,7 @@ export class OfficeRenderer {
 
     // Phase 5b: Collaboration area props
     // removed: procedural large potted plant (replaced by PNG plants)
-    drawFloorBook(c, 450, 180);
+    // removed: procedural floor book at far right (was mystery item)
 
     // ── Phase 10: Cozy furniture (static parts) ──
 

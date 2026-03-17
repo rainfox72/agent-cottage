@@ -192,7 +192,7 @@ export const SOFA_FLOOR_LAMP: FloorLampConfig = {
 
 export const COLLAB_FLOOR_LAMP: FloorLampConfig = {
   x: 420, y: 140, poleHeight: 14,
-  glowRadius: 12, glowAlpha: 0.035,
+  glowRadius: 16, glowAlpha: 0.045,  // increased from 12/0.035 so glow is visible
 };
 
 // Phase 12b: Additional floor lamps for warmer atmosphere
@@ -202,13 +202,13 @@ export const KITCHEN_FLOOR_LAMP: FloorLampConfig = {
 };
 
 export const SHARED_TABLE_LAMP: FloorLampConfig = {
-  x: 275, y: 192, poleHeight: 14,
+  x: 275, y: 170, poleHeight: 14,   // moved higher (was y:192), same height as aux lamp
   glowRadius: 14, glowAlpha: 0.035,
 };
 
 export const AUX_DESK_LAMP: FloorLampConfig = {
-  x: 112, y: 150, poleHeight: 14,
-  glowRadius: 12, glowAlpha: 0.03,
+  x: 112, y: 168, poleHeight: 14,   // moved lower (was y:150)
+  glowRadius: 14, glowAlpha: 0.035,
 };
 
 // ── Prop positions ──
