@@ -907,7 +907,7 @@ export class OfficeRenderer {
       { x: 150, y: 78 },    // Claude desk
       { x: 260, y: 82 },    // Gemini desk
       { x: 370, y: 78 },    // Codex desk
-      { x: 220, y: 196 },   // Shared table
+      { x: 230, y: 202 },   // Shared table (on surface, not edge)
       { x: 410, y: 201 },   // Side table
       { x: 48, y: 34 },     // Kitchen counter
     ];

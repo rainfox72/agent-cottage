@@ -210,7 +210,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('corkboard', 370, 14);
   drawIfLoaded('photoFrames', 250, 16);
   drawIfLoaded('shoes', 48, 242);
-  drawIfLoaded('openBook', 218, 198);
+  drawIfLoaded('openBook', 220, 202);   // on shared table surface (was y:198, at edge)
   // removed: papers on Gemini's desk looked misplaced (floating above desk)
   drawIfLoaded('coffeeTable',  PROP_POSITIONS.coffeeTable.x,  PROP_POSITIONS.coffeeTable.y);
   drawIfLoaded('hangingPlant', PROP_POSITIONS.hangingPlant.x, PROP_POSITIONS.hangingPlant.y);
