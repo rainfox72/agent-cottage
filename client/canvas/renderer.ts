@@ -200,7 +200,7 @@ export class OfficeRenderer {
     drawFloorLamp(c, AUX_DESK_LAMP);
 
     // Phase 5b: Planter divider (sofa nook boundary)
-    drawPlanterDivider(c, 96, 210);  // Phase 10b: shifted right for enlarged sofa
+    // removed: planter divider was overlapping sofa/table area
 
     // Perpendicular bookshelf divider
     drawPerpendicularShelf(c);
