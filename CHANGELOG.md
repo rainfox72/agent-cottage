@@ -31,6 +31,14 @@
 - Confidence labels prevent fake precision in event linking
 - Compact mode explicitly glanceable-only (not for deep inspection)
 
+**Post-implementation fixes (Codex review):**
+- Parser: tool_result entry type detection (was misclassified as assistant)
+- Drawer: event-context replaces entries with linked context (was scrolling to non-existent DOM node)
+- Search pagination: "Load more" uses search endpoint in search mode (was falling back to browse)
+- Memory: raw lines no longer stored in indexer (on-demand file read via readFileSync)
+- Timestamp NaN guard (falls back to Date.now())
+- Client→server type import replaced with inline type
+
 ### Tests
 - 88 total tests passing (15 transcript parser/indexer + 73 existing)
 - 0 type errors
