@@ -195,11 +195,11 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   // Phase 12b: Unique PNG plants — every location has a different species
   drawIfLoaded('fern', 92, 170);            // between rest + work zones (drooping fern)
   drawIfLoaded('monstera', 430, 168);       // right side reading nook (split-leaf monstera)
-  drawIfLoaded('tallPlant', 108, 48);       // kitchen-work boundary (tall multi-stem)
+  drawIfLoaded('tallPlant', 108, 80);       // beside Claude's desk (was y:48, moved down to desk level)
   drawIfLoaded('succulent', 310, 122);      // between right aux desks (low succulent)
   drawIfLoaded('leafyBush', 190, 172);      // left of shared table (wide bush)
   drawIfLoaded('trailingPlant', 456, 92);   // far right wall accent (trailing vines)
-  drawIfLoaded('cactus', 160, 58);          // between Claude + Gemini desks (cactus)
+  // removed: cactus between Claude + Gemini was too close to Claude's desk
   drawIfLoaded('deskPlant', 280, 58);       // between Gemini + Codex desks (compact)
   drawIfLoaded('smallPlant', 405, 40);      // near bookshelf (small bushy)
   // removed: left wall plant was too crowded in bottom-left corner
