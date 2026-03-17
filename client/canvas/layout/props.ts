@@ -197,12 +197,12 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('fern', 92, 170);            // between rest + work zones (drooping fern)
   drawIfLoaded('monstera', 430, 168);       // right side reading nook (split-leaf monstera)
   drawIfLoaded('tallPlant', 108, 80);       // beside Claude's desk (was y:48, moved down to desk level)
-  drawIfLoaded('succulent', 310, 122);      // between right aux desks (low succulent)
+  // removed: succulent between right aux desks (too crowded near Codex)
   drawIfLoaded('leafyBush', 190, 172);      // left of shared table (wide bush)
-  drawIfLoaded('trailingPlant', 456, 92);   // far right wall accent (trailing vines)
+  // removed: trailing plant at far right (too crowded near server rack)
   // removed: cactus between Claude + Gemini was too close to Claude's desk
   drawIfLoaded('cactus', 274, 68);           // beside Gemini's desk right side
-  drawIfLoaded('smallPlant', 405, 40);      // near bookshelf (small bushy)
+  drawIfLoaded('smallPlant', 390, 40);      // near bookshelf (moved left from x:405)
   // removed: left wall plant was too crowded in bottom-left corner
 
   // Phase 12b: PNG decorations replacing procedural versions
