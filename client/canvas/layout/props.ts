@@ -191,6 +191,28 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('clock',        PROP_POSITIONS.clock.x,        PROP_POSITIONS.clock.y);
   drawIfLoaded('bin',          PROP_POSITIONS.bin.x,          PROP_POSITIONS.bin.y);
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
+
+  // Phase 12b: PNG plants replacing procedural bushyPlant calls
+  // plantB: between rest + work zones
+  drawIfLoaded('mediumPlant', 92, 178);
+  // plantC: right side reading nook
+  drawIfLoaded('mediumPlant', 430, 186);
+  // plantD: kitchen-work zone boundary (large)
+  drawIfLoaded('tallPlant', 108, 48);
+  // plantE: between right aux desks (small)
+  drawIfLoaded('deskPlant', 310, 120);
+  // plantF: left of shared table (large)
+  drawIfLoaded('mediumPlant', 190, 178);
+  // plantG: far right wall accent
+  drawIfLoaded('smallPlant', 456, 96);
+  // plantH: between Claude + Gemini desks
+  drawIfLoaded('deskPlant', 160, 58);
+  // plantI: between Gemini + Codex desks
+  drawIfLoaded('deskPlant', 280, 58);
+  // plantJ: near perpendicular bookshelf
+  drawIfLoaded('smallPlant', 405, 40);
+  // plantK: left wall below kitchen
+  drawIfLoaded('deskPlant', 28, 98);
   drawIfLoaded('coffeeTable',  PROP_POSITIONS.coffeeTable.x,  PROP_POSITIONS.coffeeTable.y);
   drawIfLoaded('hangingPlant', PROP_POSITIONS.hangingPlant.x, PROP_POSITIONS.hangingPlant.y);
 

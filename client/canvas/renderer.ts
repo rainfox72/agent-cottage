@@ -27,8 +27,7 @@ import {
   drawCoffeeMachine, drawFridge, drawCounter, drawSnackShelf,
   drawWindowFrame, drawWindowSky, drawWindowCurtains, drawWindowHerbs,
   drawWingbackChair, drawSideTable, drawArcLamp, drawArcLampGlow, drawTV,
-  drawGameConsole, drawPlantB, drawPlantC, drawPlantD, drawPlantE, drawPlantF, drawPlantG,
-  drawPlantH, drawPlantI, drawPlantJ, drawPlantK,
+  drawGameConsole,
   drawPhotoFrames, drawShoes, drawOpenBook, drawScatteredPapers,
   COZY_POSITIONS,
 } from './layout/cozy';
@@ -238,18 +237,8 @@ export class OfficeRenderer {
     drawSideTable(c);
     drawArcLamp(c);
 
-    // Phase 10b: Game console + bushy plants throughout office
+    // Phase 10b: Game console (plants now drawn as PNGs via drawPngProps)
     drawGameConsole(c);
-    drawPlantB(c);    // between rest + work zones
-    drawPlantC(c);    // right side reading nook
-    drawPlantD(c);    // kitchen-work zone boundary (large)
-    drawPlantE(c);    // between right aux desks (small)
-    drawPlantF(c);    // left of shared table (large)
-    drawPlantG(c);    // far right wall accent
-    drawPlantH(c);    // between Claude + Gemini desks
-    drawPlantI(c);    // between Gemini + Codex desks
-    drawPlantJ(c);    // near perpendicular bookshelf
-    drawPlantK(c);    // left wall below kitchen
 
     // Environmental clutter
     drawPhotoFrames(c);
