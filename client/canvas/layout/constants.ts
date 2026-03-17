@@ -88,11 +88,11 @@ export function makeWorkstation(id: string, deskX: number, deskY: number): Works
   return {
     id,
     deskX, deskY, deskW, deskH,
-    agentX: deskX + 20,           // agent center X (slightly left of desk center)
+    agentX: deskX + 14,           // agent center X (left side of desk)
     agentY: deskY - 16,           // agent sits above desk
-    chairX: deskX + 16,           // chair behind agent
+    chairX: deskX + 10,           // chair behind agent
     chairY: deskY - 6,            // chair back visible behind agent
-    monitorOffsetX: 18,           // monitor X offset from deskX
+    monitorOffsetX: 30,           // monitor X offset from deskX (right side, visible next to agent)
     monitorOffsetY: -14,          // monitor Y offset from deskY (raised in 5b for visibility)
   };
 }
