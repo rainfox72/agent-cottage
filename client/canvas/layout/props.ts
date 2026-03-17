@@ -193,17 +193,12 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('bin',          PROP_POSITIONS.bin.x,          PROP_POSITIONS.bin.y);
   drawIfLoaded('largePlant',   PROP_POSITIONS.largePlant.x,   PROP_POSITIONS.largePlant.y);
 
-  // Phase 12b: Unique PNG plants — every location has a different species
-  // removed: fern overlapped with sofa
-  drawIfLoaded('monstera', 430, 168);       // right side reading nook (split-leaf monstera)
-  drawIfLoaded('tallPlant', 108, 80);       // beside Claude's desk (was y:48, moved down to desk level)
-  // removed: succulent between right aux desks (too crowded near Codex)
-  drawIfLoaded('leafyBush', 190, 172);      // left of shared table (wide bush)
-  // removed: trailing plant at far right (too crowded near server rack)
-  // removed: cactus between Claude + Gemini was too close to Claude's desk
-  drawIfLoaded('cactus', 274, 68);           // beside Gemini's desk right side
-  drawIfLoaded('smallPlant', 390, 40);      // near bookshelf (moved left from x:405)
-  // removed: left wall plant was too crowded in bottom-left corner
+  // Public asset plants (CC-BY 3.0 by PIXELPOSSUM, 2x scaled) — each location unique
+  drawIfLoaded('pottedFlower', 430, 162);   // reading nook (red flower pot)
+  drawIfLoaded('tallPlant', 108, 52);       // kitchen-work boundary (tall)
+  drawIfLoaded('pottedDark', 190, 170);     // left of shared table (tall dark)
+  drawIfLoaded('pottedRed', 274, 66);       // beside Gemini's desk (red top)
+  drawIfLoaded('flowerPot', 390, 38);       // near bookshelf (yellow flowers)
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);

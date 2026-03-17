@@ -18,7 +18,23 @@ Pixel Agents is open-sourced under the MIT License. Original pixel art assets ar
 | `COFFEE_TABLE.png` | `furniture/COFFEE_TABLE/` | 32×16 | Break area floor prop |
 | `HANGING_PLANT.png` | `furniture/HANGING_PLANT/` | 16×32 | Left wall decoration |
 
+## OpenGameArt Plant Assets
+
+Plant sprites from "Trees and Potted Plants/Flowers" by PIXELPOSSUM on OpenGameArt.org.
+License: CC-BY 3.0. Scaled 2x with nearest-neighbor interpolation.
+
+| File | Source | Size (2x) | Usage |
+|------|--------|-----------|-------|
+| `POTTED_FLOWER.png` | sprite-0004.png | 28×30 | Reading nook |
+| `POTTED_RED.png` | sprite-0004.png | 18×30 | Beside Gemini's desk |
+| `POTTED_DARK.png` | sprite-0004.png | 18×32 | Left of shared table |
+| `BUSH_ROUND.png` | sprite-0004.png | 32×30 | (available, not placed) |
+| `FLOWER_POT.png` | sprite-0004.png | 28×26 | Near bookshelf |
+
+Source: https://opengameart.org/content/trees-and-potted-plantsflowers-pixel
+
 ### Notes
-- Assets are used as-is or with minor palette adjustments for dark-theme compatibility
-- Character sprites are NOT from Pixel Agents — they are original procedural drawings
+- Pixel Agents assets are used as-is or with minor palette adjustments
+- OpenGameArt assets are scaled 2x with nearest-neighbor for pixel-perfect look
+- Character sprites are NOT from external assets — they are original procedural drawings
 - This project is local-first and non-commercial
