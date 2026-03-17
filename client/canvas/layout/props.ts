@@ -207,7 +207,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
   drawIfLoaded('corkboard', 370, 14);
-  drawIfLoaded('photoFrames', 250, 16);
+  drawIfLoaded('photoFrames', 330, 16);   // moved right to avoid floating over Gemini's desk area
   drawIfLoaded('shoes', 48, 242);
   drawIfLoaded('openBook', 218, 198);
   // removed: papers on Gemini's desk looked misplaced (floating above desk)
