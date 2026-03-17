@@ -109,8 +109,8 @@ function drawClaudeSprite(ctx: CanvasRenderingContext2D, x: number, y: number, c
   // Phase 12: Selective outline
   drawSelectiveOutline(ctx, x, y, dy, colors.shadow);
 
-  // Phase 12: Floating halo sparkle (suppress when blocked)
-  if (status !== 'blocked') {
+  // Phase 12: Floating halo sparkle (suppress when blocked/waiting — hourglass at y-4 collides)
+  if (status !== 'blocked' && status !== 'waiting') {
     const haloFrame = Math.floor(frame / 30) % 3;
     if (haloFrame === 0) {
       px(ctx, x + 7, y - 3 + dy, 2, 1, colors.accent);
