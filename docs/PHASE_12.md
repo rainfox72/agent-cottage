@@ -80,7 +80,7 @@ export interface AgentAnimState {
 **Frame rates per action:**
 | Action | Frames | Frame duration | FPS |
 |--------|--------|---------------|-----|
-| idle   | 6      | 166ms         | ~6  |
+| idle   | 6      | 250ms         | ~4  |  <!-- refinement #1: slowed from 166ms for calmer feel -->
 | typing | 4      | 100ms         | 10  |
 | reading | 2     | 500ms         | 2   |
 | walk   | 4      | 150ms         | ~7  |
@@ -109,6 +109,8 @@ const dy = action === 'idle' ? (idleFrames[frameIndex % 6] ?? 0) : 0;
 ```
 
 Frame 3 (expansion): add 1px to torso bottom. Frame 4 (head lift): shift head up 1px. Ping-pong optional for smoother feel.
+
+**Tuning note (refinement #1):** Breathing must read as quiet life, not a noticeable loop. Full cycle = 6 frames × 250ms = 1.5s. If this still feels too fast after implementation, slow to 300-350ms/frame (1.8-2.1s cycle). The goal is "noticed only if you watch for a few seconds" — never bouncy or distracting.
 
 ### 12a.3 — 4-Frame Typing Animation
 
@@ -203,7 +205,7 @@ px(ctx, x + 11, y + 13 + dy, 1, 2, colors.shadow);
 
 Applied to all three primary sprites in their respective draw functions.
 
-**North-facing sprites (review fix #11):** Accessories are applied to south-facing sprites only. `drawPrimaryAgentNorth` remains identity-neutral until Phase 13 (which adds branched north sprites + horizontal flip). When an agent faces north, their accessory temporarily disappears — this is acceptable because north-facing is brief (walking past, working at aux desk).
+**North-facing sprites (review fix #11, refinement #4):** Accessories are applied to south-facing sprites only. This is a **deliberate Phase 12 simplification**, not an accidental limitation. `drawPrimaryAgentNorth` remains identity-neutral until Phase 13 (which adds branched north sprites + horizontal flip). When an agent faces north, their accessory temporarily disappears — acceptable because north-facing is brief (walking past, working at aux desk) and identity is still conveyed by color.
 
 ---
 
@@ -337,6 +339,8 @@ If `getEmoteForActivity` returns a value → use `drawEmoteBubble`. Otherwise fa
 
 **Behavior:** Emote icon shows for 3s after status change, then fades. If agent has a custom `displayActivity` string that's specific (e.g., "Using Read..."), prefer the text bubble to show the tool name.
 
+**Text fallback rule (refinement #2):** Text bubbles always win when `displayActivity` contains meaningful, specific information (tool names, task descriptions). Emote icons are for broad status states only (blocked, waiting, generic typing/reading). The app must not become more charming but less understandable. When in doubt, show text.
+
 ---
 
 ## Phase 12d: Environment Polish
@@ -380,6 +384,8 @@ Goes in bgCache — zero per-frame cost. Apply to all desk surfaces, shared tabl
 
 New ambient particle layer in `renderer.ts` (NOT in `particles.ts` — those are short-lived effects).
 
+**Subtlety note (refinement #6):** Dust motes must improve atmosphere without becoming visual clutter. The goal is "noticed only if you look" — never attention-grabbing. Starting alpha 0.06-0.12 is intentionally near-invisible. If they feel noticeable during normal use, reduce count from 4 to 2-3 and lower alpha.
+
 ```typescript
 // 4 permanent floating dust motes
 const DUST_COUNT = 4;
@@ -408,6 +414,8 @@ for (const mote of dustMotes) {
 ### 12d.15 — Working Agent Shimmer
 
 For agents with `status === 'typing'` or `status === 'reading'`, draw a 1px bright vertical line sweeping across the sprite bounds. Pure `fillRect`, no `globalCompositeOperation`.
+
+**Restraint note (refinement #5):** Shimmer must stay very faint — secondary to real workflow/state indicators. It should feel like a subtle "processing" hint, never flashy or gamey. Alpha 0.08 is the starting point; reduce to 0.05 if it competes with selection glow or status icons during tuning. The shimmer must use a clearly different visual language from the selection highlight (which uses identity color glow, not a white sweep).
 
 ```typescript
 // In agent drawable, after drawAgent():
@@ -478,7 +486,13 @@ Signature change: `animFrame: number = 0` defaults to static dash for backwards 
 | `client/canvas/layout/furniture.ts` | Wood grain dithering in drawDeskRear |
 | `client/canvas/particles.ts` | MAX_CONCURRENT_EFFECTS 3→6 |
 
-### Non-Regression
+### Non-Regression & Readability (refinement #3)
+
+**Hard rules — visuals must not reduce workflow/status readability:**
+- Accessories must not hide or overlap state icons (gear, hourglass, warning triangle)
+- Shimmer must not be confused with selection highlight or hover glow — different visual language
+- Environment polish (dust, scanlines, grain) must not overpower agents — agents are always the visual foreground
+- Emote icons must not replace meaningful text when `displayActivity` is specific
 - All existing sprite rendering must continue to work (accessories are additive)
 - Speech bubble text fallback preserved when no emote matches
 - Animation state is client-only ephemeral — no persistence, no server impact
@@ -505,3 +519,15 @@ Signature change: `animFrame: number = 0` defaults to static dash for backwards 
 - Dust motes drift slowly without accumulating
 - Shimmer sweeps across working agents
 - Parent links have animated dashes
+
+### Visual Tuning Pass (refinement #7)
+
+After implementation, expect a dedicated tuning pass to adjust:
+- **Idle breathing timing** — 250ms/frame baseline, may slow to 300-350ms if too noticeable
+- **Shimmer alpha** — 0.08 baseline, may reduce to 0.05 if it competes with state indicators
+- **Dust mote alpha/count** — 4 motes at 0.06-0.12 baseline, may reduce to 2-3 motes at lower alpha
+- **Scanline visibility** — 0.08 alpha baseline, may adjust if monitors look too CRT-heavy
+- **Halo/visor/scarf prominence** — accessories should be visible but not dominant
+- **Emote vs text bubble threshold** — fine-tune which `displayActivity` strings trigger text vs icon
+
+This tuning pass is a normal part of visual work, not a sign of problems. Budget 30-60 minutes after initial implementation.
