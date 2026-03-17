@@ -28,7 +28,6 @@ import {
   drawWindowFrame, drawWindowSky, drawWindowCurtains, drawWindowHerbs,
   drawWingbackChair, drawSideTable, drawArcLamp, drawArcLampGlow, drawTV,
   drawGameConsole,
-  drawPhotoFrames, drawShoes, drawOpenBook, drawScatteredPapers,
   COZY_POSITIONS,
 } from './layout/cozy';
 import { isPropActive, cleanupPropStates } from './propState';
@@ -137,10 +136,10 @@ export class OfficeRenderer {
     // Static props (non-animated parts)
     // Phase 5b: Replace whiteboard with wall art + relocated corkboard
     drawWallArtSmall(c, PROP_POSITIONS.whiteboard.x, PROP_POSITIONS.whiteboard.y);
-    drawCorkboard(c, 370, 14);
+    // Corkboard now drawn as PNG via drawPngProps
     drawServerRack(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y);
     drawPlant(c, PROP_POSITIONS.plant.x, PROP_POSITIONS.plant.y);
-    drawWaterCooler(c, PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
+    // Water cooler now drawn as PNG via drawPngProps
 
     // PNG props (bookshelf, painting, clock, bin, plants, etc.)
     drawPngProps(c);
@@ -240,11 +239,7 @@ export class OfficeRenderer {
     // Phase 10b: Game console (plants now drawn as PNGs via drawPngProps)
     drawGameConsole(c);
 
-    // Environmental clutter
-    drawPhotoFrames(c);
-    drawShoes(c);
-    drawOpenBook(c);
-    drawScatteredPapers(c);
+    // Environmental clutter now drawn as PNGs via drawPngProps
 
     this.bgCache = bg;
     return bg;
@@ -904,29 +899,28 @@ export class OfficeRenderer {
     }
   }
 
-  // ── Wandering mug — changes desk position every hour ──
+  // ── Wandering mug — changes desk position every hour (now PNG) ──
   private drawWanderingMug(ctx: CanvasRenderingContext2D) {
     const mugPositions = [
-      { x: 150, y: 80 },    // Claude desk surface (deskX:120 + 30)
-      { x: 260, y: 84 },    // Gemini desk surface (deskX:230 + 30)
-      { x: 370, y: 80 },    // Codex desk surface (deskX:340 + 30)
-      { x: 220, y: 198 },   // Shared table surface
-      { x: 410, y: 203 },   // Side table
-      { x: 48, y: 36 },     // Kitchen counter
+      { x: 150, y: 78 },    // Claude desk
+      { x: 260, y: 82 },    // Gemini desk
+      { x: 370, y: 78 },    // Codex desk
+      { x: 220, y: 196 },   // Shared table
+      { x: 410, y: 201 },   // Side table
+      { x: 48, y: 34 },     // Kitchen counter
     ];
-    // Pick position based on current hour
     const hour = new Date().getHours();
-    const idx = hour % mugPositions.length;
-    const pos = mugPositions[idx];
+    const pos = mugPositions[hour % mugPositions.length];
 
-    // Small mug (3×3px)
-    ctx.fillStyle = '#d8c0a0';
-    ctx.fillRect(pos.x, pos.y, 3, 3);
-    ctx.fillStyle = '#c0a880';
-    ctx.fillRect(pos.x + 1, pos.y + 1, 1, 1);
-    // Handle
-    ctx.fillStyle = '#d8c0a0';
-    ctx.fillRect(pos.x + 3, pos.y + 1, 1, 1);
+    const mugImg = getAsset('mug');
+    if (mugImg) {
+      ctx.drawImage(mugImg, pos.x, pos.y);
+    } else {
+      // Fallback procedural mug
+      ctx.fillStyle = '#d8c0a0';
+      ctx.fillRect(pos.x, pos.y, 3, 3);
+      ctx.fillRect(pos.x + 3, pos.y + 1, 1, 1);
+    }
   }
 
   hitTest(x: number, y: number): string | null {

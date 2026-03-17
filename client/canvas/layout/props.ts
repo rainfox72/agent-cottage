@@ -213,6 +213,14 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
   drawIfLoaded('smallPlant', 405, 40);
   // plantK: left wall below kitchen
   drawIfLoaded('deskPlant', 28, 98);
+
+  // Phase 12b: PNG decorations replacing procedural versions
+  drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
+  drawIfLoaded('corkboard', 370, 14);
+  drawIfLoaded('photoFrames', 250, 16);
+  drawIfLoaded('shoes', 48, 242);
+  drawIfLoaded('openBook', 218, 198);
+  drawIfLoaded('papers', 240, 82);  // on Gemini's desk
   drawIfLoaded('coffeeTable',  PROP_POSITIONS.coffeeTable.x,  PROP_POSITIONS.coffeeTable.y);
   drawIfLoaded('hangingPlant', PROP_POSITIONS.hangingPlant.x, PROP_POSITIONS.hangingPlant.y);
 
