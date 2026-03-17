@@ -257,7 +257,7 @@ export class OfficeRenderer {
   }
 
   /** Last computed agent positions (scene-space), for snapshotting into transitions */
-  private _lastAgentPositions: Record<string, { x: number; y: number }> = {};
+  private _lastAgentPositions: Record<string, { x: number; y: number; facing?: import('./facing').Facing }> = {};
   get lastAgentPositions() { return this._lastAgentPositions; }
 
   render(ctx: CanvasRenderingContext2D, width: number, height: number, state: RenderState, animFrame: number) {
@@ -483,24 +483,37 @@ export class OfficeRenderer {
             drawAgent(c, ax - 8, ay, colors, true, agent.status, frame, agent.identity, pos.facing, agentAnimState);
             c.restore();
 
-            // Phase 12: Working agent shimmer — DISABLED (looked weird in practice)
-            // Kept as commented code for potential future tuning
-            // if ((agent.status === 'typing' || agent.status === 'reading') && pos.seatType !== 'sofa') {
-            //   const shimmerX = (animFrame % 30) - 5;
-            //   if (shimmerX >= 0 && shimmerX < 16) {
-            //     c.save(); c.globalAlpha = 0.05; c.fillStyle = '#ffffff';
-            //     c.fillRect(ax - 8 + shimmerX, ay, 1, 16); c.restore();
-            //   }
-            // }
+            // Phase 12.5: Heartbeat glow — subtle identity-color pulse on working agents
+            if ((agent.status === 'typing' || agent.status === 'reading') && pos.seatType !== 'sofa') {
+              const pulse = 0.06 + 0.06 * Math.sin(animFrame * 0.08);
+              c.save();
+              c.globalAlpha = pulse;
+              c.fillStyle = colors.screen;
+              c.fillRect(ax - 1, ay + 4, 2, 2);
+              c.restore();
+            }
           },
         });
 
-        // Speech bubble + emote badge (both shown simultaneously)
+        // Speech bubble OR emote icon (emote replaces text for generic status)
         // Suppress if agent is on sofa (visually idle — Phase 10b fix)
         const isOnSofa = pos.seatType === 'sofa';
         if (!isOnSofa) {
-          // Text bubble above agent (when displayActivity exists)
-          if (agent.displayActivity) {
+          const emoteId = getEmoteForActivity(agent.status, agent.displayActivity);
+          if (emoteId) {
+            // Emote icon — used for generic status (no specific displayActivity)
+            drawables.push({
+              sortY: ay - 6,
+              layer: LAYER.FOREGROUND,
+              draw: (c) => {
+                c.save();
+                c.globalAlpha = transAlpha * 0.9;
+                drawEmoteBubble(c, ax, ay - 4, emoteId, colors);
+                c.restore();
+              },
+            });
+          } else if (agent.displayActivity) {
+            // Text bubble — used for specific tool/activity descriptions
             drawables.push({
               sortY: ay - 4,
               layer: LAYER.FOREGROUND,
@@ -508,21 +521,6 @@ export class OfficeRenderer {
                 c.save();
                 c.globalAlpha = transAlpha;
                 drawSpeechBubble(c, ax, ay - 4, agent.displayActivity!, colors);
-                c.restore();
-              },
-            });
-          }
-
-          // Phase 12: Emote badge to upper-right of agent (small status indicator)
-          const emoteId = getEmoteForActivity(agent.status, agent.displayActivity);
-          if (emoteId) {
-            drawables.push({
-              sortY: ay - 6,
-              layer: LAYER.FOREGROUND,
-              draw: (c) => {
-                c.save();
-                c.globalAlpha = transAlpha * 0.9;
-                drawEmoteBubble(c, ax + 14, ay - 2, emoteId, colors);
                 c.restore();
               },
             });
@@ -619,7 +617,7 @@ export class OfficeRenderer {
           draw: (c) => {
             c.save();
             c.globalAlpha = 0.4 * transAlpha;
-            drawParentLink(c, parentPos.x, parentPos.y + 12, subPos.x + 5, subPos.y + 5, getColors(agent.identity));
+            drawParentLink(c, parentPos.x, parentPos.y + 12, subPos.x + 5, subPos.y + 5, getColors(agent.identity), animFrame);
             c.restore();
           },
         });
@@ -740,10 +738,10 @@ export class OfficeRenderer {
       }
     }
 
-    // Snapshot positions for archive transitions
+    // Snapshot positions for archive transitions (include facing for E/W preservation)
     this._lastAgentPositions = {};
     for (const [id, pos] of Object.entries(agentPositions)) {
-      this._lastAgentPositions[id] = { x: pos.x, y: pos.y };
+      this._lastAgentPositions[id] = { x: pos.x, y: pos.y, facing: pos.facing };
     }
 
     // ── Render fading-out archive transitions ──
@@ -764,6 +762,8 @@ export class OfficeRenderer {
 
       if (!renderPos) continue;
 
+      const archiveFacing = (renderPos as { facing?: import('./facing').Facing }).facing ?? 'south';
+
       if (agent.kind === 'primary') {
         drawables.push({
           sortY: renderPos.y + 16,
@@ -771,7 +771,7 @@ export class OfficeRenderer {
           draw: (c) => {
             c.save();
             c.globalAlpha = alpha;
-            drawAgent(c, renderPos.x - 8, renderPos.y, colors, true, agent.status, frame, agent.identity);
+            drawAgent(c, renderPos.x - 8, renderPos.y, colors, true, agent.status, frame, agent.identity, archiveFacing);
             c.restore();
           },
         });
@@ -782,7 +782,7 @@ export class OfficeRenderer {
           draw: (c) => {
             c.save();
             c.globalAlpha = alpha;
-            drawAgent(c, renderPos.x, renderPos.y, colors, false, agent.status, frame, agent.identity);
+            drawAgent(c, renderPos.x, renderPos.y, colors, false, agent.status, frame, agent.identity, archiveFacing);
             c.restore();
           },
         });

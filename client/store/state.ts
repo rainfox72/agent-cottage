@@ -10,6 +10,7 @@ import type {
   FullStateSnapshot,
   SessionState,
 } from '@shared/types';
+import type { Facing } from '../canvas/facing';
 import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary, reconcileHuddle, releaseHuddle, getSeatForAgent, getAllSeats } from '../canvas/seats';
 import { cancelAllWalks } from '../canvas/movement';
 import { resetIdleLife } from '../canvas/idleLife';
@@ -24,7 +25,7 @@ export interface TransitionAgent {
   startTime: number;
   agentSnapshot: AgentState;
   /** Snapshotted render position (scene-space) for archive fade-out */
-  renderPos?: { x: number; y: number };
+  renderPos?: { x: number; y: number; facing?: Facing };
 }
 
 export interface HandoffTransition {
@@ -59,7 +60,7 @@ interface OfficeStore {
   setEventTypeFilter: (filter: Set<string> | null) => void;
   setConnected: (connected: boolean) => void;
   cleanupTransitions: () => void;
-  snapshotRenderPos: (positions: Record<string, { x: number; y: number }>) => void;
+  snapshotRenderPos: (positions: Record<string, { x: number; y: number; facing?: Facing }>) => void;
   openInspector: (eventId?: string) => void;
   closeInspector: () => void;
 }

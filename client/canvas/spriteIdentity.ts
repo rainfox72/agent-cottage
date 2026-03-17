@@ -1,5 +1,6 @@
 import type { AgentStatus } from '@shared/types';
 import type { AgentAnimState } from './agentAnim';
+import type { Facing } from './facing';
 import { px } from './spriteColors';
 import type { SpriteColors } from './spriteColors';
 import { getIdleDy, drawSelectiveOutline } from './spriteStatus';
@@ -126,4 +127,61 @@ export function drawGeminiSprite(ctx: CanvasRenderingContext2D, x: number, y: nu
 
   // Phase 12: Selective outline
   drawSelectiveOutline(ctx, x, y, dy, colors.shadow);
+}
+
+// ── East/West identity overlays (drawn in world-space, after mirror restore) ──
+
+/** Per-identity accessory overlay for E/W facing agents */
+export function drawIdentityOverlayEW(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number,
+  colors: SpriteColors,
+  identity: string | undefined,
+  facing: Facing,
+  frame: number,
+  status: AgentStatus,
+) {
+  if (!identity) return;
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const isEast = facing === 'east';
+
+  if (identity === 'claude') {
+    // Halo — symmetric, same both directions
+    if (status !== 'blocked' && status !== 'waiting') {
+      const haloFrame = Math.floor(frame / 30) % 3;
+      const hx = rx + 5; // head center for 10px wide body
+      if (haloFrame === 0) {
+        px(ctx, hx - 1, ry - 2, 2, 1, colors.accent);
+      } else if (haloFrame === 1) {
+        px(ctx, hx - 2, ry - 3, 1, 1, colors.accent);
+        px(ctx, hx + 1, ry - 3, 1, 1, colors.accent);
+      } else {
+        px(ctx, hx - 1, ry - 2, 2, 1, colors.accent);
+        px(ctx, hx - 3, ry - 2, 1, 1, colors.screen);
+        px(ctx, hx + 2, ry - 2, 1, 1, colors.screen);
+      }
+    }
+  } else if (identity === 'codex') {
+    // Visor on face side — flips with direction
+    if (status !== 'blocked') {
+      const visorPulse = 0.5 + 0.5 * Math.sin(frame * 0.1);
+      const visorX = isEast ? rx + 2 : rx + 7;
+      ctx.save();
+      ctx.globalAlpha = visorPulse;
+      px(ctx, visorX, ry + 3, 1, 2, colors.accent);
+      ctx.restore();
+    }
+  } else if (identity === 'gemini') {
+    // Scarf trails behind — direction-dependent
+    const scarfStart = isEast ? rx + 8 : rx + 1;
+    const dir = isEast ? 1 : -1;
+    const scarfPattern = [colors.bodyLight, colors.body, colors.bodyLight, colors.body];
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.globalAlpha = 1 - i * 0.2;
+      px(ctx, scarfStart + dir * i, ry + 6, 1, 1, scarfPattern[i % 4]);
+      ctx.restore();
+    }
+  }
 }
