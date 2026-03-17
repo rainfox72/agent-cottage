@@ -121,6 +121,28 @@ function drawWarningIcon(ctx: CanvasRenderingContext2D, x: number, y: number, fr
   }
 }
 
+/** Extract tool hint from displayActivity for monitor VFX.
+ * Claude gets tool-specific hints (read/write). Codex/Gemini get generic 'active'.
+ * This is NOT tool-specific truth for Codex/Gemini — just "doing something". */
+export function extractToolHint(
+  displayActivity: string | undefined,
+  identity: string,
+): 'read' | 'write' | 'active' | null {
+  if (!displayActivity) return null;
+  // Only Claude has reliable tool data from hooks
+  if (identity === 'claude') {
+    if (displayActivity.startsWith('Using Read') || displayActivity.startsWith('Using Grep') || displayActivity.startsWith('Using Glob')) {
+      return 'read';
+    }
+    if (displayActivity.startsWith('Using Write') || displayActivity.startsWith('Using Edit') || displayActivity.startsWith('Using Bash')) {
+      return 'write';
+    }
+  }
+  // Codex/Gemini: generic activity fallback
+  if (displayActivity) return 'active';
+  return null;
+}
+
 /** Hourglass icon (5×5) — animated sand for waiting */
 function drawHourglassIcon(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, frame: number) {
   const phase = Math.floor(frame * 0.05) % 4;

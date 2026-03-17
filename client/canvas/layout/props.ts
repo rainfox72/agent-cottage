@@ -195,7 +195,7 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
 
   // Plants — all from Pixel Agents (JIK-A-4 Metro City, MIT), same art family
   drawIfLoaded('plant', 108, 62);           // kitchen-work boundary (round-leaf potted)
-  drawIfLoaded('cactus', 390, 30);          // on back wall near Codex (moved from Gemini's desk)
+  drawIfLoaded('cactus', 320, 30);          // on back wall near Codex (moved from Gemini's desk)
   drawIfLoaded('plant2', 430, 160);         // reading nook (spiky potted)
   // Large plant flipped — left of shared table (not overlapping)
   const largePlantImg = getAsset('largePlant');
@@ -206,12 +206,11 @@ export function drawPngProps(ctx: CanvasRenderingContext2D) {
     ctx.drawImage(largePlantImg, 0, 0);
     ctx.restore();
   }
-  drawIfLoaded('pot', 370, 30);             // on back wall near Codex (moved up from y:78)
 
   // Phase 12b: PNG decorations replacing procedural versions
   drawIfLoaded('waterCooler', PROP_POSITIONS.waterCooler.x, PROP_POSITIONS.waterCooler.y);
   drawIfLoaded('corkboard', 370, 14);
-  drawIfLoaded('photoFrames', 300, 16);   // shifted right (was x:250→270→300)
+  drawIfLoaded('photoFrames', 250, 16);
   drawIfLoaded('shoes', 48, 242);
   drawIfLoaded('openBook', 220, 202);   // on shared table surface (was y:198, at edge)
   // removed: papers on Gemini's desk looked misplaced (floating above desk)
@@ -262,9 +261,13 @@ export function drawMonitorScreenContent(
   alpha: number,
   monitorOffsetX = 18,
   monitorOffsetY = -10,
+  animFrame = 0,
+  toolHint?: 'read' | 'write' | 'active' | null,
 ) {
   const mx = deskX + monitorOffsetX;
   const my = deskY + monitorOffsetY;
+  const screenW = 10;  // monitor inner width
+  const screenH = 8;   // monitor inner height
 
   ctx.save();
   ctx.fillStyle = accentColor;
@@ -282,4 +285,38 @@ export function drawMonitorScreenContent(
   }
 
   ctx.restore();
+
+  // Phase 13: Tool-specific monitor VFX
+  if (toolHint === 'read') {
+    // Blue scan beam — 2px tall gradient sweeping top->bottom
+    const beamY = (animFrame % 20);
+    if (beamY < screenH) {
+      ctx.fillStyle = '#639bff';
+      ctx.fillRect(mx + 1, my + 1 + beamY, screenW, 1);
+      if (beamY + 1 < screenH) {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.4;
+        ctx.fillStyle = '#639bff';
+        ctx.fillRect(mx + 1, my + 2 + beamY, screenW, 1);
+        ctx.restore();
+      }
+    }
+  } else if (toolHint === 'write') {
+    // Green syntax scroll — colored lines scrolling upward
+    const scrollColors = ['#34d399', '#b070d0', '#60a0ff'];
+    for (let i = 0; i < 3; i++) {
+      const lineY = ((animFrame / 3 | 0) + i * 3) % screenH;
+      ctx.fillStyle = scrollColors[i];
+      ctx.fillRect(mx + 1 + (i % 2), my + 1 + lineY, screenW - 2, 1);
+    }
+  } else if (toolHint === 'active') {
+    // Generic activity — brighter + bouncing bar
+    ctx.save();
+    ctx.globalAlpha = alpha + 0.1;
+    const barX = (animFrame % (screenW * 2));
+    const actualX = barX < screenW ? barX : screenW * 2 - barX;
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(mx + 1 + actualX, my + 1, 1, screenH);
+    ctx.restore();
+  }
 }

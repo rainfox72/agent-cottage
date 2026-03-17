@@ -34,6 +34,7 @@ import { isPropActive, cleanupPropStates } from './propState';
 import { updateCat, drawCat } from './pet';
 import { getAsset } from './assets';
 import { getAgentRenderPosition, getSeatForAgent, isWorking } from './seats';
+import { extractToolHint } from './spriteStatus';
 import type { AgentRenderPosition } from './seats';
 
 const STALE_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes — sub-agent considered stale
@@ -145,11 +146,7 @@ export class OfficeRenderer {
     // PNG props (bookshelf, painting, clock, bin, plants, etc.)
     drawPngProps(c);
 
-    // Phase 5b+: Identity-tinted monitor ambient glow (Gemini R3)
-    for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
-      const colors = getColors(agentId);
-      drawMonitorAmbientGlow(c, ws.deskX, ws.deskY, colors.screen, ws.monitorOffsetX, ws.monitorOffsetY);
-    }
+    // Phase 13: Monitor ambient glow MOVED to per-frame render() for dynamic toolHint color shifting
 
     // Desk lamp glow — MOVED to dynamic draw for circadian scaling (Phase 10)
     // drawDeskLampGlow now called per-frame in render() with lampMultiplier
@@ -383,6 +380,7 @@ export class OfficeRenderer {
     // Clock hand animation removed (hand extended outside clock outline at this scale)
 
     // Monitor screen content (dynamic — subtle alpha flicker per frame)
+    // Phase 13: Tool-specific VFX + dynamic ambient glow
     for (const [agentId, ws] of Object.entries(WORKSTATIONS)) {
       const colors = getColors(agentId);
       const flickerCfg = MONITOR_FLICKER[agentId as keyof typeof MONITOR_FLICKER];
@@ -390,11 +388,47 @@ export class OfficeRenderer {
       const offset = hashStr(agentId);
       const alpha = 0.4 + Math.sin((animFrame + offset) * speed) * 0.03;
 
+      // Find agent assigned to this workstation by identity
+      const wsAgentId = Object.keys(state.agents.active).find(
+        id => state.agents.active[id]?.identity === agentId
+      );
+      const wsAgent = wsAgentId ? state.agents.active[wsAgentId] : undefined;
+      const toolHint = wsAgent ? extractToolHint(wsAgent.displayActivity, wsAgent.identity) : null;
+
+      // Dynamic ambient glow — color shifts based on toolHint
+      const glowColor = toolHint === 'read' ? '#639bff'
+        : toolHint === 'write' ? '#34d399'
+        : colors.screen;
+      const glowAlpha = (toolHint === 'read' || toolHint === 'write') ? 0.03 : undefined;
+
+      drawables.push({
+        sortY: ws.deskY + ws.monitorOffsetY,
+        layer: LAYER.GLOW,
+        draw: (c) => {
+          if (glowAlpha !== undefined) {
+            // Tool-specific glow with custom alpha
+            const mx = ws.deskX + ws.monitorOffsetX + 6;
+            const my = ws.deskY + ws.monitorOffsetY + 5;
+            c.save();
+            c.fillStyle = glowColor;
+            c.globalAlpha = glowAlpha;
+            c.fillRect(mx - 10, my - 6, 20, 16);
+            c.globalAlpha = glowAlpha * 1.6;
+            c.fillRect(mx - 7, my - 4, 14, 12);
+            c.globalAlpha = glowAlpha * 2.6;
+            c.fillRect(mx - 4, my - 2, 8, 8);
+            c.restore();
+          } else {
+            drawMonitorAmbientGlow(c, ws.deskX, ws.deskY, glowColor, ws.monitorOffsetX, ws.monitorOffsetY);
+          }
+        },
+      });
+
       drawables.push({
         sortY: ws.deskY + ws.monitorOffsetY + 10,
         layer: LAYER.DEFAULT,
         draw: (c) => {
-          drawMonitorScreenContent(c, ws.deskX, ws.deskY, colors.bodyLight, alpha, ws.monitorOffsetX, ws.monitorOffsetY);
+          drawMonitorScreenContent(c, ws.deskX, ws.deskY, colors.bodyLight, alpha, ws.monitorOffsetX, ws.monitorOffsetY, animFrame, toolHint);
         },
       });
     }
