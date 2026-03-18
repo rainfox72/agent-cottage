@@ -53,6 +53,7 @@ export interface CircadianState {
   lampMultiplier: number;     // 1.0 = day, up to 2.0 at night
   skyColor: string;           // for window rendering
   isNight: boolean;
+  transitionProgress: number; // 0 = fully current phase, 1 = fully next
 }
 
 export function getCircadianState(): CircadianState {
@@ -106,6 +107,7 @@ export function getCircadianState(): CircadianState {
     lampMultiplier,
     skyColor,
     isNight,
+    transitionProgress: t,
   };
 }
 
