@@ -8,11 +8,13 @@
 #   office-dispatch gemini "Design review" -- gemini -p ""
 #
 # What it does:
-#   1. Sets agent status to reading + activity description
-#   2. Runs the command (stdin is forwarded)
-#   3. Sets agent status back to idle when done
+#   1. Emits agent.spawned (first invocation bootstraps agent)
+#   2. Sets agent status to reading + activity description
+#   3. Runs the command (stdin is forwarded)
+#   4. On failure: emits blocked status with exit code
+#   5. Sets agent status back to idle when done
 #
-# Token cost: ~0 LLM tokens (just 2 localhost HTTP calls via office-emit.sh)
+# Token cost: ~0 LLM tokens (just localhost HTTP calls via office-emit.sh)
 
 set -euo pipefail
 
@@ -30,12 +32,21 @@ if [ -z "$AGENT" ] || [ $# -eq 0 ]; then
   exit 1
 fi
 
+# Emit agent.spawned (idempotent — server handles duplicate spawns gracefully)
+"$EMIT" agent-spawned "$AGENT" --kind primary 2>/dev/null || true
+
 # Set agent to working
 "$EMIT" status "$AGENT" reading --activity "$ACTIVITY" 2>/dev/null
 
 # Run the command, forwarding stdin and capturing exit code
 EXIT_CODE=0
 "$@" || EXIT_CODE=$?
+
+if [ "$EXIT_CODE" -ne 0 ]; then
+  # Failure: emit blocked status with exit code as reason
+  "$EMIT" status "$AGENT" blocked --activity "Exit code $EXIT_CODE" 2>/dev/null || true
+  sleep 2
+fi
 
 # Set agent back to idle (regardless of success/failure)
 "$EMIT" status "$AGENT" idle 2>/dev/null
