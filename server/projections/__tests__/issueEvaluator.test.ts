@@ -343,7 +343,7 @@ describe('IssueEvaluator', () => {
   describe('silent_cost_burn', () => {
     it('fires when high token rate with no task completions', () => {
       const ctx = emptyCtx();
-      // 200_000 tokens in 300s window = 666.67 tok/s, above 500 threshold
+      // 200_000 tokens in 5min window = 40_000 tok/min, above 500 tok/min threshold
       ctx.timeline = [
         makeEvent('agent.status_changed', NOW - 100_000, {
           tokenUsage: { totalTokens: 100_000, inputTokens: 80_000, outputTokens: 20_000 },
@@ -374,7 +374,7 @@ describe('IssueEvaluator', () => {
 
     it('does NOT fire when rate is below threshold', () => {
       const ctx = emptyCtx();
-      // 100 tokens in 300s = 0.33 tok/s, well below 500
+      // 100 tokens in 5min = 20 tok/min, well below 500 tok/min threshold
       ctx.timeline = [
         makeEvent('agent.status_changed', NOW - 100_000, {
           tokenUsage: { totalTokens: 100 },

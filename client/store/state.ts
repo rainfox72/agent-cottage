@@ -256,7 +256,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           if (m.projections.tasks) tasks = m.projections.tasks;
           if (m.projections.workflows) workflows = m.projections.workflows;
           if (m.session) session = m.session;
-          if (m.attention) attention = m.attention;
+          attention = m.attention ?? attention;
         }
 
         // Huddle relocation: only on FRESH handoff events (not carried-over from previous batches)

@@ -194,11 +194,11 @@ export class IssueEvaluator {
       0,
     );
 
-    // Compute rate per second, then scale to per-minute for readability
-    const windowSeconds = window / 1000;
-    const ratePerSecond = totalTokens / windowSeconds;
+    // Compute rate as tok/min (spec threshold is >500 tok/min)
+    const windowMinutes = window / 60_000;
+    const ratePerMinute = totalTokens / windowMinutes;
 
-    if (ratePerSecond <= minRate) return;
+    if (ratePerMinute <= minRate) return;
 
     // Check if any tasks were completed in the same window
     const hasCompletions = recentEvents.some(e => e.type === 'task.completed');
@@ -208,8 +208,8 @@ export class IssueEvaluator {
       id: nextId('silent_cost_burn'),
       kind: 'silent_cost_burn',
       severity: 'warning',
-      summary: `High token burn with no task completions (${Math.round(ratePerSecond)} tok/s)`,
-      evidence: `${totalTokens} tokens in last ${windowSeconds}s, no task.completed events`,
+      summary: `High token burn with no task completions (${Math.round(ratePerMinute)} tok/min)`,
+      evidence: `${totalTokens} tokens in last ${Math.round(window / 1000)}s, no task.completed events`,
       firstSeenAt: tokenEvents[0].timestamp,
       sourceConfidence: 'inferred',
       actions: [

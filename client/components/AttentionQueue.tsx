@@ -17,7 +17,7 @@ function handleAction(action: AttentionAction) {
       fetch(`/api/focus/${action.targetId}`, { method: 'POST' }).catch(() => {});
       break;
     case 'open_transcript':
-      store.openInspector();
+      store.openInspector(action.targetId);
       break;
     case 'select_task':
       store.selectTask(action.targetId);

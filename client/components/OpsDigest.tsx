@@ -122,84 +122,79 @@ export function OpsDigest() {
     const windowMs = WINDOW_MS[window];
     const cutoff = windowMs ? now - windowMs : 0;
 
-    // Completed tasks within window
+    // 1. Completed tasks (count + names) — tasks where completedAt is within window
     const completedTasks = Object.values(tasks.tasks).filter(
       t => t.completedAt && t.completedAt >= cutoff
     );
+    const completedNames = completedTasks.map(t => t.title).slice(0, 3);
 
-    // Active blockers
-    const blockedAgents = Object.values(agents.active).filter(
-      a => a.status === 'blocked'
+    // 2. New blockers — agents that became blocked within window
+    //    Check timeline for agent.status_changed to blocked
+    const newBlockerIds = new Set(
+      timeline
+        .filter(e =>
+          e.type === 'agent.status_changed' &&
+          e.timestamp >= cutoff &&
+          (e.payload as { status?: string }).status === 'blocked'
+        )
+        .map(e => (e.payload as { id?: string }).id)
+        .filter((id): id is string => !!id)
     );
+    const newBlockerNames = [...newBlockerIds]
+      .map(id => agents.active[id]?.name ?? id)
+      .slice(0, 3);
 
-    // Handoff events within window
-    const handoffEvents = timeline.filter(
-      e => (e.type === 'handoff.initiated' || e.type === 'handoff.accepted')
-        && e.timestamp >= cutoff
-    );
+    // 3. Cost delta by agent — not available without token polling
+    // Placeholder: show "---" in the bullet
 
-    // Active agents count
-    const activeAgents = Object.values(agents.active).filter(
-      a => a.status !== 'idle'
-    );
-
-    // Tasks in progress
-    const inProgressTasks = Object.values(tasks.tasks).filter(
-      t => t.status === 'in_progress'
-    );
-
-    // Total events in window
-    const windowEvents = timeline.filter(e => e.timestamp >= cutoff);
-
-    // Spawns in window
-    const spawnEvents = timeline.filter(
-      e => e.type === 'agent.spawned' && e.timestamp >= cutoff
-    );
-
-    // Archives in window
-    const archiveEvents = timeline.filter(
-      e => e.type === 'agent.archived' && e.timestamp >= cutoff
-    );
+    // 4. Handoffs initiated/accepted
+    const handoffsInitiated = timeline.filter(
+      e => e.type === 'handoff.initiated' && e.timestamp >= cutoff
+    ).length;
+    const handoffsAccepted = timeline.filter(
+      e => e.type === 'handoff.accepted' && e.timestamp >= cutoff
+    ).length;
 
     return {
-      completedTasks: completedTasks.length,
-      blockedAgents: blockedAgents.length,
-      handoffs: handoffEvents.length,
-      activeAgents: activeAgents.length,
-      inProgressTasks: inProgressTasks.length,
-      totalEvents: windowEvents.length,
-      spawns: spawnEvents.length,
-      archives: archiveEvents.length,
+      completedCount: completedTasks.length,
+      completedNames,
+      newBlockerCount: newBlockerIds.size,
+      newBlockerNames,
+      handoffsInitiated,
+      handoffsAccepted,
     };
   }, [timeline, tasks, agents, window]);
 
-  // Build bullet points (max 8)
-  const bullets: Array<{ label: string; value: number; color: string }> = [];
+  // Build spec-aligned bullet points (max 8)
+  type Bullet = { label: string; value: string; color: string };
+  const bullets: Bullet[] = [];
 
-  if (digest.completedTasks > 0) {
-    bullets.push({ label: 'Tasks completed', value: digest.completedTasks, color: 'var(--codex-primary)' });
+  // 1. Completed tasks
+  const completedLabel = digest.completedCount > 0
+    ? `${digest.completedCount} completed: ${digest.completedNames.join(', ')}${digest.completedCount > 3 ? '...' : ''}`
+    : '0 tasks completed';
+  bullets.push({ label: completedLabel, value: '', color: 'var(--codex-primary)' });
+
+  // 2. New blockers
+  if (digest.newBlockerCount > 0) {
+    bullets.push({
+      label: `${digest.newBlockerCount} new blocker${digest.newBlockerCount > 1 ? 's' : ''}: ${digest.newBlockerNames.join(', ')}`,
+      value: '',
+      color: 'var(--status-blocked)',
+    });
+  } else {
+    bullets.push({ label: 'No new blockers', value: '', color: 'var(--codex-primary)' });
   }
-  if (digest.inProgressTasks > 0) {
-    bullets.push({ label: 'Tasks in progress', value: digest.inProgressTasks, color: 'var(--task-in-progress)' });
-  }
-  if (digest.blockedAgents > 0) {
-    bullets.push({ label: 'Active blockers', value: digest.blockedAgents, color: 'var(--status-blocked)' });
-  }
-  if (digest.handoffs > 0) {
-    bullets.push({ label: 'Handoffs', value: digest.handoffs, color: 'var(--gemini-primary)' });
-  }
-  if (digest.activeAgents > 0) {
-    bullets.push({ label: 'Active agents', value: digest.activeAgents, color: 'var(--claude-primary)' });
-  }
-  if (digest.spawns > 0) {
-    bullets.push({ label: 'Agents spawned', value: digest.spawns, color: 'var(--codex-primary)' });
-  }
-  if (digest.archives > 0) {
-    bullets.push({ label: 'Agents archived', value: digest.archives, color: 'var(--text-muted)' });
-  }
-  if (digest.totalEvents > 0) {
-    bullets.push({ label: 'Total events', value: digest.totalEvents, color: 'var(--text-secondary)' });
-  }
+
+  // 3. Cost delta (unavailable without token polling)
+  bullets.push({ label: 'Cost delta by agent', value: '\u2014', color: 'var(--text-muted)' });
+
+  // 4. Handoffs
+  bullets.push({
+    label: `Handoffs: ${digest.handoffsInitiated} initiated, ${digest.handoffsAccepted} accepted`,
+    value: '',
+    color: 'var(--gemini-primary)',
+  });
 
   const displayBullets = bullets.slice(0, 8);
 
@@ -231,7 +226,7 @@ export function OpsDigest() {
                 <div key={i} style={styles.bullet}>
                   <div style={styles.bulletDot(b.color)} />
                   <span style={styles.bulletText}>
-                    <span style={styles.bulletValue}>{b.value}</span> {b.label}
+                    {b.label}{b.value ? <>{' '}<span style={styles.bulletValue}>{b.value}</span></> : null}
                   </span>
                 </div>
               ))

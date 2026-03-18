@@ -53,6 +53,36 @@ export function createIngestRouter(deps: IngestDeps): Router {
       payload: body.payload || {},
     };
 
+    // Guard: manual archive_agent must target a valid sub-agent
+    if (event.type === 'agent.archived') {
+      const targetId = (event.payload as { id?: string }).id;
+      if (targetId) {
+        const agentState = deps.projections.agents.getState();
+        const agent = agentState.active[targetId];
+        if (!agent) {
+          res.status(400).json({ error: `Agent "${targetId}" not found or already archived` });
+          return;
+        }
+        if (agent.kind !== 'sub') {
+          res.status(400).json({ error: 'Cannot manually archive a primary agent' });
+          return;
+        }
+        if (agent.status === 'blocked') {
+          res.status(400).json({ error: 'Cannot archive a blocked agent — resolve the block first' });
+          return;
+        }
+        // Check if agent is assigned to an active task
+        if (agent.currentTaskId) {
+          const taskState = deps.projections.tasks.getState();
+          const task = taskState.tasks[agent.currentTaskId];
+          if (task && task.status === 'in_progress') {
+            res.status(400).json({ error: `Agent is assigned to active task "${task.title}"` });
+            return;
+          }
+        }
+      }
+    }
+
     const result = processEvent(event);
     if (!result.success) {
       res.status(400).json({ error: 'Validation failed', errors: result.errors });

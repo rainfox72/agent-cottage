@@ -69,8 +69,7 @@ export class ProjectionEngine {
       workflows: this.workflows.getState(),
       timeline: this.timeline.getState().events,
     });
-    const attentionItems = this.attention.getState();
-    if (attentionItems.length > 0) result.attention = attentionItems;
+    result.attention = this.attention.getState();  // Always include, even when empty
 
     return result;
   }
