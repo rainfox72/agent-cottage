@@ -253,18 +253,29 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
     drawFridge(ctx, true);
   }
 
-  // Coffee machine steam (if active)
+  // Phase 15c: Book page flip (overlay on PNG prop in bgCache)
+  if ((animFrame % (280 + Math.floor(Math.sin(animFrame * 0.002) * 140))) < 20) {
+    const book = COZY_POSITIONS.openBook;
+    ctx.fillStyle = '#d0d0c8';
+    ctx.fillRect(book.x, book.y, 3, 2);
+  }
+
+  // Phase 15c: Enhanced coffee steam (2-stage puff with wobble)
   if (isPropActive('coffee-machine')) {
     const cm = COZY_POSITIONS.coffeeMachine;
-    ctx.save();
-    ctx.globalAlpha = 0.4;
-    ctx.fillStyle = '#e0e0e8';
-    // 3 tiny steam pixels rising
-    const steamOffset = (animFrame % 20) * 0.5;
-    ctx.fillRect(cm.x + 5, cm.y - 2 - steamOffset, 1, 1);
-    ctx.fillRect(cm.x + 4, cm.y - 4 - steamOffset, 1, 1);
-    ctx.fillRect(cm.x + 6, cm.y - 6 - steamOffset, 1, 1);
-    ctx.restore();
+    for (let i = 0; i < 3; i++) {
+      const phase = (animFrame * 0.08 + i * 2.5) % 8;
+      if (phase > 6) continue;  // gap between puffs
+      const progress = phase / 6;
+      const sy = cm.y - 2 - progress * 4;
+      const sx = cm.x + 5 + Math.sin(animFrame * 0.03 + i * 2) * (progress > 0.5 ? 1 : 0);
+      const alpha = progress < 0.3 ? 0.4 : 0.4 * (1 - progress);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.02, alpha);
+      ctx.fillStyle = '#e0e0e8';
+      ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+      ctx.restore();
+    }
   }
 
   // Prop state cleanup (every 60 frames)
