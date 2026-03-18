@@ -4,6 +4,7 @@ import { WORKSTATIONS, PALETTE, LAYER, SOFA } from './layout';
 import { drawAgent, drawSpeechBubble, drawEmoteBubble, getEmoteForActivity, drawParentLink, getColors, getSubAgentColors, drawLaptop, drawLaptopOnLap, drawSleepZzz } from './sprites';
 import { drawChair } from './layout';
 import { getAnimState } from './agentAnim';
+import { extractToolHint } from './spriteStatus';
 import { getSeatForAgent, isWorking } from './seats';
 import type { AgentRenderPosition } from './seats';
 import type { Facing } from './facing';
@@ -127,6 +128,19 @@ export function enqueuePrimaryAgents(
             c.globalAlpha = pulse;
             c.fillStyle = colors.screen;
             c.fillRect(ax - 1, ay + 4, 2, 2);
+            c.restore();
+          }
+
+          // Phase 15b: Faint face/chest reflection from monitor
+          if (agent.status === 'typing' || agent.status === 'reading') {
+            const hint = extractToolHint(agent.displayActivity, agent.identity);
+            const reflColor = hint === 'read' ? '#639bff'
+              : hint === 'write' ? '#34d399'
+              : colors.screen;
+            c.save();
+            c.globalAlpha = 0.05;
+            c.fillStyle = reflColor;
+            c.fillRect(ax - 2, ay + 8, 2, 1);
             c.restore();
           }
         },
