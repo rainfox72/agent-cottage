@@ -1,0 +1,12 @@
+{
+  "blocked_agent_timeout_ms": 30000,
+  "waiting_on_user_timeout_ms": 60000,
+  "orphaned_task_timeout_ms": 120000,
+  "stalled_handoff_timeout_ms": 180000,
+  "silent_cost_burn_window_ms": 300000,
+  "silent_cost_burn_min_rate": 500,
+  "stuck_swarm_min_subs": 3,
+  "stuck_swarm_timeout_ms": 300000,
+  "session_drift_timeout_ms": 600000,
+  "stalled_workflow_timeout_ms": 900000
+}
