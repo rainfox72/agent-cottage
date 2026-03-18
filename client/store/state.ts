@@ -10,6 +10,7 @@ import type {
   FullStateSnapshot,
   SessionState,
 } from '@shared/types';
+import type { AttentionItem } from '@shared/attention';
 import type { Facing } from '../canvas/facing';
 import { assignSubAgentSeat, releaseSeat, resetSeats, reconcileIdlePrimary, reconcileHuddle, releaseHuddle, getSeatForAgent, getAllSeats } from '../canvas/seats';
 import { cancelAllWalks } from '../canvas/movement';
@@ -39,6 +40,7 @@ interface OfficeStore {
   tasks: TaskProjection;
   workflows: WorkflowProjection;
   timeline: CanonicalEvent[];
+  attention: AttentionItem[];
   selectedAgentId: string | null;
   selectedTaskId: string | null;
   hoveredAgentId: string | null;
@@ -97,6 +99,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
   tasks: { tasks: {} },
   workflows: { workflows: {} },
   timeline: [],
+  attention: [],
   selectedAgentId: null,
   selectedTaskId: null,
   hoveredAgentId: null,
@@ -138,6 +141,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
         let tasks = store.tasks;
         let workflows = store.workflows;
         let session = store.session;
+        let attention = store.attention;
         let timeline = [...store.timeline];
         let snapshotVersion = store.snapshotVersion;
         const newTransitions = { ...store.transitionAgents };
@@ -252,6 +256,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           if (m.projections.tasks) tasks = m.projections.tasks;
           if (m.projections.workflows) workflows = m.projections.workflows;
           if (m.session) session = m.session;
+          if (m.attention) attention = m.attention;
         }
 
         // Huddle relocation: only on FRESH handoff events (not carried-over from previous batches)
@@ -297,6 +302,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
           tasks,
           workflows,
           session,
+          attention,
         });
       }, BATCH_WINDOW_MS);
     }
@@ -332,6 +338,7 @@ export const useOfficeStore = create<OfficeStore>((set, get) => ({
       workflows: snapshot.workflows,
       timeline: snapshot.timeline,
       session: snapshot.session,
+      attention: snapshot.attention || [],
       transitionAgents: {},
       handoffTransitions: [],
     });
