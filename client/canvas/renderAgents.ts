@@ -131,18 +131,7 @@ export function enqueuePrimaryAgents(
             c.restore();
           }
 
-          // Phase 15b: Faint face/chest reflection from monitor
-          if (agent.status === 'typing' || agent.status === 'reading') {
-            const hint = extractToolHint(agent.displayActivity, agent.identity);
-            const reflColor = hint === 'read' ? '#639bff'
-              : hint === 'write' ? '#34d399'
-              : colors.screen;
-            c.save();
-            c.globalAlpha = 0.05;
-            c.fillStyle = reflColor;
-            c.fillRect(ax - 2, ay + 8, 2, 1);
-            c.restore();
-          }
+          // Desk glow + face reflection removed (Phase 15b) — looked wrong at this scale
         },
       });
 

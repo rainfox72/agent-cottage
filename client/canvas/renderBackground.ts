@@ -36,21 +36,6 @@ import { hashStr } from './renderShared';
 
 let bgCache: HTMLCanvasElement | null = null;
 
-/** Phase 15b: Determine desk glow color based on agent status/tool usage */
-function getDeskGlowColor(agent: AgentState): { color: string; alpha: number } | null {
-  if (agent.status === 'blocked') return { color: '#f43f5e', alpha: 0.08 };
-  if (agent.status === 'waiting') return { color: '#d89040', alpha: 0.07 };
-  if (agent.status === 'idle') return null;
-
-  const hint = extractToolHint(agent.displayActivity, agent.identity);
-  if (hint === 'read') return { color: '#639bff', alpha: 0.07 };
-  if (hint === 'write') return { color: '#34d399', alpha: 0.07 };
-  if (hint === 'active') {
-    const colors = getColors(agent.identity);
-    return { color: colors.screen, alpha: 0.04 };
-  }
-  return null;
-}
 
 /** Build the static background canvas (walls, floor, desks, furniture) */
 export function ensureBgCache(): HTMLCanvasElement {
@@ -422,29 +407,7 @@ export function enqueueBackgroundDrawables(
       },
     });
 
-    // Phase 15b: Tool-colored desk glow (light spill on desk surface below monitor)
-    if (wsAgent) {
-      const deskGlow = getDeskGlowColor(wsAgent);
-      if (deskGlow) {
-        const spillX = ws.deskX + ws.monitorOffsetX + 2;
-        const spillY = ws.deskY + 6;
-        // Typing flicker: oscillate alpha when typing
-        const flickerAlpha = wsAgent.status === 'typing'
-          ? 0.04 + 0.04 * Math.sin(animFrame * 0.8)
-          : deskGlow.alpha;
-        drawables.push({
-          sortY: spillY,
-          layer: LAYER.GLOW,
-          draw: (c) => {
-            c.save();
-            c.globalAlpha = flickerAlpha;
-            c.fillStyle = deskGlow.color;
-            c.fillRect(spillX, spillY, 12, 5);
-            c.restore();
-          },
-        });
-      }
-    }
+    // Desk glow removed (Phase 15b) — looked wrong at this scale
   }
 }
 
