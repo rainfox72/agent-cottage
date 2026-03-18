@@ -8,7 +8,14 @@ A pixel-art virtual cottage that visualizes your AI coding agents (Claude, Codex
 
 ## Screenshots
 
-*Coming soon*
+**Daytime** — agents working at their desks, forest treeline through the window, attention queue in sidebar
+![Daytime](assets/screenshots/daytime.png)
+
+**Golden Hour** — the signature moment. Warm amber lighting, tree crown rim glow, the cottage at its coziest
+![Golden Hour](assets/screenshots/golden-hour.png)
+
+**Night** — circadian lighting shifts to deep blue, agents still working, pixel cat roaming
+![Night](assets/screenshots/night-with-agents.png)
 
 ## Features
 

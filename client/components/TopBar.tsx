@@ -93,7 +93,7 @@ export function TopBar() {
   return (
     <div className="top-bar">
       <div className="top-bar-left">
-        <span className="top-bar-title">AGENT OFFICE</span>
+        <span className="top-bar-title">AGENT COTTAGE</span>
         <div className={`mode-badge ${badge.className}`}>
           <span className="mode-symbol">{badge.symbol}</span>
           <span className="mode-label">{badge.label}</span>
