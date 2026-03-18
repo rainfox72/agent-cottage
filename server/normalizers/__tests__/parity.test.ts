@@ -43,6 +43,20 @@ describe('Cross-source canonical parity', () => {
     }
   });
 
+  it('full workflow sequence produces comparable event types', () => {
+    const codex = new CodexNormalizer();
+    const workflow = [
+      { eventType: 'spawned', agentId: 'codex', data: { id: 'codex', name: 'Codex', kind: 'primary' } },
+      { eventType: 'status_changed', agentId: 'codex', data: { id: 'codex', status: 'reading', displayActivity: 'Working' } },
+      { eventType: 'task_completed', agentId: 'codex', data: { taskId: 't1', agentId: 'codex' } },
+      { eventType: 'archived', agentId: 'codex', data: { id: 'codex', reason: 'Done' } },
+    ];
+    const events = workflow.flatMap(p => codex.normalize(p));
+    expect(events.map(e => e.type)).toEqual([
+      'agent.spawned', 'agent.status_changed', 'task.completed', 'agent.archived'
+    ]);
+  });
+
   it('archive produces comparable events', () => {
     const claude = new ClaudeNormalizer().normalize({
       hook_event_name: 'Stop', session_id: 's1',

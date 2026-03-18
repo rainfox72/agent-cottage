@@ -157,6 +157,17 @@ describe('GeminiNormalizer', () => {
     expect(events[0].payload).toMatchObject({ id: 'gemini' });
   });
 
+  // Token passthrough
+  it('passes through tokenUsage when present', () => {
+    const events = normalizer.normalize({
+      eventType: 'status_changed',
+      agentId: 'gemini',
+      data: { id: 'gemini', status: 'typing' },
+      tokenUsage: { inputTokens: 100, outputTokens: 50, totalTokens: 150 },
+    });
+    expect(events[0].tokenUsage).toEqual({ inputTokens: 100, outputTokens: 50, totalTokens: 150 });
+  });
+
   // All 15 event types map correctly
   it('maps all 15 event types', () => {
     const mappings: Array<[string, string]> = [

@@ -9,8 +9,8 @@ export interface SourceCapabilities {
 
 export const SOURCE_CAPABILITIES: Record<EventSource, SourceCapabilities> = {
   claude:   { source: 'claude',   toolCalls: 'exact',    tokens: 'exact',     sessionLifecycle: 'exact' },
-  codex:    { source: 'codex',    toolCalls: 'inferred', tokens: 'estimated', sessionLifecycle: 'partial' },
-  gemini:   { source: 'gemini',   toolCalls: 'inferred', tokens: 'estimated', sessionLifecycle: 'partial' },
+  codex:    { source: 'codex',    toolCalls: 'inferred', tokens: 'none',      sessionLifecycle: 'partial' },
+  gemini:   { source: 'gemini',   toolCalls: 'inferred', tokens: 'none',      sessionLifecycle: 'partial' },
   simulate: { source: 'simulate', toolCalls: 'exact',    tokens: 'none',      sessionLifecycle: 'exact' },
   manual:   { source: 'manual',   toolCalls: 'none',     tokens: 'none',      sessionLifecycle: 'partial' },
 };

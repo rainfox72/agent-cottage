@@ -44,11 +44,15 @@ EXIT_CODE=0
 
 if [ "$EXIT_CODE" -ne 0 ]; then
   # Failure: emit blocked status with exit code as reason
+  # office-emit.sh status only supports --activity; blockedReason lives in displayActivity
   "$EMIT" status "$AGENT" blocked --activity "Exit code $EXIT_CODE" 2>/dev/null || true
   sleep 2
 fi
 
 # Set agent back to idle (regardless of success/failure)
 "$EMIT" status "$AGENT" idle 2>/dev/null
+
+# Archive the agent — wrapper session is done
+"$EMIT" agent-archived "$AGENT" --reason "Dispatch wrapper finished (exit $EXIT_CODE)" 2>/dev/null || true
 
 exit $EXIT_CODE

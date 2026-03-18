@@ -43,19 +43,23 @@ export class GeminiNormalizer implements Normalizer {
     const workflowId = (payload.workflowId as string) || undefined;
     const taskId = (payload.taskId as string) || undefined;
     const now = Date.now();
+    const timestamp = (typeof payload.timestamp === 'number') ? payload.timestamp : now;
 
     return [{
       eventId: uuid(),
       type: canonicalType,
-      timestamp: now,
+      timestamp,
       ingestedAt: now,
       source: 'gemini',
+      sourceEventType: (payload.sourceEventType as string) || undefined,
+      sourceEventId: (payload.sourceEventId as string) || undefined,
       channel: detectChannel(canonicalType),
       sessionId,
       workflowId,
       taskId,
       schemaVersion: 1,
       payload: { ...data, id: agentId },
+      tokenUsage: (payload.tokenUsage as any) || undefined,
     }];
   }
 }
