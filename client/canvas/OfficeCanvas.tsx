@@ -236,6 +236,8 @@ export function OfficeCanvas() {
         transitionAgents: store.transitionAgents,
         handoffTransitions: store.handoffTransitions,
         activityScalar,
+        attention: store.attention,
+        tasks: store.tasks,
       }, frame);
 
       // Snapshot positions for archive transitions that need them

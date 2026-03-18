@@ -263,6 +263,8 @@ export function enqueueBackgroundDrawables(
 ) {
   // Global activity scalar (0-1) drives ambient effects
   const activity = state.activityScalar ?? 0;
+  const hasAttention = (state.attention?.length ?? 0) > 0;
+
   // Server rack LEDs — blink speed scales with activity
   const ledFrame = Math.floor(animFrame * (1 + activity * 3));
   drawables.push({
@@ -270,11 +272,24 @@ export function enqueueBackgroundDrawables(
     layer: LAYER.DEFAULT,
     draw: (c) => {
       drawServerRackLEDs(c, PROP_POSITIONS.serverRack.x, PROP_POSITIONS.serverRack.y, ledFrame);
+
+      // Phase 14c: All-clear LED — 1px green indicator when no attention items
+      if (!hasAttention) {
+        const rackX = PROP_POSITIONS.serverRack.x;
+        const rackY = PROP_POSITIONS.serverRack.y;
+        c.save();
+        c.globalAlpha = 0.8;
+        c.fillStyle = '#40c040';
+        // Placed at left side of top slot (x+5, y+6), away from existing green/red LEDs at x+15/x+18
+        c.fillRect(rackX + 5, rackY + 6, 1, 1);
+        c.restore();
+      }
     },
   });
 
+  // Phase 14c: Activity x attention matrix — suppress coffee steam when attention items exist
   // Ambient: coffee steam particles (near water cooler, scales with activity)
-  if (activity > 0.1) {
+  if (activity > 0.1 && !hasAttention) {
     const wcX = PROP_POSITIONS.waterCooler.x;
     const wcY = PROP_POSITIONS.waterCooler.y;
     const steamCount = Math.min(3, Math.floor(activity * 4));
@@ -316,7 +331,9 @@ export function enqueueBackgroundDrawables(
       id => state.agents.active[id]?.identity === agentId
     );
     const wsAgent = wsAgentId ? state.agents.active[wsAgentId] : undefined;
-    const toolHint = wsAgent ? extractToolHint(wsAgent.displayActivity, wsAgent.identity) : null;
+    // Only show tool VFX when agent is actively working (not idle/waiting)
+    const isWorking = wsAgent && (wsAgent.status === 'typing' || wsAgent.status === 'reading');
+    const toolHint = isWorking ? extractToolHint(wsAgent.displayActivity, wsAgent.identity) : null;
 
     // Dynamic ambient glow — color shifts based on toolHint
     const glowColor = toolHint === 'read' ? '#639bff'

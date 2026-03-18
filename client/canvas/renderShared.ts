@@ -1,4 +1,5 @@
-import type { AgentProjection } from '@shared/types';
+import type { AgentProjection, TaskProjection } from '@shared/types';
+import type { AttentionItem } from '@shared/attention';
 import type { TransitionAgent } from '../store/state';
 
 export interface RenderState {
@@ -8,6 +9,10 @@ export interface RenderState {
   handoffTransitions?: Array<{ fromAgentId: string; toAgentId: string; startTime: number }>;
   /** Global activity level 0-1 driving ambient effects (event frequency) */
   activityScalar?: number;
+  /** Attention items from the issue evaluator */
+  attention?: AttentionItem[];
+  /** Task projections for desk indicator cues */
+  tasks?: TaskProjection;
 }
 
 /** Screen-space label position info exposed for HTML overlay */
