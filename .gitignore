@@ -4,5 +4,13 @@ dist/
 .DS_Store
 .playwright-mcp/
 
-# Event persistence
+# Event persistence (user-specific)
 data/
+
+# Internal development documents
+docs/
+Screenshot/
+CHANGELOG.md
+
+# User-specific settings
+.claude/settings.local.json
