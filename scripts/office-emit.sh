@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Agent Office — Workflow event emitter
+# Agent Cottage — Workflow event emitter
 # Usage: office-emit <command> [args] [--flags]
-# Emits structured workflow events to Agent Office. Compound commands emit 2+ events atomically.
+# Emits structured workflow events to Agent Cottage. Compound commands emit 2+ events atomically.
 # Minimal tokens: one short Bash call per milestone.
 #
 # Commands:

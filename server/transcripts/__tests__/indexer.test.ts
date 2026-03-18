@@ -3,7 +3,7 @@ import { TranscriptIndexer } from '../indexer';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
-const TEST_DIR = '/tmp/agent-office-test-transcripts';
+const TEST_DIR = '/tmp/agent-cottage-test-transcripts';
 const TEST_FILE = join(TEST_DIR, 'test.jsonl');
 
 function line(obj: object): string {

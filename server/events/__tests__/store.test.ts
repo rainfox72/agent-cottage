@@ -21,7 +21,7 @@ describe('EventStore persistence', () => {
   let dataDir: string;
 
   beforeEach(() => {
-    dataDir = mkdtempSync(join(tmpdir(), 'agent-office-test-'));
+    dataDir = mkdtempSync(join(tmpdir(), 'agent-cottage-test-'));
   });
 
   afterEach(() => {

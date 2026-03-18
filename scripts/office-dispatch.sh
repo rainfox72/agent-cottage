@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent Office — Dispatch wrapper
+# Agent Cottage — Dispatch wrapper
 # Wraps codex/gemini CLI calls with automatic status updates.
 # Usage: office-dispatch <agent> <activity> -- <command...>
 #

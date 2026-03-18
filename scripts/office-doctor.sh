@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent Office — Hook Doctor
+# Agent Cottage — Hook Doctor
 # Checks that all hook wiring is correct and the server is reachable.
 # Usage: ./scripts/office-doctor.sh [--fix]
 #
@@ -39,7 +39,7 @@ check() {
   fi
 }
 
-echo "Agent Office — Hook Doctor"
+echo "Agent Cottage — Hook Doctor"
 echo "=========================="
 echo ""
 

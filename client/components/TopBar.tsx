@@ -164,7 +164,7 @@ export function TopBar() {
           </>
         )}
         <button className="sim-btn" onClick={() => {
-          window.open('/?view=compact', 'agent-office-compact',
+          window.open('/?view=compact', 'agent-cottage-compact',
             'width=320,height=180,toolbar=no,menubar=no,resizable=yes');
         }} title="Open compact companion view">Mini</button>
         <div className={`connection-dot ${connected ? 'connected' : 'disconnected'}`}

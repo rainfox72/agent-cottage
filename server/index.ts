@@ -19,7 +19,7 @@ app.use(express.json());
 const PORT = 3001;
 
 // Core infrastructure
-const dataDir = process.env.AGENT_OFFICE_DATA_DIR || resolve(process.cwd(), 'data');
+const dataDir = process.env.AGENT_COTTAGE_DATA_DIR || resolve(process.cwd(), 'data');
 const store = new EventStore({ dataDir });
 const validator = new EventValidator();
 const projections = new ProjectionEngine();
@@ -63,7 +63,7 @@ if (persisted.length > 0) {
 }
 
 // ── Ghost sub-agent auto-cleanup sweep ──
-const STALE_THRESHOLD_MS = parseInt(process.env.AGENT_OFFICE_STALE_THRESHOLD_MS || '') || 10 * 60 * 1000;
+const STALE_THRESHOLD_MS = parseInt(process.env.AGENT_COTTAGE_STALE_THRESHOLD_MS || '') || 10 * 60 * 1000;
 const CLEANUP_INTERVAL_MS = 60_000;
 
 const cleanupTimer = setInterval(() => {
@@ -100,5 +100,5 @@ process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
 server.listen(PORT, () => {
-  console.log(`Agent Office backend running on http://localhost:${PORT}`);
+  console.log(`Agent Cottage backend running on http://localhost:${PORT}`);
 });

@@ -5,7 +5,7 @@ description: MUST use whenever the user mentions "Gemini", "gemini", "Google age
 
 # Gemini Agent
 
-> This skill is installed by running `scripts/install-skills.sh` from the Agent Office repo.
+> This skill is installed by running `scripts/install-skills.sh` from the Agent Cottage repo.
 
 Invoke Google's Gemini CLI to perform development and creative tasks from within Claude Code.
 
@@ -42,21 +42,21 @@ PROMPT_EOF
 
 Gemini's `-p` flag takes a string argument that is appended to stdin. By passing an empty string `""`, only the stdin content is used as the prompt. The single-quoted heredoc delimiter (`'PROMPT_EOF'`) prevents shell expansion. This avoids both shell metacharacter injection and CLI argument injection (where a prompt starting with `--` could be parsed as flags).
 
-### Agent Office integration
+### Agent Cottage integration
 
-> `AGENT_OFFICE_DIR` — auto-detected. The install script sets this in the skill, or it can be overridden via the `AGENT_OFFICE_DIR` environment variable. Default: the directory where Agent Office was cloned.
+> `AGENT_COTTAGE_DIR` — auto-detected. The install script sets this in the skill, or it can be overridden via the `AGENT_COTTAGE_DIR` environment variable. Default: the directory where Agent Cottage was cloned.
 
-If Agent Office is monitoring the current session, use `office-dispatch.sh` instead of raw `gemini -p` to auto-track Gemini's status (reading->idle):
+If Agent Cottage is monitoring the current session, use `office-dispatch.sh` instead of raw `gemini -p` to auto-track Gemini's status (reading->idle):
 
 ```bash
-AGENT_OFFICE_DIR="${AGENT_OFFICE_DIR:-__AGENT_OFFICE_DIR__}"
-DISPATCH="$AGENT_OFFICE_DIR/scripts/office-dispatch.sh"
+AGENT_COTTAGE_DIR="${AGENT_COTTAGE_DIR:-__AGENT_COTTAGE_DIR__}"
+DISPATCH="$AGENT_COTTAGE_DIR/scripts/office-dispatch.sh"
 cat << 'PROMPT_EOF' | "$DISPATCH" gemini "Design review" -- gemini -p ""
 Your task prompt here
 PROMPT_EOF
 ```
 
-This has zero LLM token cost. Without the wrapper, Gemini stays visually "working" in Agent Office after completing.
+This has zero LLM token cost. Without the wrapper, Gemini stays visually "working" in Agent Cottage after completing.
 
 > **Note:** Do NOT use `gemini -p -` — the literal `-` will be appended to your prompt text.
 

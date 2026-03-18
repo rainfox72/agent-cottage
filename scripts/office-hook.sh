@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Agent Office — Claude Code hook script
-# Posts hook events to the Agent Office ingest endpoint.
+# Agent Cottage — Claude Code hook script
+# Posts hook events to the Agent Cottage ingest endpoint.
 # Designed to be called from .claude/settings.json for:
 # SessionStart, PostToolUse, Notification, Stop, SubagentStart, SubagentStop
 # Fail-fast: 1s timeout, no retries, no output. If server is down, exit 0 silently.

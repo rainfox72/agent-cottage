@@ -5,7 +5,7 @@ description: MUST use whenever the user asks to route, dispatch, or coordinate t
 
 # Multi-Agent Orchestrator
 
-> This skill is installed by running `scripts/install-skills.sh` from the Agent Office repo.
+> This skill is installed by running `scripts/install-skills.sh` from the Agent Cottage repo.
 
 Route tasks to the best available agent (Claude, Codex, or Gemini) based on configurable preferences, then dispatch via the appropriate per-tool skill.
 

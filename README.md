@@ -1,8 +1,10 @@
-# Agent Office
+# Agent Cottage
 
-A pixel-art virtual office that visualizes your AI coding agents (Claude, Codex, Gemini) working in real-time. Watch them walk between desks, collaborate on tasks, and idle at the coffee machine — while actually monitoring what they're doing.
+> WFH — Watch your AI agents work from home
 
-**Not just decorative.** Agent Office has a server-side attention system that tells you when something needs your attention: blocked agents, stalled handoffs, runaway costs, stuck sub-agent swarms. The pixel art is charming, but the triage is real.
+A pixel-art virtual cottage that visualizes your AI coding agents (Claude, Codex, Gemini) working in real-time. Watch them walk between desks, collaborate on tasks, and idle at the coffee machine — while actually monitoring what they're doing.
+
+**Not just decorative.** Agent Cottage has a server-side attention system that tells you when something needs your attention: blocked agents, stalled handoffs, runaway costs, stuck sub-agent swarms. The pixel art is charming, but the triage is real.
 
 ## Screenshots
 
@@ -45,8 +47,8 @@ A pixel-art virtual office that visualizes your AI coding agents (Claude, Codex,
 
 ```bash
 # Clone and install
-git clone https://github.com/rainf/agent-office.git
-cd agent-office
+git clone https://github.com/rainf/agent-cottage.git
+cd agent-cottage
 npm install
 
 # Install Claude Code skills
@@ -57,12 +59,12 @@ npm run dev
 # Open http://localhost:5173
 
 # In any Claude Code session, run:
-/agent-office
+/agent-cottage
 ```
 
 ## How It Works
 
-Agent Office uses Claude Code **hooks** to automatically capture what Claude is doing — every file read, code write, bash command, and sub-agent spawn. No manual annotation needed.
+Agent Cottage uses Claude Code **hooks** to automatically capture what Claude is doing — every file read, code write, bash command, and sub-agent spawn. No manual annotation needed.
 
 For Codex and Gemini, the `office-dispatch.sh` wrapper tracks their status:
 
@@ -95,12 +97,12 @@ office-emit.sh (manual) ───────┘      ├── Projection Engin
 
 ## Skills
 
-Agent Office includes Claude Code skills for session management:
+Agent Cottage includes Claude Code skills for session management:
 
 | Skill | Trigger | What it does |
 |-------|---------|-------------|
-| `/agent-office` | Start session | Checks server, wires hooks, spawns Claude as agent |
-| `/agent-office-stop` | Stop session | Ends session, stops server, persists events |
+| `/agent-cottage` | Start session | Checks server, wires hooks, spawns Claude as agent |
+| `/agent-cottage-stop` | Stop session | Ends session, stops server, persists events |
 | `/codex-agent` | Dispatch to Codex | Routes tasks to Codex CLI with office tracking |
 | `/gemini-agent` | Dispatch to Gemini | Routes tasks to Gemini CLI with office tracking |
 | `/multi-agent-orchestrator` | Route task | Picks best agent for the task type |
