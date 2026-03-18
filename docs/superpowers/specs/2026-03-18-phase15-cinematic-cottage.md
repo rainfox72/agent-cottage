@@ -123,6 +123,12 @@ Day and golden phases only:
 - Maximum 1 bird visible at a time
 - Feels like occasional life, not constant animation
 
+### Implementation Notes
+
+**Existing `drawWindowSky()` in `cozy.ts`** already draws sky fill, glass shine, and night stars. The window theater content (clouds, treeline, details) must be drawn AFTER the sky fill but BEFORE the glass shine. The existing night stars in `drawWindowSky()` must be REMOVED to avoid duplication with the new 15a.4 starfield.
+
+**Window dimensions:** `{ x: 140, y: 8, w: 52, h: 28 }` with cross bars at ~y:21. Cloud and treeline sizes should be tuned visually during implementation — the spec values are starting points.
+
 ### Non-Regression Rules
 
 - Window theater is atmospheric background — never competes with agents or desk activity
@@ -158,6 +164,8 @@ Each active primary agent's desk gets a soft rectangular glow (12x5px) on the de
 
 Alpha: 0.06-0.08. Blocked red should be the rarest and strongest signal — preserve its meaning.
 
+**Color derivation:** Use `agent.status` for waiting/blocked colors (these statuses are on `AgentState`, not returned by `extractToolHint()`). Use `extractToolHint()` from `spriteStatus.ts` for read/write distinction (it returns `'read' | 'write' | 'active' | null`). Fallback chain: `status === 'blocked'` → red, `status === 'waiting'` → amber, `extractToolHint() === 'read'` → blue, `extractToolHint() === 'write'` → green, else → no spill.
+
 **Restraint:** Spill stays at 12x5px. Don't make it wider or softer — desks must not glow more than the agents themselves.
 
 ### 15b.7 — Typing Keyboard Flicker
@@ -169,6 +177,8 @@ When agent status is `typing`, desk spill alpha oscillates between 0.04 and 0.08
 2x1px highlight on the agent's chest area in the monitor's tool color, at alpha 0.05. Drawn in `renderAgents.ts` after the agent sprite.
 
 Very faint — a reward-for-looking detail, not a second status effect. Should not read as a separate visual element.
+
+**Insertion point:** Added as a separate `fillRect` call after the `drawAgent()` call in `renderAgents.ts` `enqueuePrimaryAgents()`, using the agent's render position.
 
 ### Non-Regression Rules
 
@@ -189,13 +199,13 @@ The room "breathes." Nothing big, everything alive. Subconscious-level animation
 
 - Curtains/plants: `renderBackground.ts` dynamic section (moved from bgCache for these specific elements)
 - Book flip: `renderBackground.ts` dynamic section
-- Steam: `renderEffects.ts`
+- Steam: `renderBackground.ts` (coffee steam is currently in the dynamic background pass, not renderEffects.ts)
 
 ### 15c.9 — Curtain Sway
 
 Window curtains shift ±1px horizontally on a slow sine cycle (~180 frames period, ~6 seconds). Each curtain has a different phase offset so they never move in sync.
 
-Drawn in dynamic pass (not bgCache). Curtains must stay visually in front of window theater content.
+Drawn in dynamic pass (not bgCache). **Implementation requirement:** `drawWindowCurtains()` is currently called inside `ensureBgCache()` in `renderBackground.ts`. It must be REMOVED from bgCache and re-drawn in the dynamic pass to enable sway. Same for window herbs (`drawWindowHerbs()`) for plant sway (15c.10). Failing to remove from bgCache will cause double-drawing artifacts (static + dynamic).
 
 ### 15c.10 — Plant Foliage Sway
 
@@ -322,7 +332,7 @@ All changes are additions to existing rendering functions. No new modules needed
 ### Performance Verification
 - Frame rate stays at 30fps (check animation.ts clock)
 - No visible jank during circadian transitions
-- Total drawable count increase < 50 rects/frame across all features
+- Total drawable count increase < 55 rects/frame across all features (35 window + 9 desk glow + 12 microdrama; night creatures add 3-5 only at night)
 
 ---
 
