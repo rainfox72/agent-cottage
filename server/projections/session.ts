@@ -67,12 +67,22 @@ export class SessionProjectionHandler {
       return 'idle';
     }
 
-    const hasLive = this.state.lastActivityEventAt !== null || (
+    const hasLiveTimestamps = this.state.lastActivityEventAt !== null || (
       this.state.lastWorkflowEventAt !== null &&
       latestSource !== 'simulate'
     );
 
-    if (hasLive && this.state.sessionId !== null) {
+    // Session is live if we have a Claude sessionId with live timestamps
+    if (hasLiveTimestamps && this.state.sessionId !== null) {
+      return 'live';
+    }
+
+    // Non-Claude sources (codex, gemini) can also make the session live
+    // when they have active agents, even without a Claude sessionId
+    const hasLiveAgents = Object.values(this.state.activeAgentSources).some(
+      s => s !== 'simulate'
+    );
+    if (hasLiveAgents) {
       return 'live';
     }
 

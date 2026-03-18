@@ -101,4 +101,49 @@ describe('SessionProjectionHandler', () => {
     handler.apply(makeEvent({ source: 'simulate', channel: 'workflow' }));
     expect(handler.hasLiveEvents()).toBe(false);
   });
+
+  // ── Session Participation Parity ──
+
+  it('activates session on codex agent.spawned event', () => {
+    handler.apply(makeEvent({
+      type: 'agent.spawned',
+      source: 'codex',
+      payload: { id: 'codex', name: 'Codex', kind: 'primary' },
+    }));
+    const state = handler.getState();
+    expect(state.mode).toBe('live');
+    expect(state.activeAgentSources['codex']).toBe('codex');
+  });
+
+  it('activates session on gemini agent.spawned event', () => {
+    handler.apply(makeEvent({
+      type: 'agent.spawned',
+      source: 'gemini',
+      payload: { id: 'gemini', name: 'Gemini', kind: 'primary' },
+    }));
+    const state = handler.getState();
+    expect(state.mode).toBe('live');
+    expect(state.activeAgentSources['gemini']).toBe('gemini');
+  });
+
+  it('non-Claude session does NOT trigger full session reset', () => {
+    // First establish a Claude session
+    handler.apply(makeEvent({
+      type: 'agent.spawned',
+      source: 'claude',
+      sessionId: 'session-1',
+      payload: { id: 'claude', name: 'Claude', kind: 'primary' },
+    }));
+    // Then Codex joins — should NOT reset Claude's session
+    const reset = handler.apply(makeEvent({
+      type: 'agent.spawned',
+      source: 'codex',
+      payload: { id: 'codex', name: 'Codex', kind: 'primary' },
+    }));
+    expect(reset).toBe(false);
+    const state = handler.getState();
+    expect(state.sessionId).toBe('session-1');
+    expect(state.activeAgentSources['claude']).toBe('claude');
+    expect(state.activeAgentSources['codex']).toBe('codex');
+  });
 });
