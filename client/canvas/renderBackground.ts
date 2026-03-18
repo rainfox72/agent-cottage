@@ -185,8 +185,10 @@ export function ensureBgCache(): HTMLCanvasElement {
   drawCoffeeMachine(c);
   drawFridge(c);  // default closed state in bgCache
 
-  // Window (frame only — curtains + herbs moved to dynamic pass for Phase 15c sway)
+  // Window (frame, curtains, herbs — sky is dynamic)
   drawWindowFrame(c);
+  drawWindowCurtains(c);
+  drawWindowHerbs(c);
 
   // Reading nook
   drawWingbackChair(c);
@@ -241,12 +243,8 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
 
   drawWindowGlassShine(ctx);
 
-  // Phase 15c: Curtain sway (dynamic — removed from bgCache)
-  const curtainSway = Math.sin(animFrame / 180 * Math.PI * 2);
-  drawWindowCurtains(ctx, curtainSway);
-
-  // Phase 15c: Plant foliage sway (dynamic — removed from bgCache)
-  drawWindowHerbs(ctx, animFrame);
+  // Curtains + herbs drawn statically in bgCache (sway removed — looked wrong at this scale)
+  // drawWindowCurtains and drawWindowHerbs are back in ensureBgCache()
 
   // Circadian tint overlay (after bg, before dynamic elements)
   drawCircadianOverlay(ctx, SCENE_WIDTH, SCENE_HEIGHT, circadian);
@@ -275,13 +273,6 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
   // Fridge open state (if active)
   if (isPropActive('fridge')) {
     drawFridge(ctx, true);
-  }
-
-  // Phase 15c: Book page flip (overlay on PNG prop in bgCache)
-  if ((animFrame % (280 + Math.floor(Math.sin(animFrame * 0.002) * 140))) < 20) {
-    const book = COZY_POSITIONS.openBook;
-    ctx.fillStyle = '#d0d0c8';
-    ctx.fillRect(book.x, book.y, 3, 2);
   }
 
   // Phase 15c: Enhanced coffee steam (2-stage puff with wobble)
