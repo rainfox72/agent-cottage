@@ -58,7 +58,7 @@ Phase 14a — Signal Integrity                              [M-H]
 
 Phase 14b — Attention Ops Layer                            [H]
   7.  Server-side IssueEvaluator                             [H]
-  8.  Attention Queue 2.0 (server-driven client)             [M]
+  8.  Attention Queue 2.0 (server-driven client)             [H]
   9.  Ops Digest panel                                       [M]
   10. Transcript-linked debugging                            [S-M]
   11. Configurable thresholds (config/attention.json)         [S]
@@ -82,10 +82,19 @@ Make Codex and Gemini real citizens in the event pipeline without overstating co
 
 Replace the stub (`console.warn('[stub]')` + passthrough map) with lifecycle event mapping that honestly reflects what Codex provides.
 
-**Primary source of orchestration truth:** `office-dispatch.sh` remains the authoritative source for Codex session boundaries, status transitions, and workflow milestones. CLI output parsing may *enrich* events (e.g., adding tool hints or token estimates from stdout), but enrichment is:
+**Primary source of orchestration truth:** `office-dispatch.sh` remains the authoritative source for Codex status transitions. However, the current wrapper is limited — it only emits `status reading` before the command and `status idle` after it. It does NOT currently emit session start/end, completion/failure, or workflow/task milestones.
+
+**14a scope for dispatch wrapper:** Extend `office-dispatch.sh` to emit richer events:
+- `agent.spawned` on first invocation per CLI session (or explicit session-start call)
+- `agent.archived` on wrapper exit / session end
+- `agent.status_changed` with `displayActivity` from the wrapper's label argument
+- Pass-through `tokenUsage` from CLI stdout where parseable
+- Failure detection: non-zero exit → emit `status: 'blocked'` with exit code as `blockedReason`
+
+CLI output parsing may *enrich* these events (e.g., tool hints from stdout), but enrichment is:
 - Additive only — never silently overrides orchestration semantics
-- Tagged with `sourceConfidence: 'inferred'` when parsed from CLI output
-- Tagged with `sourceConfidence: 'exact'` when from explicit dispatch wrapper calls
+- Tagged via `SourceCapabilities` as `'inferred'` when parsed from CLI output
+- Tagged as `'exact'` when from explicit dispatch wrapper calls
 
 **Confidence placement decision:** `sourceConfidence` lives on `AttentionItem` (where it gates UI presentation) and on `SourceCapabilities` (where it declares per-source fidelity). It is NOT added to `CanonicalEvent` itself — events carry `source: EventSource` and consumers look up confidence via the capability matrix. This keeps the event schema stable.
 
@@ -180,7 +189,22 @@ Turn Agent Office from passive observation into actionable triage. Answer: "what
 
 ### 14b.7 — Server-Side IssueEvaluator
 
-New `IssueEvaluator` service in `server/projections/`, the **sole source of truth** for attention items. The client renders and acts on server-evaluated items only — no parallel client-side issue logic. Current client heuristics in `AttentionQueue.tsx` are removed and replaced by `/api/attention` consumption.
+New `IssueEvaluator` service in `server/projections/`, the **sole source of truth** for attention items. The client renders and acts on server-evaluated items only — no parallel client-side issue logic. Current client heuristics in `AttentionQueue.tsx` are removed and replaced by WebSocket-pushed + `/api/attention` hydration.
+
+**Integration model:** `IssueEvaluator` is a **projection-like service** with `apply(event) / getState() / reset()` methods, wired into `ProjectionEngine` after existing handlers. It reads current projection state (agents, tasks, workflows, tokens, timeline) to derive attention items — it does not maintain independent event history.
+
+- `apply(event, projections)` — re-evaluates relevant rules after each event batch, using current projection snapshots
+- `getState(): AttentionItem[]` — returns current attention items for API/broadcast
+- `reset()` — clears all attention state on session reset (wired to existing session reset path)
+
+**Schema changes required:**
+- `ProjectionResult` gains `attention?: AttentionItem[]`
+- `WsBroadcastMessage` gains `attention?: AttentionItem[]` (additive, backward-compatible — old clients ignore unknown fields)
+- `FullStateSnapshot` gains `attention?: AttentionItem[]` (for reconnect hydration)
+- `client/store/state.ts` Zustand store gains `attention: AttentionItem[]` field
+- `client/store/connection.ts` handles new field in both snapshot and broadcast paths
+
+These are additive protocol changes. Existing clients receiving extra fields will continue to function.
 
 ```typescript
 interface AttentionItem {
@@ -220,10 +244,12 @@ type AttentionKind =
 | `waiting_on_user` | `status === 'waiting'` + Notification event | warning | 60s |
 | `orphaned_task` | `in_progress`, no active assignee | warning | 2min |
 | `stalled_handoff` | `initiated` without `accepted` | warning | 3min |
-| `silent_cost_burn` | High token rate, no completions | warning | 5min, >500 tok/min |
+| `silent_cost_burn` | High token rate, no completions (see note) | warning | 5min, >500 tok/min |
 | `stuck_swarm` | >3 active subs, 0 completions | warning | 5min |
 | `session_drift` | Active agents, no workflow events | info | 10min |
 | `stalled_workflow` | Workflow active, no events | info | 15min |
+
+**`silent_cost_burn` rate computation:** Current `TokenProjectionHandler` stores only cumulative totals — no rate or windowed tracking. The `IssueEvaluator` computes token rate by scanning recent `TimelineProjection` events that carry `tokenUsage`, summing tokens within the configured window (default 5min). This is a read-only scan of existing timeline data, not a new projection. If timeline events lack `tokenUsage` (common for non-Claude sources), the rule does not fire — no false alerts from missing data.
 
 **Defaults are conservative** — tuned to avoid alert spam. A noisy queue kills trust faster than a quiet one misses a signal.
 
@@ -322,6 +348,10 @@ An ops overlay that subtly shifts the room's ambient tone based on the highest-s
 
 **Primary signal is local, not global.** Warning/critical cues appear near the affected agent's desk first. Room-wide ambient shift is secondary context — the room does not "punish" globally for a single agent's issue.
 
+**Technical approach for localization:** The current circadian system uses a full-screen `fillRect` for tinting. Localized ops cues use a different mechanism — per-desk `fillRect` overlays drawn in the dynamic rendering pass (`renderAgents.ts` or `renderOverlays.ts`), NOT in the circadian overlay. Specifically:
+- **Desk-local tint:** A small `fillRect` (matching the desk footprint, ~48x20px) drawn at alpha ≤ 0.08 in the agent's attention-severity color, centered on `WORKSTATIONS[agentId]` position. Drawn after the agent sprite, before foreground overlays.
+- **Room-wide secondary tint:** Only when ≥2 agents have warning/critical items. Uses the existing circadian vignette path with an adjusted color/alpha — a subtle shift to the existing vignette `fillRect`, not a new rendering system. Vignette inset: use existing `VIGNETTE` constants (currently ~32px), not a new value.
+
 **Restraint rules:**
 - Max opacity of any ops overlay: `0.08` — enforced as an implementation constant, not just design intent
 - The circadian cycle remains dominant at all times
@@ -340,6 +370,10 @@ Desk visuals tied to the agent's attention status and task state:
 | Has critical attention item | Desk lamp LED blinks amber, localized and restrained |
 | Idle >5min, tasks pending | 1-2 small paper rectangles (3x1px) appear on desk surface. Subtle — reads as operational persistence, not decorative clutter |
 | Completed tasks this session | Small paper stack on desk corner (max 4px tall). Resets on session reset |
+
+**Rendering layer:** Desk surfaces and lamps are currently baked into `bgCache` in `renderBackground.ts`. Desk operational indicators (paper stacks, LED color shifts, blinking) are **dynamic** — they must be drawn in `renderAgents.ts` or `renderOverlays.ts` per frame, NOT in bgCache. This avoids expensive `invalidateBgCache()` calls and keeps the static background stable.
+
+**Visual detail:** Paper rectangles (3x1px) use `PALETTE.surfaceLight` (#e0e0d8) with a 1px `PALETTE.shadow` bottom edge for readability against varying desk colors. Desk lamp LED indicator uses the agent's identity color at alpha 0.6 for warning, blinking at max 2Hz for critical.
 
 **Semantic tightness:** Papers appear and disappear based on real task projection state. "Idle with pending tasks" papers are subtle — a quiet hint, not a visual alarm. Completed-task stacks stay small and capped.
 
@@ -400,10 +434,13 @@ No weather particle system (rain/snow). No parallax exterior. No sound notificat
 | `server/projections/session.ts` | Non-Claude session transitions |
 | `server/projections/engine.ts` | Wire IssueEvaluator after event processing |
 | `server/routes/api.ts` | `/api/attention`, `/api/capabilities` endpoints |
+| `shared/types.ts` | Add `attention?: AttentionItem[]` to `WsBroadcastMessage` and `FullStateSnapshot` |
 | `client/components/AttentionQueue.tsx` | Server-driven, remove client heuristics |
 | `client/components/TopBar.tsx` | Attention badge from server data |
-| `client/canvas/renderBackground.ts` | Ops overlay tint on circadian system |
-| `client/canvas/renderAgents.ts` | Agent desk operational indicators |
+| `client/store/state.ts` | Add `attention: AttentionItem[]` to Zustand store |
+| `client/store/connection.ts` | Handle attention field in snapshot and broadcast paths |
+| `client/canvas/renderAgents.ts` | Agent desk operational indicators (dynamic, not bgCache) |
+| `client/canvas/renderOverlays.ts` | Desk-local ops tint overlays |
 | `client/canvas/circadian.ts` | Accept ops overlay alpha parameter |
 | `client/components/OpsDigest.tsx` | Ops Digest panel |
 
@@ -442,9 +479,14 @@ No weather particle system (rain/snow). No parallax exterior. No sound notificat
   - Activity × attention matrix produces correct combinations
 
 ### Integration Tests
-- Full flow: event ingestion → projection → issue evaluation → API → client rendering
-- Multi-source session: Claude + Codex events in same session produce coherent attention items
+- Full flow: event ingestion → projection → issue evaluation → WebSocket broadcast → client rendering
+- Multi-source session: Claude + Codex + Gemini overlapping activity with per-source confidence labels
 - Attention queue empty → "All clear" in client UI and ambient state
+- WebSocket reconnect hydration: snapshot attention matches post-event attention
+- Session reset behavior: attention clears, stale items do not survive rollover
+- Dispatch wrapper failure path: non-zero exit yields correct final state, no false completion
+- `silent_cost_burn` time-window logic under sparse events and missing `tokenUsage`
+- Additive protocol compatibility: clients ignoring extra `attention` fields continue to function
 
 ---
 
