@@ -7,6 +7,7 @@ import type { SimulationEngine } from '../simulation/engine.js';
 import { scanTranscriptTokens } from '../projections/tokenScanner.js';
 import type { TranscriptIndexer } from '../transcripts/indexer.js';
 import { linkEventToTranscript } from '../transcripts/linker.js';
+import { SOURCE_CAPABILITIES } from '../../shared/capabilities.js';
 
 export interface ApiDeps {
   store: EventStore;
@@ -22,6 +23,10 @@ export function createApiRouter(deps: ApiDeps): Router {
 
   router.get('/api/state', (_req, res) => {
     res.json(deps.projections.getFullState());
+  });
+
+  router.get('/api/capabilities', (_req, res) => {
+    res.json(SOURCE_CAPABILITIES);
   });
 
   router.get('/api/agents', (_req, res) => {
