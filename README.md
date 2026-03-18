@@ -4,7 +4,11 @@
 
 A pixel-art virtual cottage that visualizes your AI coding agents (Claude, Codex, Gemini) working in real-time. Watch them walk between desks, collaborate on tasks, and idle at the coffee machine — while actually monitoring what they're doing.
 
-**Not just decorative.** Agent Cottage has a server-side attention system that tells you when something needs your attention: blocked agents, stalled handoffs, runaway costs, stuck sub-agent swarms. The pixel art is charming, but the triage is real.
+**Two things in one repo:**
+
+1. **Multi-agent skills** — Claude Code skills that let Claude orchestrate Codex and Gemini directly from the terminal. Route tasks to the best agent, run multi-round discussions between all three, dispatch code reviews to Codex and design reviews to Gemini. Works standalone — no cottage needed.
+
+2. **The cottage** — A pixel-art monitoring companion that visualizes all three agents working. Circadian lighting, BFS pathfinding, idle life, operational triage. Charming, but not just decorative — it has a server-side attention system that tells you when something needs your attention.
 
 ## Screenshots
 
@@ -17,12 +21,60 @@ A pixel-art virtual cottage that visualizes your AI coding agents (Claude, Codex
 **Night** — circadian lighting shifts to deep blue, agents still working, pixel cat roaming
 ![Night](assets/screenshots/night-with-agents.png)
 
-## Features
+## Multi-Agent Skills (works without the cottage)
+
+The skills alone are valuable — they teach Claude Code how to dispatch work to Codex CLI and Gemini CLI, with safe prompting patterns, permission mirroring, and a multi-round discussion protocol.
+
+**Install just the skills:**
+```bash
+git clone https://github.com/rainfox72/agent-cottage.git
+cd agent-cottage
+./scripts/install-skills.sh
+```
+
+Then in any Claude Code session:
+
+```
+> Use codex to review my auth module
+  → Claude dispatches to Codex CLI with proper context briefing
+
+> Ask gemini to review the UI design
+  → Claude dispatches to Gemini CLI with project context
+
+> Discuss the architecture with codex and gemini
+  → Multi-round discussion: independent proposals → cross-pollination → convergence → summary
+```
+
+| Skill | What it does |
+|-------|-------------|
+| **codex-agent** | Dispatch tasks to Codex CLI. Auto-includes project context (Codex has no memory between calls). Code review, testing, refactoring. |
+| **gemini-agent** | Dispatch tasks to Gemini CLI. Auto-includes project context. Design review, content writing, visual feedback. |
+| **multi-agent-orchestrator** | Route tasks to the best agent automatically. "Discuss" triggers multi-round convergence between all three agents. |
+| **agent-cottage** | Start the pixel-art monitoring companion (optional). |
+| **agent-cottage-stop** | Stop the monitoring companion. |
+
+### Why context briefing matters
+
+Both Codex and Gemini run in **stateless exec mode** — they have zero memory between dispatches. The skills enforce that every prompt includes project identity, files to read, current status, and specific instructions. Without this, you get vague responses from agents that don't know what they're looking at.
+
+### Discussion mode
+
+When you say "discuss", Claude doesn't just fire-and-forget. It runs a convergence loop:
+1. **Round 1** — Dispatch to Codex and Gemini in parallel with full project context
+2. **Round 2** — Share each agent's response with the other, ask them to revise
+3. **Round 3** — If still divergent, one more round (max 3)
+4. **Summary** — Claude synthesizes agreements, disagreements, and its own recommendation
+
+Claude participates as the third voice — it's a three-way discussion, not just a relay.
+
+## The Cottage (optional monitoring companion)
+
+### Features
 
 **Live Monitoring**
 - Claude Code hooks capture every tool use, status change, and sub-agent lifecycle automatically
 - Codex and Gemini tracked via dispatch wrapper (zero-token status updates)
-- WebSocket real-time broadcast — office updates instantly
+- WebSocket real-time broadcast — cottage updates instantly
 
 **Operational Triage**
 - Server-side attention system with 8 issue classes (blocked agents, orphaned tasks, cost burns, stuck swarms...)
@@ -30,12 +82,13 @@ A pixel-art virtual cottage that visualizes your AI coding agents (Claude, Codex
 - Source confidence tracking — inferred Codex/Gemini data clearly marked as estimated
 - One-click actions: focus terminal, archive stale agents, inspect transcript
 
-**Pixel Art Office**
+**Pixel Art Cottage**
 - 480x270 procedural canvas — all `fillRect`, no sprite sheets
 - 10x16px agent sprites with identity accessories (Claude halo, Codex visor, Gemini scarf)
 - 4-direction walking via BFS pathfinding, idle life (sofa, POI wandering, social bubbles)
-- Circadian lighting (dawn/day/golden/evening/night), kitchenette, reading nook, pixel cat
-- Ambient cues tied to operational state — desk indicators, severity tints, all-clear LED
+- Circadian lighting (dawn/day/golden/evening/night) with forest exterior through the window
+- Window theater: drifting clouds, twinkling starfield, golden-hour rim glow on treeline
+- Pixel cat that walks between warm spots with personality animations
 
 **Session Intelligence**
 - Transcript inspector with confidence-based event linking
@@ -43,49 +96,32 @@ A pixel-art virtual cottage that visualizes your AI coding agents (Claude, Codex
 - Ops digest panel (completed tasks, blockers, handoffs at a glance)
 - JSONL persistence — survives server restarts
 
-## Prerequisites
+### Prerequisites
 
 - **Node.js** 18+ (tested with 24.x)
 - **Claude Code CLI** (for automatic hook integration)
-- Optional: **Codex CLI** (`codex`) for multi-agent Codex dispatch
-- Optional: **Gemini CLI** (`gemini`) for multi-agent Gemini dispatch
+- Optional: **Codex CLI** (`codex`) for multi-agent dispatch
+- Optional: **Gemini CLI** (`gemini`) for multi-agent dispatch
 
-## Quick Start
+### Quick Start
 
 ```bash
-# Clone and install
-git clone https://github.com/rainf/agent-cottage.git
+git clone https://github.com/rainfox72/agent-cottage.git
 cd agent-cottage
 npm install
 
-# Install Claude Code skills
+# Install skills (works standalone even without the cottage)
 ./scripts/install-skills.sh
 
-# Start the office
+# Start the cottage
 npm run dev
 # Open http://localhost:5173
 
-# In any Claude Code session, run:
+# In any Claude Code session:
 /agent-cottage
 ```
 
-## How It Works
-
-Agent Cottage uses Claude Code **hooks** to automatically capture what Claude is doing — every file read, code write, bash command, and sub-agent spawn. No manual annotation needed.
-
-For Codex and Gemini, the `office-dispatch.sh` wrapper tracks their status:
-
-```bash
-# Instead of raw CLI calls:
-codex exec -
-
-# Use the dispatch wrapper:
-./scripts/office-dispatch.sh codex "Code review" -- codex exec --skip-git-repo-check -
-```
-
-The dispatch wrapper emits status events at zero LLM token cost (just localhost HTTP calls).
-
-### Architecture
+### How It Works
 
 ```
 Claude Code hooks ─────────────┐
@@ -96,32 +132,13 @@ office-emit.sh (manual) ───────┘      ├── Projection Engin
                                        └── WebSocket broadcast
                                               ↓
                                        React + Canvas 2D (:5173)
-                                          ├── Pixel art office
+                                          ├── Pixel art cottage
                                           ├── Attention queue
                                           ├── Ops digest
                                           └── Transcript inspector
 ```
 
-## Skills
-
-Agent Cottage includes Claude Code skills for session management:
-
-| Skill | Trigger | What it does |
-|-------|---------|-------------|
-| `/agent-cottage` | Start session | Checks server, wires hooks, spawns Claude as agent |
-| `/agent-cottage-stop` | Stop session | Ends session, stops server, persists events |
-| `/codex-agent` | Dispatch to Codex | Routes tasks to Codex CLI with office tracking |
-| `/gemini-agent` | Dispatch to Gemini | Routes tasks to Gemini CLI with office tracking |
-| `/multi-agent-orchestrator` | Route task | Picks best agent for the task type |
-
-Install with:
-```bash
-./scripts/install-skills.sh
-```
-
-## Configuration
-
-### Attention Thresholds
+### Configuration
 
 Edit `config/attention.json` to tune when alerts fire:
 
@@ -133,8 +150,6 @@ Edit `config/attention.json` to tune when alerts fire:
   "stuck_swarm_min_subs": 3
 }
 ```
-
-Defaults are conservative — a noisy queue kills trust faster than a quiet one misses a signal.
 
 ### Hook Doctor
 
