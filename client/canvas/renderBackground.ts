@@ -185,10 +185,8 @@ export function ensureBgCache(): HTMLCanvasElement {
   drawCoffeeMachine(c);
   drawFridge(c);  // default closed state in bgCache
 
-  // Window (frame, curtains, herbs — sky is dynamic)
+  // Window (frame only — curtains + herbs moved to dynamic pass for Phase 15c sway)
   drawWindowFrame(c);
-  drawWindowCurtains(c);
-  drawWindowHerbs(c);
 
   // Reading nook
   drawWingbackChair(c);
@@ -218,6 +216,13 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
   drawWindowSkyFill(ctx, circadian.skyColor);
   drawWindowTheater(ctx, circadian, animFrame);
   drawWindowGlassShine(ctx);
+
+  // Phase 15c: Curtain sway (dynamic — removed from bgCache)
+  const curtainSway = Math.sin(animFrame / 180 * Math.PI * 2);
+  drawWindowCurtains(ctx, curtainSway);
+
+  // Phase 15c: Plant foliage sway (dynamic — removed from bgCache)
+  drawWindowHerbs(ctx, animFrame);
 
   // Circadian tint overlay (after bg, before dynamic elements)
   drawCircadianOverlay(ctx, SCENE_WIDTH, SCENE_HEIGHT, circadian);

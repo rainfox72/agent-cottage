@@ -336,44 +336,46 @@ export function drawWindowTheater(
   ctx.restore();
 }
 
-export function drawWindowCurtains(ctx: CanvasRenderingContext2D) {
+export function drawWindowCurtains(ctx: CanvasRenderingContext2D, swayOffset: number = 0) {
   const { x, y, w, h } = COZY_POSITIONS.window;
   const curtainColor = '#d8c8a8';
   const foldColor = '#c8b898';
 
-  // Left curtain
+  // Left curtain (sway with offset)
+  const leftSway = Math.round(swayOffset);
   ctx.fillStyle = curtainColor;
-  ctx.fillRect(x - 4, y, 6, h + 3);
+  ctx.fillRect(x - 4 + leftSway, y, 6, h + 3);
   ctx.fillStyle = foldColor;
-  ctx.fillRect(x - 2, y + 2, 1, h - 1);
-  ctx.fillRect(x, y + 3, 1, h - 2);
+  ctx.fillRect(x - 2 + leftSway, y + 2, 1, h - 1);
+  ctx.fillRect(x + leftSway, y + 3, 1, h - 2);
 
-  // Right curtain
+  // Right curtain (opposite phase, slightly different amplitude)
+  const rightSway = Math.round(-swayOffset * 0.8);
   ctx.fillStyle = curtainColor;
-  ctx.fillRect(x + w - 2, y, 6, h + 3);
+  ctx.fillRect(x + w - 2 + rightSway, y, 6, h + 3);
   ctx.fillStyle = foldColor;
-  ctx.fillRect(x + w, y + 2, 1, h - 1);
-  ctx.fillRect(x + w + 2, y + 3, 1, h - 2);
+  ctx.fillRect(x + w + rightSway, y + 2, 1, h - 1);
+  ctx.fillRect(x + w + 2 + rightSway, y + 3, 1, h - 2);
 }
 
-export function drawWindowHerbs(ctx: CanvasRenderingContext2D) {
+export function drawWindowHerbs(ctx: CanvasRenderingContext2D, animFrame: number = 0) {
   const { x, y, h } = COZY_POSITIONS.window;
   const sillY = y + h + 1;
-
-  // 3 tiny herb pots on windowsill
   const potColor = '#5c6b50';
   const leafColor = '#6b8a50';
   const potPositions = [x + 8, x + 22, x + 36];
 
-  for (const px of potPositions) {
-    // Pot
+  for (let i = 0; i < potPositions.length; i++) {
+    const px = potPositions[i];
+    // Pot stays fixed
     ctx.fillStyle = potColor;
     ctx.fillRect(px, sillY, 5, 3);
-    // Leaves
+    // Leaves sway (1px vertical bob, different phase per pot)
+    const leafSway = Math.round(Math.sin(animFrame / (200 + i * 40) * Math.PI * 2) * 0.5);
     ctx.fillStyle = leafColor;
-    ctx.fillRect(px + 1, sillY - 2, 1, 2);
-    ctx.fillRect(px + 3, sillY - 3, 1, 3);
-    ctx.fillRect(px + 2, sillY - 1, 1, 1);
+    ctx.fillRect(px + 1, sillY - 2 + leafSway, 1, 2);
+    ctx.fillRect(px + 3, sillY - 3 + leafSway, 1, 3);
+    ctx.fillRect(px + 2, sillY - 1 + leafSway, 1, 1);
   }
 }
 
