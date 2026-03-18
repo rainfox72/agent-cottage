@@ -1,3 +1,5 @@
+import type { AttentionItem } from './attention.js';
+
 // ── Event Types ──
 
 export type EventSource = 'claude' | 'codex' | 'gemini' | 'simulate' | 'manual';
@@ -218,6 +220,7 @@ export interface WsBroadcastMessage {
     workflows?: WorkflowProjection;
   };
   session?: SessionState;
+  attention?: AttentionItem[];
 }
 
 export interface FullStateSnapshot {
@@ -227,4 +230,5 @@ export interface FullStateSnapshot {
   workflows: WorkflowProjection;
   timeline: CanonicalEvent[];
   session: SessionState;
+  attention?: AttentionItem[];
 }
