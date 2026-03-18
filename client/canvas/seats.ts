@@ -60,10 +60,10 @@ export const isWorking = (status: AgentStatus) => WORKING_STATUSES.includes(stat
 // ── Biased random weights ──
 
 const SEAT_WEIGHTS: Record<SeatType, number> = {
-  aux: 3,
-  table: 2,
-  round: 2,
-  sofa: 0,  // excluded from normal selection
+  aux: 8,     // strongly prefer sub-row (aux desks)
+  table: 2,   // small chance to share table
+  round: 1,   // rare — distant area
+  sofa: 0,    // excluded from normal selection (overflow only)
 };
 
 // ── Assignment functions ──
