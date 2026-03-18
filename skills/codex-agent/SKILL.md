@@ -79,6 +79,45 @@ Default to normal mode (Codex prompts for approval on writes). Only use `--full-
 - Never allow outbound network requests unless the user's task explicitly requires it (e.g., installing dependencies)
 - Never interpolate user-supplied content directly into shell command strings — always use the temp file pattern above
 
+## Context Briefing (CRITICAL)
+
+**Codex runs in stateless `exec` mode — it has ZERO memory of previous conversations.** Every dispatch is a fresh session. You MUST include a context briefing in every prompt. Codex cannot remember what happened 5 minutes ago.
+
+**Every prompt to Codex MUST include:**
+
+1. **Project identity:** What the project is, tech stack, current version
+2. **Files to read:** Explicit list of files Codex should read FIRST before doing any work. Include paths, not just names. Tell it what each file contains.
+3. **Current status:** What was recently built/changed, what state the codebase is in
+4. **The actual task:** What you want Codex to do
+5. **Constraints:** Any rules, patterns, or conventions Codex should follow
+
+**Template:**
+```
+# [Task Title]
+
+You are working on [project name] — [1-sentence description]. Version [X], [N] tests passing.
+
+## Read these files first
+1. [file path] — [what it contains and why it matters]
+2. [file path] — [what it contains]
+...
+
+## Current status
+[What was recently built, what's changed, relevant context]
+
+## Your task
+[Specific instructions]
+
+## Constraints
+[Rules, patterns, output format]
+```
+
+**Common mistakes to avoid:**
+- "Review the code" (too vague — Codex doesn't know WHICH code)
+- Assuming Codex remembers previous dispatches (it doesn't)
+- Forgetting to list files to read (Codex CAN read files, but won't know which ones matter without guidance)
+- Not mentioning the project name or tech stack
+
 ## Prompting Codex
 
 Codex works best with specific, scoped prompts. Frame tasks clearly:

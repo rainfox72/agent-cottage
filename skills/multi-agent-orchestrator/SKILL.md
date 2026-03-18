@@ -111,6 +111,70 @@ If a request contains multiple independent sub-tasks for different agents:
 -> Sub-task 1: content-writing -> Gemini
 -> Sub-task 2: code-review -> Codex
 
+## Discussion Mode (Multi-Round Convergence)
+
+When the user says **"discuss"**, **"discuss with codex/gemini"**, or **"have them discuss"**, this triggers a multi-round discussion loop — NOT a single dispatch.
+
+**"Discuss" means: dispatch to all agents, collect responses, share each agent's ideas with the others, repeat until convergence, then present a unified summary to the user.**
+
+### Discussion Protocol
+
+```
+Round 1 — Independent proposals (parallel):
+  1. Prepare context briefing (project status, files to read, the question)
+  2. Dispatch to Codex AND Gemini in parallel (run_in_background: true)
+  3. Collect both responses
+  4. Claude synthesizes: identify agreements, disagreements, gaps
+
+Round 2 — Cross-pollination (parallel):
+  1. Share Round 1 results with BOTH agents
+  2. Include: "Here's what the other agent proposed. Here's where you agree/disagree."
+  3. Ask each to revise their position given the other's input
+  4. Dispatch to both in parallel
+  5. Collect responses
+  6. Claude synthesizes: identify convergence
+
+Round 3+ — Convergence (if needed):
+  1. Only if significant disagreements remain
+  2. Share the specific disagreement and ask for final position
+  3. Max 3 rounds — if still divergent, present both positions to user
+
+Final — Present to user:
+  1. "All three agents agree on: [X]"
+  2. "Remaining disagreements: [Y] — here are both positions"
+  3. "My recommendation: [Z]"
+```
+
+### Key Rules for Discussion Mode
+
+- **ALWAYS include context briefing** — agents have NO memory (see codex-agent and gemini-agent Context Briefing sections)
+- **Share previous round results** — each round's prompt must include what the other agents said
+- **Claude participates** — you are the third voice, not just a relay. Form your own opinion and include it.
+- **Parallel dispatch** — use `run_in_background: true` for both agents in each round
+- **Convergence, not consensus** — the goal is to find the best answer, not force agreement. If agents disagree for good reasons, present both positions.
+- **Synthesize after each round** — don't just forward raw responses. Extract the key points, agreements, and disagreements.
+
+### Discussion Triggers
+
+| User says | Action |
+|-----------|--------|
+| "discuss with codex and gemini" | Full discussion loop (all 3 agents) |
+| "ask codex and gemini" | Single dispatch to both (NOT discussion) |
+| "have them discuss" | Full discussion loop |
+| "get their opinions" | Single dispatch to both |
+| "discuss this idea" | Full discussion loop |
+| "let's brainstorm with all three" | Full discussion loop |
+
+### Context Briefing Reminder
+
+**Both Codex and Gemini run in stateless exec mode.** They have ZERO memory of any previous conversation, dispatch, or discussion round. Every prompt — including Round 2 and Round 3 — must include:
+1. Project identity and current status
+2. Files to read
+3. What the other agents said in previous rounds
+4. What specifically to respond to
+
+This is the most common mistake: assuming they remember Round 1 when dispatching Round 2. They don't.
+
 ## Security
 
 All dispatches inherit the security constraints from the per-tool skills:

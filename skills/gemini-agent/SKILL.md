@@ -79,6 +79,45 @@ Default to normal mode (Gemini prompts for confirmation). Only use `-y` (YOLO mo
 - Never allow outbound network requests unless the user's task explicitly requires it
 - Never interpolate user-supplied content directly into shell command strings — always use the temp file pattern above
 
+## Context Briefing (CRITICAL)
+
+**Gemini runs in stateless `-p` mode — it has ZERO memory of previous conversations.** Every dispatch is a fresh session. You MUST include a context briefing in every prompt. Gemini cannot remember what happened 5 minutes ago.
+
+**Every prompt to Gemini MUST include:**
+
+1. **Project identity:** What the project is, tech stack, current version
+2. **Files to read:** Explicit list of files Gemini should read FIRST. Include paths and what each file contains.
+3. **Current status:** What was recently built/changed, relevant context
+4. **The actual task:** What you want Gemini to do
+5. **Constraints:** Any rules, patterns, or output format expectations
+
+**Template:**
+```
+# [Task Title]
+
+You are working on [project name] — [1-sentence description]. Version [X].
+
+## Read these files first
+1. [file path] — [what it contains and why]
+2. [file path] — [what it contains]
+...
+
+## Current status
+[What's been built, what's changed, relevant context]
+
+## Your task
+[Specific instructions]
+
+## Constraints
+[Rules, patterns, output format]
+```
+
+**Common mistakes to avoid:**
+- Assuming Gemini remembers previous dispatches (it NEVER does)
+- "Check the design" without saying WHICH files to read
+- Not mentioning the project name or what it looks like
+- For visual tasks: not providing palette hex values, canvas dimensions, or layout positions
+
 ## Prompting Gemini
 
 Gemini excels with multimodal and creative tasks. Leverage its strengths:
