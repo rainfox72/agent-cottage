@@ -87,6 +87,8 @@ Replace the stub (`console.warn('[stub]')` + passthrough map) with lifecycle eve
 - Tagged with `sourceConfidence: 'inferred'` when parsed from CLI output
 - Tagged with `sourceConfidence: 'exact'` when from explicit dispatch wrapper calls
 
+**Confidence placement decision:** `sourceConfidence` lives on `AttentionItem` (where it gates UI presentation) and on `SourceCapabilities` (where it declares per-source fidelity). It is NOT added to `CanonicalEvent` itself — events carry `source: EventSource` and consumers look up confidence via the capability matrix. This keeps the event schema stable.
+
 **Events to emit:**
 - `agent.spawned` — on dispatch wrapper session start
 - `agent.status_changed` — on dispatch wrapper status calls + CLI output enrichment
@@ -219,7 +221,7 @@ type AttentionKind =
 
 Server-driven rendering only. No client-side parallel issue logic.
 
-- Fetches from `/api/attention`, polls every 5s (same cadence as token poll)
+- Receives attention items via existing WebSocket broadcast (`WsBroadcastMessage`) — no separate polling loop. Server includes `attention?: AttentionItem[]` in broadcast after issue evaluation. Fallback: `/api/attention` endpoint for initial page load and reconnect hydration
 - Each item: severity icon, summary, time-since-first-seen, source badge
 - Inferred-source items show "(estimated)" styling
 - Expandable detail row with evidence text
@@ -235,6 +237,8 @@ Server-driven rendering only. No client-side parallel issue logic.
 ### 14b.9 — Ops Digest Panel
 
 Compact, operational, summary-level. A collapsible section in the sidebar.
+
+**File:** `client/components/OpsDigest.tsx`
 
 - "Last 5 min" / "Last 15 min" / "This session" toggle
 - Bullet-point format:
@@ -388,7 +392,7 @@ No weather particle system (rain/snow). No parallax exterior. No sound notificat
 | `client/canvas/renderBackground.ts` | Ops overlay tint on circadian system |
 | `client/canvas/renderAgents.ts` | Agent desk operational indicators |
 | `client/canvas/circadian.ts` | Accept ops overlay alpha parameter |
-| New sidebar component | Ops Digest panel |
+| `client/components/OpsDigest.tsx` | Ops Digest panel |
 
 ### Non-Regression Requirements
 
