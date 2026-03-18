@@ -1,4 +1,5 @@
 import type { CanonicalEvent, AgentProjection, TaskProjection, WorkflowProjection, TimelineProjection, SessionState } from '../../shared/types.js';
+import type { AttentionItem } from '../../shared/attention.js';
 import { AgentProjectionHandler } from './agent.js';
 import { TaskProjectionHandler } from './task.js';
 import { WorkflowProjectionHandler } from './workflow.js';
@@ -6,6 +7,8 @@ import { TimelineProjectionHandler } from './timeline.js';
 import { SessionProjectionHandler } from './session.js';
 import { TokenProjectionHandler } from './token.js';
 import type { TokenState } from './token.js';
+import { IssueEvaluator } from './issueEvaluator.js';
+import { loadAttentionConfig } from './attentionConfig.js';
 
 export interface ProjectionResult {
   affected: {
@@ -20,6 +23,7 @@ export interface ProjectionResult {
   };
   session?: SessionState;
   sessionReset?: boolean;
+  attention?: AttentionItem[];
 }
 
 export class ProjectionEngine {
@@ -29,6 +33,7 @@ export class ProjectionEngine {
   readonly timeline = new TimelineProjectionHandler();
   readonly session = new SessionProjectionHandler();
   readonly tokens = new TokenProjectionHandler();
+  readonly attention = new IssueEvaluator(loadAttentionConfig());
 
   apply(event: CanonicalEvent): ProjectionResult {
     // Snapshot agent sources before session.apply clears them on reset
@@ -57,6 +62,16 @@ export class ProjectionEngine {
     if (tasksAffected) result.projections.tasks = this.tasks.getState();
     if (workflowsAffected) result.projections.workflows = this.workflows.getState();
 
+    // Evaluate attention issues after all projections are updated
+    this.attention.evaluate({
+      agents: this.agents.getState(),
+      tasks: this.tasks.getState(),
+      workflows: this.workflows.getState(),
+      timeline: this.timeline.getState().events,
+    });
+    const attentionItems = this.attention.getState();
+    if (attentionItems.length > 0) result.attention = attentionItems;
+
     return result;
   }
 
@@ -68,6 +83,7 @@ export class ProjectionEngine {
       timeline: this.timeline.getState().events,
       session: this.session.getState(),
       tokens: this.tokens.getState(),
+      attention: this.attention.getState(),
     };
   }
 
@@ -82,6 +98,7 @@ export class ProjectionEngine {
     this.timeline.reset();
     this.session.reset();
     this.tokens.reset();
+    this.attention.reset();
   }
 
   hasLiveEvents(): boolean {
@@ -126,5 +143,6 @@ export class ProjectionEngine {
     this.timeline.reset();
     this.session.reset();
     this.session.apply(triggeringEvent);
+    this.attention.reset();
   }
 }

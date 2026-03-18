@@ -41,6 +41,10 @@ export function createApiRouter(deps: ApiDeps): Router {
     res.json(deps.projections.workflows.getState());
   });
 
+  router.get('/api/attention', (_req, res) => {
+    res.json(deps.projections.attention.getState());
+  });
+
   router.get('/api/events', (req, res) => {
     const limit = Math.min(parseInt(req.query.limit as string) || 100, 1000);
     res.json(deps.store.getRecent(limit));

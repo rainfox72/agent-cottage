@@ -53,6 +53,7 @@ export class WsBroadcaster {
       event,
       projections: projectionResult.projections,
       session: projectionResult.session,
+      attention: projectionResult.attention,
     };
 
     const data = JSON.stringify({ type: 'event', data: message });
