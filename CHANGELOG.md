@@ -4,39 +4,43 @@
 
 ### Features — Phase 14: The Operations Room
 
-**Phase 14a — Multi-Source Normalizer Capabilities:**
-- **Capability matrix** — `AgentCapability` type (tool_use, code_execution, web_search, file_ops, spawning) per source
-- **Enriched Codex normalizer** — Maps Codex CLI events (response.created, response.output_text.done, response.completed) to canonical types with tool_use + code_execution capabilities
-- **Enriched Gemini normalizer** — Maps Gemini CLI events (command_exec, model_response, turn_complete) to canonical types with web_search + tool_use capabilities
-- **Session parity** — All 3 normalizers emit session.started / session.ended for consistent lifecycle tracking
+**Phase 14a — Signal Integrity:**
+- **Source capability matrix** — `SourceCapabilities` interface declaring per-source fidelity (exact/inferred/none) for toolCalls, tokens, sessionLifecycle. Exposed via `/api/capabilities`
+- **Enriched Codex normalizer** — Replaced `console.warn('[stub]')` stub with full event mapping (15 event types, channel detection, tokenUsage/provenance passthrough). 14 fixture tests
+- **Enriched Gemini normalizer** — Same enrichment as Codex, 14 fixture tests
+- **Dispatch wrapper enriched** — `office-dispatch.sh` now emits `agent.spawned` on session start, `agent.archived` on exit, `blocked` status with exit code on failure
+- **Session participation parity** — Non-Claude sources (Codex/Gemini) activate live mode via `hasLiveAgents` check. Participation parity, not telemetry fidelity parity
+- **Cross-source parity tests** — Verify comparable workflows normalize into comparable canonical event sequences across all three sources
 
-**Phase 14b — Issue Evaluator + Attention Engine:**
-- **IssueEvaluator** — Server-side attention engine that scans projections for operational issues: blocked agents, orphaned tasks, stalled handoffs, silent cost burns, stuck swarms, session drift, stalled workflows
-- **Configurable thresholds** — Per-kind severity rules with debounce windows, confidence levels, and evidence strings
-- **Attention broadcast** — Attention items included in every WsBroadcastMessage and FullStateSnapshot
-- **AttentionQueue component** — Client-side attention inbox with severity badges, evidence, and quick actions
-- **OpsDigest API** — `/api/ops-digest` returns markdown summary of current attention items
-- **Transcript links** — Attention items link to transcript entries via inspector
+**Phase 14b — Attention Ops Layer:**
+- **Server-side IssueEvaluator** — Projection-like service (evaluate/getState/reset) with 8 issue classes: blocked_agent (critical), waiting_on_user, orphaned_task, stalled_handoff, silent_cost_burn, stuck_swarm, session_drift, stalled_workflow. 34 TDD tests
+- **Configurable thresholds** — `config/attention.json` with conservative defaults. All thresholds configurable, file optional
+- **Attention broadcast** — `AttentionItem[]` included in `WsBroadcastMessage` and `FullStateSnapshot`. Always sent (including empty array to clear stale items)
+- **AttentionQueue 2.0** — Complete rewrite: server-driven only, no client-side heuristics. Severity icons, expandable evidence, source confidence badges, action buttons. "All clear" indicator when empty
+- **OpsDigest panel** — Compact collapsible sidebar panel with 5m/15m/session toggle. Shows completed tasks, blockers, handoffs. Max ~8 bullets
+- **Transcript-linked debugging** — "Inspect" button on attention items opens TranscriptDrawer. Only shown for exact-confidence sources
+- **Action safety** — `archive_agent` server-side guard in ingest route: only stale sub-agents (idle >10min, no active task, not blocked, not primary)
+- **Explainability** — Every attention item traceable to concrete projection state + threshold. No opaque scoring
 
-**Phase 14c — Ambient Utility Visual Cues:**
-- **Desk operational indicators** — Per-agent desk cues: amber 2x1px warning/critical indicator (critical blinks at 2Hz), pending-task paper rectangles when idle, completed-task stack on desk corner
-- **Attention-severity ambient overlay** — Desk-local tint (48x20px) in severity color (amber warning, cool blue critical) at alpha 0.06. Room-wide secondary tint (alpha 0.03) only when >=2 agents flagged
-- **All-clear LED** — 1px green indicator on server rack when no attention items present
-- **Activity x attention matrix** — Water cooler coffee steam suppressed when attention items exist; server rack LEDs unaffected. Circadian cycle remains dominant.
-- **RenderState extended** — Now carries `attention` and `tasks` for canvas-level operational awareness
+**Phase 14c — Ambient Utility:**
+- **Desk operational indicators** — Dynamic rendering (not bgCache): amber 2x1px warning LED, critical blinks at 2Hz, pending-task paper rectangles (3x1px), completed-task stack (max 4px)
+- **Attention-severity ambient overlay** — Desk-local tint (~48x20px fillRect, alpha 0.06) in severity color. Room-wide secondary tint (alpha 0.03) only when >=2 agents have warning/critical items
+- **All-clear LED** — 1px green `#40c040` indicator on server rack when attention queue is empty
+- **Activity x attention matrix** — Coffee steam suppressed when attention items exist. Circadian cycle remains dominant
 
 ### Design Rationale
-- Attention system is additive — never replaces existing circadian/vitality ambient effects
-- MAX_OPS_OVERLAY_ALPHA = 0.08 hard cap ensures healthy busy work never feels stressful
-- All visual cues trace to specific attention item kinds or projection state (no decorative-only indicators)
-- Agent sprites remain the dominant visual foreground; ambient cues are secondary
-- No ambient VFX interferes with click hit-testing (all on GLOW/DEFAULT layers)
-- Issue evaluator runs server-side with configurable thresholds — no hardcoded magic numbers
+- Three-agent converged design (Claude synthesis + Codex engineering + Gemini art direction)
+- "If you can't name the signal it encodes, it doesn't ship" — no decoration for its own sake
+- Inferred data never presented as exact (sourceConfidence on AttentionItem, SourceCapabilities per source)
+- Confidence semantic boundary: event truth on CanonicalEvent, fidelity on capabilities + attention items
+- MAX_OPS_OVERLAY_ALPHA = 0.08 implementation constant — healthy busy work never feels stressful
+- Localized desk cues primary, room-wide ambient secondary
+- Server-side IssueEvaluator is sole source of truth — client renders only
 
 ### Tests
-- 185 total tests passing (185 from previous phases + Phase 14a/14b additions)
+- 186 total tests passing (114 existing + 72 new)
 - 0 type errors
-- Codex + Gemini review checkpoints after each sub-phase
+- 3 review checkpoints (Codex + Gemini after each sub-phase): 16 issues found, all resolved
 
 ## [0.13.1] - 2026-03-17
 
