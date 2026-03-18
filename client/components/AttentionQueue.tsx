@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useOfficeStore } from '../store/state';
 import type { AttentionItem, AttentionAction } from '@shared/attention';
+import { SOURCE_CAPABILITIES } from '@shared/capabilities';
 import { formatRelativeTime } from '../utils/time';
 
 // ── Severity indicators ──
@@ -22,9 +23,17 @@ function handleAction(action: AttentionAction) {
     case 'select_task':
       store.selectTask(action.targetId);
       break;
-    case 'select_workflow':
-      console.log('[AttentionQueue] select_workflow not yet implemented:', action.targetId);
+    case 'select_workflow': {
+      // Find the first agent in the workflow and select it
+      const agents = store.agents?.active ?? {};
+      const wfAgent = Object.values(agents).find(
+        (a: { workflowId?: string }) => a.workflowId === action.targetId,
+      );
+      if (wfAgent && 'id' in wfAgent) {
+        store.selectAgent((wfAgent as { id: string }).id);
+      }
       break;
+    }
     case 'archive_agent':
       fetch('/ingest/manual', {
         method: 'POST',
@@ -213,7 +222,12 @@ function AttentionItemRow({ item }: { item: AttentionItem }) {
           <div style={styles.evidence}>{item.evidence}</div>
           {item.actions.length > 0 && (
             <div style={styles.actions}>
-              {item.actions.map((action, i) => (
+              {item.actions
+              .filter(action =>
+                // Only show "Open Transcript" when transcript data is available (exact confidence)
+                action.actionType !== 'open_transcript' || item.sourceConfidence === 'exact',
+              )
+              .map((action, i) => (
                 <button
                   key={i}
                   style={styles.actionBtn}

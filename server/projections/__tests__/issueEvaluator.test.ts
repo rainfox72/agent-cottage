@@ -204,7 +204,20 @@ describe('IssueEvaluator', () => {
       ctx.agents.active['claude'] = makeAgent({
         id: 'claude',
         status: 'waiting',
+        displayActivity: 'Asking for API key',
         lastEventAt: NOW - 30_000, // 30s, threshold is 60s
+      });
+
+      evaluator.evaluate(ctx, NOW);
+      expect(evaluator.getState()).toHaveLength(0);
+    });
+
+    it('does NOT fire when waiting without displayActivity (generic wait, not a notification)', () => {
+      const ctx = emptyCtx();
+      ctx.agents.active['claude'] = makeAgent({
+        id: 'claude',
+        status: 'waiting',
+        lastEventAt: NOW - 120_000, // past threshold, but no displayActivity
       });
 
       evaluator.evaluate(ctx, NOW);

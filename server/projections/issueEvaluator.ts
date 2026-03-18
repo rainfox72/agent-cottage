@@ -89,6 +89,9 @@ export class IssueEvaluator {
     const threshold = this.config.waiting_on_user_timeout_ms;
     for (const agent of Object.values(ctx.agents.active)) {
       if (agent.status !== 'waiting') continue;
+      // Only fire when displayActivity is set — evidence of a Notification event.
+      // A generic wait without displayActivity is not a user notification.
+      if (!agent.displayActivity) continue;
       const elapsed = now - agent.lastEventAt;
       if (elapsed <= threshold) continue;
 

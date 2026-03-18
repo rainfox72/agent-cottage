@@ -71,6 +71,18 @@ export function createIngestRouter(deps: IngestDeps): Router {
           res.status(400).json({ error: 'Cannot archive a blocked agent — resolve the block first' });
           return;
         }
+        // Block if agent is actively working (not idle)
+        if (agent.status !== 'idle') {
+          res.status(400).json({ error: `Cannot archive agent while status is "${agent.status}" — must be idle` });
+          return;
+        }
+        // Block if agent has been active recently (must be idle >10min)
+        const idleMs = Date.now() - agent.lastEventAt;
+        if (idleMs < 10 * 60 * 1000) {
+          const idleSec = Math.round(idleMs / 1000);
+          res.status(400).json({ error: `Agent was active ${idleSec}s ago — must be idle for >10 minutes` });
+          return;
+        }
         // Check if agent is assigned to an active task
         if (agent.currentTaskId) {
           const taskState = deps.projections.tasks.getState();
