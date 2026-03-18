@@ -215,6 +215,30 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
   // Window sky + theater layers (dynamic — changes with time of day)
   drawWindowSkyFill(ctx, circadian.skyColor);
   drawWindowTheater(ctx, circadian, animFrame);
+
+  // Phase 15d: Fireflies outside window (evening/night only)
+  if (circadian.phaseName === 'evening' || circadian.phaseName === 'night') {
+    const win = COZY_POSITIONS.window;
+    ctx.save();
+    const cx = win.x + 2, cy = win.y + 2, cw = win.w - 4, ch = win.h - 4;
+    const crossY = win.y + win.h / 2;
+    ctx.beginPath();
+    ctx.rect(cx, cy, cw / 2 - 1, crossY - cy - 1);
+    ctx.rect(cx + cw / 2 + 1, cy, cw / 2 - 1, crossY - cy - 1);
+    ctx.rect(cx, crossY + 1, cw / 2 - 1, cy + ch - crossY - 1);
+    ctx.rect(cx + cw / 2 + 1, crossY + 1, cw / 2 - 1, cy + ch - crossY - 1);
+    ctx.clip();
+    for (let i = 0; i < 3; i++) {
+      const fx = win.x + 10 + Math.sin(animFrame * 0.01 + i * 2.1) * 5 + i * 12;
+      const fy = win.y + 8 + Math.cos(animFrame * 0.008 + i * 1.7) * 4;
+      const fAlpha = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(animFrame * 0.03 + i * 3));
+      ctx.globalAlpha = fAlpha;
+      ctx.fillStyle = '#f6d28a';
+      ctx.fillRect(Math.round(fx), Math.round(fy), 1, 1);
+    }
+    ctx.restore();
+  }
+
   drawWindowGlassShine(ctx);
 
   // Phase 15c: Curtain sway (dynamic — removed from bgCache)

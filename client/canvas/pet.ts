@@ -379,6 +379,30 @@ export function getCatDrawable(animFrame: number): { sortY: number; layer: numbe
   };
 }
 
+// Phase 15d: Cat eye glint (night only)
+let lastGlintFrame = 0;
+let glintActive = false;
+let glintEndFrame = 0;
+
+export function getCatEyeGlint(animFrame: number, isNight: boolean): { x: number; y: number } | null {
+  if (!isNight) return null;
+
+  if (glintActive) {
+    if (animFrame > glintEndFrame) {
+      glintActive = false;
+      lastGlintFrame = animFrame;
+    }
+    return { x: cat.x + 2, y: cat.y };
+  }
+
+  if (animFrame - lastGlintFrame > 300 + Math.floor(Math.sin(animFrame * 0.001) * 300)) {
+    glintActive = true;
+    glintEndFrame = animFrame + 12;
+    return { x: cat.x + 2, y: cat.y };
+  }
+  return null;
+}
+
 export function resetCat(): void {
   cat = {
     x: CAT_POSITIONS[0].x,

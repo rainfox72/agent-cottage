@@ -8,6 +8,8 @@ import {
 import type { RenderState } from './renderShared';
 import type { AgentRenderPosition } from './seats';
 import type { AttentionItem } from '@shared/attention';
+import { getCatEyeGlint } from './pet';
+import { getCircadianState } from './circadian';
 
 /** Maximum alpha for any operational overlay — keeps circadian dominant */
 const MAX_OPS_OVERLAY_ALPHA = 0.08;
@@ -90,6 +92,23 @@ export function enqueueOverlays(
 
   // ── Phase 14c: Attention-severity ambient overlay ──
   drawOpsOverlay(drawables, state, animFrame);
+
+  // Phase 15d: Cat eye glint (night only)
+  const circadianState = getCircadianState();
+  const glint = getCatEyeGlint(animFrame, circadianState.isNight);
+  if (glint) {
+    drawables.push({
+      sortY: glint.y,
+      layer: LAYER.DEFAULT,
+      draw: (c) => {
+        c.save();
+        c.globalAlpha = 0.5;
+        c.fillStyle = '#f2e6a2';
+        c.fillRect(glint.x, glint.y, 2, 1);
+        c.restore();
+      },
+    });
+  }
 
   // ── Furniture foreground overlays (occlusion) ──
   drawables.push({
