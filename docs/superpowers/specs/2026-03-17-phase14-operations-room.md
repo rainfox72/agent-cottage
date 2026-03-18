@@ -89,6 +89,11 @@ Replace the stub (`console.warn('[stub]')` + passthrough map) with lifecycle eve
 
 **Confidence placement decision:** `sourceConfidence` lives on `AttentionItem` (where it gates UI presentation) and on `SourceCapabilities` (where it declares per-source fidelity). It is NOT added to `CanonicalEvent` itself — events carry `source: EventSource` and consumers look up confidence via the capability matrix. This keeps the event schema stable.
 
+**Semantic boundary (enforced, not advisory):**
+- **Event truth** lives in `CanonicalEvent` — what happened, from which source, at what time
+- **Fidelity/confidence** lives in `SourceCapabilities` + `AttentionItem.sourceConfidence` — how much to trust what happened
+- These two concerns must never be conflated. No future work should duplicate confidence semantics onto events or embed event truth into the capability layer.
+
 **Events to emit:**
 - `agent.spawned` — on dispatch wrapper session start
 - `agent.status_changed` — on dispatch wrapper status calls + CLI output enrichment
@@ -127,11 +132,16 @@ Exposed via `/api/capabilities` and imported by client. UI uses this to:
 - Dim unavailable fields instead of showing "—" ambiguously
 - Show "(estimated)" labels on inferred data
 
-### 14a.4 — Session Parity
+### 14a.4 — Session Participation Parity
 
-Extend `SessionProjectionHandler` so non-Claude sources can participate in session transitions. Currently only Claude's `sessionId` change triggers rollover. Add:
+Extend `SessionProjectionHandler` so non-Claude sources can participate in session transitions. Currently only Claude's `sessionId` change triggers rollover.
+
+**This is session participation parity, not telemetry fidelity parity.** Codex/Gemini gain the ability to start/end sessions and contribute to mode derivation — they do not gain Claude-level event richness.
+
+Add:
 - Codex/Gemini dispatch wrapper session start/end events trigger source-local session tracking
 - Session mode considers all active sources, not just Claude
+- Non-Claude session boundaries are coarser (dispatch wrapper granularity, not per-tool-use)
 
 ### 14a.5 — Fixture-Based Normalizer Tests
 
@@ -248,6 +258,7 @@ Compact, operational, summary-level. A collapsible section in the sidebar.
   - Handoffs initiated/accepted count
 - Data from existing projections — no new persistence
 - No narrative, no meeting minutes, no report generation
+- **Compactness rule:** The digest must stay short enough to scan in <5 seconds. Max ~8 bullet points per time window. If it starts feeling like "another dense panel to decode," it's too big — trim ruthlessly. This is a glanceable summary, not a log viewer.
 
 ### 14b.10 — Transcript-Linked Debugging
 
@@ -281,6 +292,8 @@ Shipped defaults are conservative. File is optional — missing file uses hardco
 - The existing live view (canvas + panels) remains the primary experience; attention is a focused overlay, not a replacement
 - Inferred-source issues are visually distinguished from exact-source issues
 - No destructive actions offered broadly — gating rules enforced server-side
+- **Explainability:** Every attention item must be traceable to concrete projection state + threshold. No opaque scoring, no mystery rankings. A developer reading the `IssueEvaluator` source should understand exactly why any item appears, what triggered it, and what threshold it crossed. No "mystery scoring" behavior in v1.
+- **`archive_agent` safety (prominent rule):** The `archive_agent` action is NEVER offered for primary agents, NEVER during active work, NEVER for blocked agents. It is only offered for sub-agents that are stale (>10min idle, no active task, no blocked status). This constraint is enforced server-side in the `IssueEvaluator`, not just in the client.
 
 ### Exclusions
 
@@ -466,4 +479,4 @@ This spec was developed through a 2-round multi-agent brainstorming process:
 - All three agents converged on: Signal Integrity → Attention Ops → Ambient Utility
 - Gemini shifted from pure aesthetics to "visuals that serve utility"
 - Codex acknowledged visual charm serves retention when it encodes real signals
-- User decisions: replay scrubber out, sound out, weather-as-load in only as restrained ops signal
+- User decisions: replay scrubber out, sound out, weather system out — Phase 14 uses localized ops-linked ambient cues (desk indicators, severity-driven tint) instead of any weather/load coupling
