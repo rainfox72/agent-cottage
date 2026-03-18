@@ -127,6 +127,10 @@ Day and golden phases only:
 
 **Existing `drawWindowSky()` in `cozy.ts`** already draws sky fill, glass shine, and night stars. The window theater content (clouds, treeline, details) must be drawn AFTER the sky fill but BEFORE the glass shine. The existing night stars in `drawWindowSky()` must be REMOVED to avoid duplication with the new 15a.4 starfield.
 
+**Refactoring requirement:** The current `drawWindowSky()` in `cozy.ts` draws sky fill, glass shine, and existing night stars in one monolithic function. Phase 15 must split this into `drawWindowSkyFill()` (sky color only) and `drawWindowGlassShine()` (shine + cross bars), with the theater layers (clouds, treeline, details) drawn between them. The existing night stars in `drawWindowSky()` must be removed — they are replaced by the new 15a.4 starfield.
+
+**CircadianState extension:** The `CircadianState` must be extended with a `transitionProgress: number` field (0.0 = start of phase, 1.0 = fully transitioned) so theater layers can fade in/out smoothly during phase transitions.
+
 **Window dimensions:** `{ x: 140, y: 8, w: 52, h: 28 }` with cross bars at ~y:21. Cloud and treeline sizes should be tuned visually during implementation — the spec values are starting points.
 
 ### Non-Regression Rules
@@ -147,7 +151,7 @@ Monitor light spills onto desk surfaces. You can tell who's doing what just from
 
 ### Where it lives
 
-- Desk spill: `renderBackground.ts` dynamic section, after monitor content, before agent sprites
+- Desk spill: enqueued as a background drawable via `enqueueBackgroundDrawables()` in `renderBackground.ts`, at the same layer as monitor content. Drawn after monitor glow, before agent sprites in the Y-sorted drawable queue.
 - Face reflection: `renderAgents.ts` after agent sprite drawing
 
 ### 15b.6 — Tool-Colored Desk Surface Light Spill
@@ -164,7 +168,7 @@ Each active primary agent's desk gets a soft rectangular glow (12x5px) on the de
 
 Alpha: 0.06-0.08. Blocked red should be the rarest and strongest signal — preserve its meaning.
 
-**Color derivation:** Use `agent.status` for waiting/blocked colors (these statuses are on `AgentState`, not returned by `extractToolHint()`). Use `extractToolHint()` from `spriteStatus.ts` for read/write distinction (it returns `'read' | 'write' | 'active' | null`). Fallback chain: `status === 'blocked'` → red, `status === 'waiting'` → amber, `extractToolHint() === 'read'` → blue, `extractToolHint() === 'write'` → green, else → no spill.
+**Color derivation:** Use `agent.status` for waiting/blocked colors (these statuses are on `AgentState`, not returned by `extractToolHint()`). Use `extractToolHint()` from `spriteStatus.ts` for read/write distinction (it returns `'read' | 'write' | 'active' | null`). Fallback chain: `status === 'blocked'` → red, `status === 'waiting'` → amber, `extractToolHint() === 'read'` → blue, `extractToolHint() === 'write'` → green, `extractToolHint() === 'active'` (Codex/Gemini generic) → agent identity color at reduced alpha (0.04) as a faint working indicator, else → no spill.
 
 **Restraint:** Spill stays at 12x5px. Don't make it wider or softer — desks must not glow more than the agents themselves.
 
@@ -209,13 +213,17 @@ Drawn in dynamic pass (not bgCache). **Implementation requirement:** `drawWindow
 
 ### 15c.10 — Plant Foliage Sway
 
-Hanging plant and windowsill herb pots get 1px vertical bob on a slow sine (~200-240 frames, different per plant). Only the top foliage portion shifts — the pot stays fixed.
+**Windowsill herb pots only** (drawn procedurally in `drawWindowHerbs()` in `cozy.ts`). The hanging plant is a PNG prop baked in bgCache and is NOT included in the sway — moving a PNG would require either re-rendering it per frame or a more complex offset approach. Keep scope tight: herbs sway, hanging plant stays static.
 
-These specific plants move from bgCache to dynamic drawing. The visual logic of fixed pot + moving foliage is important for believability.
+Herb pots get 1px vertical bob on a slow sine (~200-240 frames, different per pot). Only the top foliage portion shifts — the pot stays fixed.
+
+These herb pots move from bgCache to dynamic drawing. The visual logic of fixed pot + moving foliage is important for believability.
 
 ### 15c.11 — Book Page Flip
 
 Open book on shared table gets an occasional 1px color shift on its top edge: `#e0e0d8` → `#d0d0c8` and back. Triggers every 240-420 frames randomly (not on a fixed loop).
+
+The open book is a PNG prop baked in bgCache. The page flip is implemented as a small overlay rect (3x2px) drawn on top of the book in the dynamic pass — the book itself stays in bgCache.
 
 Randomized timing is important — it should feel like a small surprise, not a repeating cycle.
 
@@ -247,7 +255,7 @@ A small night-only reward for watching. Lowest priority — cut first if scope g
 
 ### Where it lives
 
-`renderEffects.ts`, only active during `evening` and `night` circadian phases.
+Fireflies: enqueued as background drawables in `enqueueBackgroundDrawables()` within the window area, drawn at window layer depth (behind curtains, behind agents). Cat eye glint: drawn in `renderAgents.ts` or `renderOverlays.ts` at the cat's render position, NOT in `renderEffects.ts`. Only active during `evening` and `night` circadian phases.
 
 ### 15d.13 — Fireflies Outside Window
 
@@ -279,9 +287,9 @@ When the cat is in its night position (near server rack or arc lamp): occasional
 | File | Change |
 |------|--------|
 | `client/canvas/renderBackground.ts` | Window theater (clouds, treeline, stars, birds), desk glow spill, curtain/plant sway, book flip |
-| `client/canvas/renderAgents.ts` | Agent face/chest reflection |
-| `client/canvas/renderEffects.ts` | Enhanced coffee steam, fireflies, cat eye glint |
-| `client/canvas/circadian.ts` | Export phase info for window theater color lookups (if not already accessible) |
+| `client/canvas/renderAgents.ts` | Agent face/chest reflection, cat eye glint (at cat render position) |
+| `client/canvas/renderEffects.ts` | Enhanced coffee steam |
+| `client/canvas/circadian.ts` | Extend `CircadianState` to expose `transitionProgress: number` (0-1 lerp factor within current phase transition) for smooth star appearance and golden-hour rim timing. Export phase info for window theater color lookups. |
 | `client/canvas/pet.ts` | Cat eye glint state (night position detection) |
 
 ### No New Files Expected
@@ -332,7 +340,7 @@ All changes are additions to existing rendering functions. No new modules needed
 ### Performance Verification
 - Frame rate stays at 30fps (check animation.ts clock)
 - No visible jank during circadian transitions
-- Total drawable count increase < 55 rects/frame across all features (35 window + 9 desk glow + 12 microdrama; night creatures add 3-5 only at night)
+- Total drawable count increase ~55 rects/frame estimate across all features (35 window + 9 desk glow + 12 microdrama; night creatures add 3-5 only at night) — not a hard guarantee, tune during implementation
 
 ---
 
