@@ -1,5 +1,5 @@
 import { v4 as uuid } from 'uuid';
-import type { CanonicalEvent, EventType } from '../../shared/types.js';
+import type { CanonicalEvent, EventType, EventChannel } from '../../shared/types.js';
 import type { Normalizer } from './types.js';
 
 const EVENT_TYPE_MAP: Record<string, EventType> = {
@@ -7,21 +7,41 @@ const EVENT_TYPE_MAP: Record<string, EventType> = {
   status_changed: 'agent.status_changed',
   archived: 'agent.archived',
   role_assigned: 'role.assigned',
+  role_unassigned: 'role.unassigned',
   task_created: 'task.created',
   task_assigned: 'task.assigned',
   task_status_changed: 'task.status_changed',
+  task_reassigned: 'task.reassigned',
+  task_completed: 'task.completed',
+  workflow_started: 'workflow.started',
+  workflow_status_changed: 'workflow.status_changed',
+  workflow_completed: 'workflow.completed',
+  handoff_initiated: 'handoff.initiated',
+  handoff_accepted: 'handoff.accepted',
 };
+
+function detectChannel(canonicalType: EventType): EventChannel {
+  if (canonicalType.startsWith('agent.') || canonicalType.startsWith('role.')) {
+    return 'activity';
+  }
+  return 'workflow';
+}
 
 export class GeminiNormalizer implements Normalizer {
   normalize(rawPayload: unknown): CanonicalEvent[] {
-    console.warn('[stub] Gemini normalizer — using simplified mapping');
     const payload = rawPayload as Record<string, unknown>;
-    const agentId = (payload.agentId as string) || 'gemini';
-    const eventType = payload.eventType as string;
+    const eventType = payload.eventType as string | undefined;
 
     if (!eventType) return [];
 
-    const canonicalType = EVENT_TYPE_MAP[eventType] || (eventType as EventType);
+    const canonicalType = EVENT_TYPE_MAP[eventType];
+    if (!canonicalType) return [];
+
+    const agentId = (payload.agentId as string) || 'gemini';
+    const data = (payload.data as Record<string, unknown>) || {};
+    const sessionId = (payload.sessionId as string) || undefined;
+    const workflowId = (payload.workflowId as string) || undefined;
+    const taskId = (payload.taskId as string) || undefined;
     const now = Date.now();
 
     return [{
@@ -30,8 +50,12 @@ export class GeminiNormalizer implements Normalizer {
       timestamp: now,
       ingestedAt: now,
       source: 'gemini',
+      channel: detectChannel(canonicalType),
+      sessionId,
+      workflowId,
+      taskId,
       schemaVersion: 1,
-      payload: { ...(payload.data as Record<string, unknown> || {}), id: agentId, agentId },
+      payload: { ...data, id: agentId },
     }];
   }
 }
