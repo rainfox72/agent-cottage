@@ -21,7 +21,7 @@ import { getCircadianState, drawCircadianOverlay, drawSunbeams } from './circadi
 import type { CircadianState } from './circadian';
 import {
   drawCoffeeMachine, drawFridge, drawCounter, drawSnackShelf,
-  drawWindowFrame, drawWindowSky, drawWindowCurtains, drawWindowHerbs,
+  drawWindowFrame, drawWindowSkyFill, drawWindowGlassShine, drawWindowTheater, drawWindowCurtains, drawWindowHerbs,
   drawWingbackChair, drawSideTable, drawArcLamp, drawArcLampGlow, drawTV,
   drawGameConsole,
   COZY_POSITIONS,
@@ -197,8 +197,10 @@ export function renderDynamicBackground(ctx: CanvasRenderingContext2D, animFrame
   // ── Phase 10: Circadian lighting ──
   const circadian = getCircadianState();
 
-  // Window sky (dynamic — changes with time of day)
-  drawWindowSky(ctx, circadian.skyColor, circadian.isNight);
+  // Window sky + theater layers (dynamic — changes with time of day)
+  drawWindowSkyFill(ctx, circadian.skyColor);
+  drawWindowTheater(ctx, circadian, animFrame);
+  drawWindowGlassShine(ctx);
 
   // Circadian tint overlay (after bg, before dynamic elements)
   drawCircadianOverlay(ctx, SCENE_WIDTH, SCENE_HEIGHT, circadian);

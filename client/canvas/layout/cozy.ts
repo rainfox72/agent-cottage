@@ -2,6 +2,7 @@
 // Kitchen corner, sunbeam window, reading nook, TV, environmental clutter
 
 import { PALETTE } from './constants';
+import type { CircadianState } from '../circadian';
 
 // ── Cozy prop positions ──
 export const COZY_POSITIONS = {
@@ -151,29 +152,188 @@ export function drawWindowFrame(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(x - 2, y + h + 3, w + 4, 1);
 }
 
-export function drawWindowSky(ctx: CanvasRenderingContext2D, skyColor: string, isNight: boolean) {
+/** Sky color fill only — Phase 15 theater layers go between this and glass shine */
+export function drawWindowSkyFill(ctx: CanvasRenderingContext2D, skyColor: string) {
   const { x, y, w, h } = COZY_POSITIONS.window;
-  // Sky fill inside frame
   ctx.fillStyle = skyColor;
   ctx.fillRect(x + 2, y + 2, w / 2 - 3, h / 2 - 3);
   ctx.fillRect(x + w / 2 + 1, y + 2, w / 2 - 3, h / 2 - 3);
   ctx.fillRect(x + 2, y + h / 2 + 1, w / 2 - 3, h / 2 - 3);
   ctx.fillRect(x + w / 2 + 1, y + h / 2 + 1, w / 2 - 3, h / 2 - 3);
+}
 
-  // Glass shine
+/** Glass shine — drawn AFTER theater layers, BEFORE curtains */
+export function drawWindowGlassShine(ctx: CanvasRenderingContext2D) {
+  const { x, y } = COZY_POSITIONS.window;
   ctx.save();
   ctx.globalAlpha = 0.08;
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(x + 4, y + 3, 8, 1);
   ctx.fillRect(x + 5, y + 4, 6, 1);
   ctx.restore();
+}
 
-  // Night stars
-  if (isNight) {
-    ctx.fillStyle = '#e0e0ff';
-    ctx.fillRect(x + 8, y + 5, 1, 1);
-    ctx.fillRect(x + w - 12, y + 8, 1, 1);
+// ── Phase 15a: Window Theater — module-level state ──
+
+// Cloud positions (persist across frames, drift slowly)
+const clouds: Array<{ x: number; y: number; w: number; speed: number }> = [
+  { x: 5, y: 3, w: 8, speed: 0.03 },
+  { x: 22, y: 5, w: 10, speed: 0.04 },
+  { x: 38, y: 2, w: 6, speed: 0.05 },
+];
+
+// Bird state (sparse — max 1 at a time)
+let birdActive = false;
+let birdX = 0;
+let birdY = 0;
+let birdCooldown = 0; // frames until next bird can appear
+
+// Star twinkle phases (independent per star)
+const starPhases = [0, 1.3, 2.7, 0.8, 3.9, 1.6, 4.2, 2.1];
+
+/** Phase 15a: Animated window theater — clouds, treeline, stars, birds */
+export function drawWindowTheater(
+  ctx: CanvasRenderingContext2D,
+  circadian: CircadianState,
+  animFrame: number,
+) {
+  const win = COZY_POSITIONS.window;
+  const cx = win.x + 2;
+  const cy = win.y + 2;
+  const cw = win.w - 4;
+  const ch = win.h - 4;
+  const midY = win.y + win.h / 2;
+
+  ctx.save();
+
+  // Clip to the 4 window panes (avoids drawing over frame/cross bars)
+  ctx.beginPath();
+  ctx.rect(cx, cy, win.w / 2 - 3, win.h / 2 - 3);                       // top-left
+  ctx.rect(win.x + win.w / 2 + 1, cy, win.w / 2 - 3, win.h / 2 - 3);   // top-right
+  ctx.rect(cx, win.y + win.h / 2 + 1, win.w / 2 - 3, win.h / 2 - 3);   // bottom-left
+  ctx.rect(win.x + win.w / 2 + 1, win.y + win.h / 2 + 1, win.w / 2 - 3, win.h / 2 - 3); // bottom-right
+  ctx.clip();
+
+  // ── Treeline (lower portion of window) ──
+  const treeColors: Record<string, string> = {
+    dawn: '#3a4a5a', day: '#2a5a3a', golden: '#8a6a3a',
+    evening: '#2a3a4a', night: '#1a2a1a',
+  };
+  const treeColor = treeColors[circadian.phaseName] ?? '#2a5a3a';
+  const treeBaseY = cy + ch - 6; // trees sit near the bottom
+
+  // 5 irregular crown shapes
+  const treeCrowns = [
+    { tx: cx + 2, tw: 6, th: 5 },
+    { tx: cx + 9, tw: 8, th: 7 },
+    { tx: cx + 18, tw: 7, th: 6 },
+    { tx: cx + 26, tw: 9, th: 7 },
+    { tx: cx + 36, tw: 7, th: 5 },
+  ];
+
+  ctx.fillStyle = treeColor;
+  for (const crown of treeCrowns) {
+    // Main crown body
+    ctx.fillRect(crown.tx, treeBaseY - crown.th, crown.tw, crown.th + 2);
+    // Rounded top (1px narrower)
+    ctx.fillRect(crown.tx + 1, treeBaseY - crown.th - 1, crown.tw - 2, 1);
   }
+
+  // ── Golden-hour rim lighting (signature moment) ──
+  if (circadian.phaseName === 'golden') {
+    ctx.fillStyle = '#ffb854';
+    for (const crown of treeCrowns) {
+      // 1px highlight along top edge of each crown
+      ctx.fillRect(crown.tx + 1, treeBaseY - crown.th - 1, crown.tw - 2, 1);
+    }
+    // Warm wash above treeline
+    ctx.save();
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = '#ffb854';
+    ctx.fillRect(cx, treeBaseY - 10, cw, 4);
+    ctx.restore();
+  }
+
+  // ── Clouds (not visible at night) ──
+  if (circadian.phaseName !== 'night') {
+    const cloudColors: Record<string, string> = {
+      dawn: '#d8b8c0', day: '#e8e4dc', golden: '#e8c890', evening: '#8070a0',
+    };
+    const cloudColor = cloudColors[circadian.phaseName] ?? '#e8e4dc';
+    ctx.fillStyle = cloudColor;
+
+    for (const cloud of clouds) {
+      // Drift cloud position (wrap around window width)
+      cloud.x += cloud.speed;
+      if (cloud.x > cw + cloud.w) cloud.x = -cloud.w;
+
+      // Draw cloud (relative to window content area)
+      const drawX = cx + ((cloud.x % (cw + cloud.w)) + cw + cloud.w) % (cw + cloud.w) - cloud.w;
+      ctx.fillRect(Math.round(drawX), cy + cloud.y, cloud.w, 2);
+      // Slightly narrower top row for shape
+      ctx.fillRect(Math.round(drawX) + 1, cy + cloud.y - 1, cloud.w - 2, 1);
+    }
+  }
+
+  // ── Starfield + distant cottage light (night / evening transition) ──
+  if (circadian.phaseName === 'night' || circadian.phaseName === 'evening') {
+    // Stars fade in during evening→night transition
+    let starAlpha = circadian.phaseName === 'night' ? 0.8 : circadian.transitionProgress * 0.6;
+
+    // 6 stars at fixed positions within the window sky area (above treeline)
+    const starPositions = [
+      { sx: cx + 4, sy: cy + 1 },
+      { sx: cx + 12, sy: cy + 3 },
+      { sx: cx + 20, sy: cy + 1 },
+      { sx: cx + 30, sy: cy + 4 },
+      { sx: cx + 38, sy: cy + 2 },
+      { sx: cx + 44, sy: cy + 1 },
+    ];
+
+    ctx.fillStyle = '#e0e0ff';
+    for (let i = 0; i < starPositions.length; i++) {
+      // Independent twinkle cycle per star
+      const twinkle = 0.5 + 0.5 * Math.sin(animFrame * 0.04 + starPhases[i]);
+      ctx.save();
+      ctx.globalAlpha = starAlpha * twinkle;
+      ctx.fillRect(starPositions[i].sx, starPositions[i].sy, 1, 1);
+      ctx.restore();
+    }
+
+    // Distant cottage light in the treeline (warm 1px glow)
+    if (circadian.phaseName === 'night') {
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = '#ffd27a';
+      ctx.fillRect(cx + 28, treeBaseY - 2, 1, 1);
+      ctx.restore();
+    }
+  }
+
+  // ── Birds (day/golden only, very sparse) ──
+  if (circadian.phaseName === 'day' || circadian.phaseName === 'golden') {
+    if (birdActive) {
+      // Move bird across sky
+      birdX += 0.25;
+      if (birdX > cw + 2) {
+        birdActive = false;
+        birdCooldown = 300 + Math.floor(Math.random() * 300); // 300-600 frames
+      } else {
+        ctx.fillStyle = '#2a2a2a';
+        ctx.fillRect(Math.round(cx + birdX), cy + birdY, 1, 1);
+      }
+    } else {
+      birdCooldown--;
+      if (birdCooldown <= 0) {
+        birdActive = true;
+        birdX = -1;
+        birdY = 1 + Math.floor(Math.random() * 5); // random height in upper sky
+        birdCooldown = 0;
+      }
+    }
+  }
+
+  ctx.restore();
 }
 
 export function drawWindowCurtains(ctx: CanvasRenderingContext2D) {
