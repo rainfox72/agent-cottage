@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.14.0] - 2026-03-17
+
+### Features — Phase 14: The Operations Room
+
+**Phase 14a — Multi-Source Normalizer Capabilities:**
+- **Capability matrix** — `AgentCapability` type (tool_use, code_execution, web_search, file_ops, spawning) per source
+- **Enriched Codex normalizer** — Maps Codex CLI events (response.created, response.output_text.done, response.completed) to canonical types with tool_use + code_execution capabilities
+- **Enriched Gemini normalizer** — Maps Gemini CLI events (command_exec, model_response, turn_complete) to canonical types with web_search + tool_use capabilities
+- **Session parity** — All 3 normalizers emit session.started / session.ended for consistent lifecycle tracking
+
+**Phase 14b — Issue Evaluator + Attention Engine:**
+- **IssueEvaluator** — Server-side attention engine that scans projections for operational issues: blocked agents, orphaned tasks, stalled handoffs, silent cost burns, stuck swarms, session drift, stalled workflows
+- **Configurable thresholds** — Per-kind severity rules with debounce windows, confidence levels, and evidence strings
+- **Attention broadcast** — Attention items included in every WsBroadcastMessage and FullStateSnapshot
+- **AttentionQueue component** — Client-side attention inbox with severity badges, evidence, and quick actions
+- **OpsDigest API** — `/api/ops-digest` returns markdown summary of current attention items
+- **Transcript links** — Attention items link to transcript entries via inspector
+
+**Phase 14c — Ambient Utility Visual Cues:**
+- **Desk operational indicators** — Per-agent desk cues: amber 2x1px warning/critical indicator (critical blinks at 2Hz), pending-task paper rectangles when idle, completed-task stack on desk corner
+- **Attention-severity ambient overlay** — Desk-local tint (48x20px) in severity color (amber warning, cool blue critical) at alpha 0.06. Room-wide secondary tint (alpha 0.03) only when >=2 agents flagged
+- **All-clear LED** — 1px green indicator on server rack when no attention items present
+- **Activity x attention matrix** — Water cooler coffee steam suppressed when attention items exist; server rack LEDs unaffected. Circadian cycle remains dominant.
+- **RenderState extended** — Now carries `attention` and `tasks` for canvas-level operational awareness
+
+### Design Rationale
+- Attention system is additive — never replaces existing circadian/vitality ambient effects
+- MAX_OPS_OVERLAY_ALPHA = 0.08 hard cap ensures healthy busy work never feels stressful
+- All visual cues trace to specific attention item kinds or projection state (no decorative-only indicators)
+- Agent sprites remain the dominant visual foreground; ambient cues are secondary
+- No ambient VFX interferes with click hit-testing (all on GLOW/DEFAULT layers)
+- Issue evaluator runs server-side with configurable thresholds — no hardcoded magic numbers
+
+### Tests
+- 185 total tests passing (185 from previous phases + Phase 14a/14b additions)
+- 0 type errors
+- Codex + Gemini review checkpoints after each sub-phase
+
 ## [0.13.1] - 2026-03-17
 
 ### Features — Cat Interaction & Phase 12.5 Cleanup
