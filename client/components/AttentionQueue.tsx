@@ -1,121 +1,259 @@
+import { useState, useEffect } from 'react';
 import { useOfficeStore } from '../store/state';
+import type { AttentionItem, AttentionAction } from '@shared/attention';
+import { formatRelativeTime } from '../utils/time';
 
-interface AttentionItem {
-  id: string;
-  severity: 'critical' | 'warning' | 'info';
-  label: string;
-  detail: string;
-  agentId?: string;
-  taskId?: string;
-  action?: { label: string; handler: () => void };
+// ── Severity indicators ──
+const SEVERITY_ICON: Record<AttentionItem['severity'], { symbol: string; color: string }> = {
+  critical: { symbol: '\u25CF', color: '#f43f5e' },  // red filled circle
+  warning:  { symbol: '\u25B2', color: '#f0b028' },   // amber triangle
+  info:     { symbol: '\u25CF', color: '#38bdf8' },    // blue filled circle
+};
+
+function handleAction(action: AttentionAction) {
+  const store = useOfficeStore.getState();
+  switch (action.actionType) {
+    case 'focus_terminal':
+      fetch(`/api/focus/${action.targetId}`, { method: 'POST' }).catch(() => {});
+      break;
+    case 'open_transcript':
+      store.openInspector();
+      break;
+    case 'select_task':
+      store.selectTask(action.targetId);
+      break;
+    case 'select_workflow':
+      console.log('[AttentionQueue] select_workflow not yet implemented:', action.targetId);
+      break;
+    case 'archive_agent':
+      fetch('/ingest/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'agent.archived',
+          payload: { id: action.targetId, reason: 'Archived from attention queue' },
+        }),
+      }).catch(() => {});
+      break;
+  }
 }
 
-function computeAttentionItems(): AttentionItem[] {
-  const store = useOfficeStore.getState();
-  const items: AttentionItem[] = [];
-  const now = Date.now();
+// ── Styles (inline, matching warm dark theme) ──
 
-  // 1. Blocked agents (critical)
-  for (const agent of Object.values(store.agents.active)) {
-    if (agent.status === 'blocked') {
-      items.push({
-        id: `blocked-${agent.id}`,
-        severity: 'critical',
-        label: `${agent.name || agent.id} is blocked`,
-        detail: agent.blockedReason || 'Waiting for user input',
-        agentId: agent.id,
-        action: agent.kind === 'primary' ? {
-          label: 'Focus Terminal',
-          handler: () => {
-            fetch(`/api/focus/${agent.id}`, { method: 'POST' }).catch(() => {});
-          },
-        } : undefined,
-      });
-    }
-  }
+const styles = {
+  container: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    borderBottom: '1px solid var(--border-dim)',
+    overflow: 'hidden',
+  },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '8px 12px',
+    background: 'var(--bg-surface)',
+    borderBottom: '1px solid var(--border-dim)',
+    fontFamily: 'var(--font-pixel)',
+    fontSize: '8px',
+    letterSpacing: '1px',
+    textTransform: 'uppercase' as const,
+    color: 'var(--text-secondary)',
+    flexShrink: 0,
+  },
+  headerDot: (active: boolean) => ({
+    width: '6px',
+    height: '6px',
+    borderRadius: '1px',
+    flexShrink: 0,
+    background: active ? '#f0b028' : 'var(--codex-primary)',
+  }),
+  badge: {
+    marginLeft: 'auto',
+    fontSize: '9px',
+    padding: '1px 6px',
+    borderRadius: '2px',
+    background: 'rgba(244, 63, 94, 0.2)',
+    color: '#f43f5e',
+    fontFamily: 'var(--font-mono)',
+  },
+  list: {
+    overflowY: 'auto' as const,
+    maxHeight: '240px',
+    padding: '4px',
+  },
+  allClear: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '12px',
+    color: 'var(--text-muted)',
+    fontSize: '11px',
+  },
+  allClearDot: {
+    width: '6px',
+    height: '6px',
+    borderRadius: '50%',
+    background: 'var(--codex-primary)',
+    boxShadow: '0 0 6px var(--codex-primary)',
+  },
+  item: (severity: AttentionItem['severity']) => ({
+    display: 'flex',
+    flexDirection: 'column' as const,
+    padding: '6px 8px',
+    marginBottom: '2px',
+    background: severity === 'critical' ? 'rgba(244, 63, 94, 0.06)' : 'var(--bg-surface)',
+    border: '1px solid var(--border-dim)',
+    borderRadius: '2px',
+    borderLeft: `3px solid ${SEVERITY_ICON[severity].color}`,
+    fontSize: '11px',
+    cursor: 'pointer',
+    transition: 'border-color 0.15s',
+  }),
+  itemRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+  },
+  severityIcon: (severity: AttentionItem['severity']) => ({
+    color: SEVERITY_ICON[severity].color,
+    fontSize: '8px',
+    flexShrink: 0,
+    width: '12px',
+    textAlign: 'center' as const,
+  }),
+  summary: {
+    flex: 1,
+    color: 'var(--text-primary)',
+    fontSize: '11px',
+    whiteSpace: 'nowrap' as const,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  meta: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    flexShrink: 0,
+  },
+  timeAgo: {
+    fontSize: '9px',
+    color: 'var(--text-muted)',
+    fontVariantNumeric: 'tabular-nums' as const,
+  },
+  inferred: {
+    fontSize: '8px',
+    padding: '1px 4px',
+    borderRadius: '3px',
+    background: 'rgba(240, 176, 40, 0.15)',
+    color: '#f0b028',
+    letterSpacing: '0.3px',
+  },
+  evidence: {
+    padding: '4px 0 2px 18px',
+    fontSize: '10px',
+    color: 'var(--text-muted)',
+    lineHeight: 1.4,
+  },
+  actions: {
+    display: 'flex',
+    gap: '4px',
+    paddingTop: '4px',
+    paddingLeft: '18px',
+  },
+  actionBtn: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '9px',
+    letterSpacing: '0.5px',
+    padding: '2px 8px',
+    border: '1px solid var(--border-glow)',
+    background: 'var(--bg-elevated)',
+    color: 'var(--text-secondary)',
+    cursor: 'pointer',
+    textTransform: 'uppercase' as const,
+    transition: 'all 0.15s',
+    borderRadius: '2px',
+  },
+} as const;
 
-  // 2. Unassigned tasks (warning)
-  for (const task of Object.values(store.tasks.tasks)) {
-    if (task.status !== 'done' && !task.assigneeId) {
-      items.push({
-        id: `unassigned-${task.id}`,
-        severity: 'warning',
-        label: `Unassigned: ${task.title}`,
-        detail: 'No agent owns this task',
-        taskId: task.id,
-      });
-    }
-  }
+function AttentionItemRow({ item }: { item: AttentionItem }) {
+  const [expanded, setExpanded] = useState(false);
+  const selectAgent = useOfficeStore(s => s.selectAgent);
+  const selectTask = useOfficeStore(s => s.selectTask);
+  const [, setTick] = useState(0);
 
-  // 3. Stale sub-agents (warning — pre-cleanup alert at 5min)
-  for (const agent of Object.values(store.agents.active)) {
-    if (agent.kind === 'sub') {
-      const age = now - agent.lastEventAt;
-      if (age > 5 * 60 * 1000) {
-        const staleAgentId = agent.id;
-        items.push({
-          id: `stale-${agent.id}`,
-          severity: 'warning',
-          label: `Stale: ${agent.name || agent.id}`,
-          detail: `No events for ${Math.round(age / 60000)}min`,
-          agentId: agent.id,
-          action: {
-            label: 'Archive',
-            handler: () => {
-              fetch('/ingest/manual', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  type: 'agent.archived',
-                  payload: { id: staleAgentId, reason: 'Manual cleanup from attention queue' },
-                }),
-              }).catch(() => {});
-            },
-          },
-        });
-      }
-    }
-  }
+  // Re-render periodically to update "time ago" display
+  useEffect(() => {
+    const interval = setInterval(() => setTick(t => t + 1), 15000);
+    return () => clearInterval(interval);
+  }, []);
 
-  // 4. Stalled workflows (info — no activity for 10min)
-  for (const wf of Object.values(store.workflows.workflows)) {
-    if (wf.status === 'active') {
-      const age = now - wf.lastEventAt;
-      if (age > 10 * 60 * 1000) {
-        items.push({
-          id: `stalled-${wf.id}`,
-          severity: 'info',
-          label: `Stalled: ${wf.name}`,
-          detail: `No activity for ${Math.round(age / 60000)}min`,
-        });
-      }
-    }
-  }
+  const handleClick = () => {
+    if (item.agentId) selectAgent(item.agentId);
+    if (item.taskId) selectTask(item.taskId);
+    setExpanded(prev => !prev);
+  };
 
-  return items;
+  const severity = SEVERITY_ICON[item.severity];
+
+  return (
+    <div style={styles.item(item.severity)} onClick={handleClick}>
+      <div style={styles.itemRow}>
+        <span style={styles.severityIcon(item.severity)}>{severity.symbol}</span>
+        <span style={styles.summary}>{item.summary}</span>
+        <div style={styles.meta}>
+          <span style={styles.timeAgo}>{formatRelativeTime(item.firstSeenAt)}</span>
+          {item.sourceConfidence === 'inferred' && (
+            <span style={styles.inferred}>(estimated)</span>
+          )}
+        </div>
+      </div>
+      {expanded && (
+        <>
+          <div style={styles.evidence}>{item.evidence}</div>
+          {item.actions.length > 0 && (
+            <div style={styles.actions}>
+              {item.actions.map((action, i) => (
+                <button
+                  key={i}
+                  style={styles.actionBtn}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAction(action);
+                  }}
+                  onMouseOver={(e) => {
+                    (e.target as HTMLElement).style.background = 'var(--bg-hover)';
+                    (e.target as HTMLElement).style.color = 'var(--text-primary)';
+                  }}
+                  onMouseOut={(e) => {
+                    (e.target as HTMLElement).style.background = 'var(--bg-elevated)';
+                    (e.target as HTMLElement).style.color = 'var(--text-secondary)';
+                  }}
+                >
+                  {action.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
 
 export function AttentionQueue() {
-  const agents = useOfficeStore(s => s.agents);
-  const tasks = useOfficeStore(s => s.tasks);
-  const workflows = useOfficeStore(s => s.workflows);
-  const selectAgent = useOfficeStore(s => s.selectAgent);
-  const selectTask = useOfficeStore(s => s.selectTask);
+  const attention = useOfficeStore(s => s.attention);
 
-  // Re-compute on state changes
-  void agents; void tasks; void workflows;
-  const items = computeAttentionItems();
-
-  if (items.length === 0) {
+  if (attention.length === 0) {
     return (
-      <div className="attention-queue">
-        <div className="panel-header">
-          <span className="panel-icon attention-clear">■</span>
-          <span>Attention</span>
-          <span className="panel-count">0</span>
+      <div style={styles.container}>
+        <div style={styles.header}>
+          <div style={styles.headerDot(false)} />
+          Attention
+          <span style={{ marginLeft: 'auto', color: 'var(--text-muted)' }}>0</span>
         </div>
-        <div className="panel-empty">
-          <span className="panel-empty-icon">✓</span>
+        <div style={styles.allClear}>
+          <div style={styles.allClearDot} />
           <span>All clear</span>
         </div>
       </div>
@@ -123,41 +261,15 @@ export function AttentionQueue() {
   }
 
   return (
-    <div className="attention-queue">
-      <div className="panel-header">
-        <span className="panel-icon attention-active">■</span>
-        <span>Attention</span>
-        <span className="panel-count attention-badge">{items.length}</span>
+    <div style={styles.container}>
+      <div style={styles.header}>
+        <div style={styles.headerDot(true)} />
+        Attention
+        <span style={styles.badge}>{attention.length}</span>
       </div>
-      <div className="attention-list">
-        {items.map(item => (
-          <div
-            key={item.id}
-            className={`attention-item attention-${item.severity}`}
-            onClick={() => {
-              if (item.agentId) selectAgent(item.agentId);
-              if (item.taskId) selectTask(item.taskId);
-            }}
-            style={{ cursor: item.agentId || item.taskId ? 'pointer' : 'default' }}
-          >
-            <span className="attention-severity">
-              {item.severity === 'critical' ? '!' : item.severity === 'warning' ? '△' : '○'}
-            </span>
-            <div className="attention-content">
-              <div className="attention-label">{item.label}</div>
-              <div className="attention-detail">
-                {item.detail}
-                {item.action && (
-                  <button
-                    className="attention-action-btn"
-                    onClick={(e) => { e.stopPropagation(); item.action!.handler(); }}
-                  >
-                    {item.action.label}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+      <div style={styles.list}>
+        {attention.map(item => (
+          <AttentionItemRow key={item.id} item={item} />
         ))}
       </div>
     </div>
@@ -166,8 +278,5 @@ export function AttentionQueue() {
 
 /** Get current attention count (for TopBar badge) */
 export function useAttentionCount(): number {
-  const agents = useOfficeStore(s => s.agents);
-  const tasks = useOfficeStore(s => s.tasks);
-  void agents; void tasks;
-  return computeAttentionItems().length;
+  return useOfficeStore(s => s.attention.length);
 }
