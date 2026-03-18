@@ -137,10 +137,11 @@ export function extractToolHint(
     if (displayActivity.startsWith('Using Write') || displayActivity.startsWith('Using Edit') || displayActivity.startsWith('Using Bash')) {
       return 'write';
     }
+    // Claude: no match = no VFX (don't show generic bar for stale/unknown activity)
+    return null;
   }
-  // Codex/Gemini: generic activity fallback
-  if (displayActivity) return 'active';
-  return null;
+  // Codex/Gemini only: generic activity fallback
+  return 'active';
 }
 
 /** Hourglass icon (5×5) — animated sand for waiting */
