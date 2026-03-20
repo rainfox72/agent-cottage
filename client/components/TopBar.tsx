@@ -121,7 +121,7 @@ export function TopBar() {
           {tokenState && (() => {
             const winTokens = tokenWindow === 'session'
               ? tokenState.sessionTotal
-              : tokenState.windows[tokenWindow];
+              : tokenState.windows?.[tokenWindow];
             const label = tokenWindow === 'session' ? 'all' : tokenWindow;
             const formatted = formatTokens(winTokens?.total ?? 0);
             if (formatted === '—') return null;
